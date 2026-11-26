@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { state, category, updateCard, payInvoice, addAdvance, removeAdvance, userBy } from '../store.js';
-import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, CARD_KEYS, monthlyActiveIn } from '../domain.js';
+import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, CARD_KEYS, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, addMonths, parseMoney, centsToInput } from '../fmt.js';
 import { $, modal, confirmDialog, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
 import { txRow, bindTxActions } from '../txrow.js';
@@ -46,7 +46,8 @@ function cardFace(key, role) {
 function render(el) {
   if (!state.cards) { el.innerHTML = emptyState('💳', 'Carregando cartões…'); return; }
   if (!CARD_KEYS.includes(selected)) selected = 'itau';
-  const other = CARD_KEYS.find((k) => k !== selected);
+  const idx = CARD_KEYS.indexOf(selected);
+  const others = [1, 2].map((d) => CARD_KEYS[(idx + d) % CARD_KEYS.length]);
   const c = state.cards[selected];
   const look = LOOK[selected];
   const u = cardUsage(state, selected);
@@ -67,14 +68,15 @@ function render(el) {
   el.innerHTML = `
   <div class="cards-top">
     <div class="card-switch" role="tablist" aria-label="Escolher cartão">
-      ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} ${LOOK[k].name}${ownerAvatars(cardOwner(k), 'tab-av')}</button>`).join('')}
+      ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} <span class="cs-name">${LOOK[k].short || LOOK[k].name}</span>${ownerAvatars(cardOwner(k), 'tab-av')}</button>`).join('')}
     </div>
-    <div class="cards-total"><span>Os dois juntos</span><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)} de limite (${pct(totUsed / totLimit)})` : 'usados nos cartões'}</small></div>
+    <div class="cards-total"><span>Todos os cartões</span><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)} de limite (${pct(totUsed / totLimit)})` : 'usados nos cartões'}</small></div>
   </div>
 
   <div class="cards-hero">
     <div class="card-stage" id="stage" style="--glow:${look.glow}">
-      ${cardFace(other, 'behind')}
+      ${cardFace(others[1], 'behind b2')}
+      ${cardFace(others[0], 'behind b1')}
       ${cardFace(selected, 'active')}
     </div>
 
@@ -118,8 +120,8 @@ function render(el) {
     </div>
 
     ${subs.length ? `<div class="card span-2">
-      <div class="card-head"><h3>🔁 Assinaturas no ${esc(look.name)}</h3><span class="tag">${money(subs.reduce((s, t) => s + t.amountCents, 0))}/mês</span></div>
-      ${subs.map((t) => `<div class="sub-row"><span>${category('expense', t.category).emoji} ${esc(t.name)}</span><span class="muted small">dia ${Number(t.cardDueDate.slice(8))}</span><b class="num">${money(t.amountCents)}</b></div>`).join('')}
+      <div class="card-head"><h3>🔁 Assinaturas no ${esc(look.name)}</h3><span class="tag">${money(subs.reduce((s, t) => s + monthCents(t, open.ym), 0))}/mês</span></div>
+      ${subs.map((t) => `<div class="sub-row"><span>${category('expense', t.category).emoji} ${esc(t.name)}</span><span class="muted small">dia ${Number(t.cardDueDate.slice(8))}</span><b class="num">${money(monthCents(t, open.ym))}</b></div>`).join('')}
     </div>` : ''}
 
     <div class="card span-2">
@@ -191,6 +193,7 @@ function flip(el) {
 function pick(el, key) {
   if (key === selected) return;
   const stage = el.querySelector('#stage');
+  stage.querySelector(`.ccard[data-card="${key}"]`)?.classList.add('target');
   stage.classList.add('shuffling');
   navigator.vibrate?.(8);
   setTimeout(() => {
@@ -368,7 +371,7 @@ async function togglePaidInvoice(ym, btn) {
 mountPage({
   page: 'cartoes',
   title: 'Cartões',
-  sub: () => 'Itaú e PicPay: limite, faturas e compras num lugar só.',
+  sub: () => 'Itaú, PicPay e Banco do Brasil: limite, faturas e compras num lugar só.',
   render(el) {
     render(el);
     if (el.dataset.bound) return;

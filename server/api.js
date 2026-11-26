@@ -139,13 +139,13 @@ async function privateRoutes(ctx, session) {
   }
 
   // ---- cartões ----
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay)$/)) && method === 'PUT') {
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)$/)) && method === 'PUT') {
     Object.assign(db.cards[m[1]], v.cardSettings(body), { updatedAt: new Date().toISOString() });
     await store.save();
     return { card: db.cards[m[1]], cards: db.cards };
   }
   // adiantamento de fatura: paga parte da fatura antes e libera limite
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/advances$/)) && method === 'POST') {
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/advances$/)) && method === 'POST') {
     const card = db.cards[m[1]];
     const a = v.cardAdvance(body);
     const adv = { id: store.id('adv'), ym: a.month, amountCents: a.amountCents, note: a.note, date: todayISO(), by: email, createdAt: new Date().toISOString() };
@@ -153,7 +153,7 @@ async function privateRoutes(ctx, session) {
     await store.save();
     return { advance: adv, cards: db.cards };
   }
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/advances\/([\w-]+)$/)) && method === 'DELETE') {
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/advances\/([\w-]+)$/)) && method === 'DELETE') {
     const card = db.cards[m[1]];
     const i = card.advances.findIndex((x) => x.id === m[2]);
     if (i < 0) throw new HttpError(404, 'Adiantamento não encontrado.');
@@ -161,7 +161,7 @@ async function privateRoutes(ctx, session) {
     await store.save();
     return { cards: db.cards };
   }
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/invoice$/)) && method === 'POST') {
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/invoice$/)) && method === 'POST') {
     const card = db.cards[m[1]];
     const ym = v.month(body.month, 'mês da fatura');
     if (body.paid === false) delete card.paidInvoices[ym];
@@ -210,6 +210,25 @@ async function privateRoutes(ctx, session) {
       await store.save();
       return { ok: true, deleted: tx };
     }
+  }
+
+  // valor diferente só num mês (contas mensais: assinatura no cartão, Pix/débito automático)
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/month$/))) {
+    const tx = findTx(m[1]);
+    if (tx.recurrence !== 'mensal') throw new HttpError(400, 'Só contas mensais têm valor por mês.');
+    const ym = v.month(body.month, 'mês');
+    const start = monthlyStartYm(tx);
+    if (ym < start || (tx.endMonth && ym > tx.endMonth)) throw new HttpError(400, 'Essa conta não tem cobrança nesse mês.');
+    tx.monthAmounts ||= {};
+    if (body.amount === null || body.amount === undefined || body.amount === '') delete tx.monthAmounts[ym];
+    else {
+      const c = v.cents(body.amount, 'valor');
+      if (c === tx.amountCents) delete tx.monthAmounts[ym];
+      else tx.monthAmounts[ym] = c;
+    }
+    tx.updatedAt = new Date().toISOString();
+    await store.save();
+    return { transaction: tx };
   }
 
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/pay$/))) {

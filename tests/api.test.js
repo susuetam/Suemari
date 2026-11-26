@@ -169,6 +169,19 @@ test('cartões: dono e adiantamento de fatura', async () => {
   assert.equal((await call('/api/cards/itau/advances/adv_nada', { method: 'DELETE' })).status, 404);
 });
 
+test('conta mensal: valor diferente só num mês', async () => {
+  let r = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Luz', category: 'contas', amount: 100, date: '2026-11-05', owner: 'casal', paymentMethod: 'debito_auto', autoDay: 5 } });
+  const id = r.data.transaction.id;
+  r = await call(`/api/transactions/${id}/month`, { method: 'POST', body: { month: '2027-01', amount: 180.4 } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.transaction.monthAmounts['2027-01'], 18040);
+  assert.equal(r.data.transaction.amountCents, 10000, 'os outros meses não mudam');
+  r = await call(`/api/transactions/${id}/month`, { method: 'POST', body: { month: '2027-01', amount: null } });
+  assert.equal(r.data.transaction.monthAmounts['2027-01'], undefined);
+  assert.equal((await call(`/api/transactions/${id}/month`, { method: 'POST', body: { month: '2026-01', amount: 5 } })).status, 400, 'antes de começar');
+  assert.equal((await call('/api/cards/bb', { method: 'PUT', body: { closingDay: 5, dueDay: 12, owner: 'casal' } })).status, 200, 'Banco do Brasil existe');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

@@ -14,6 +14,11 @@ export const LOOK = {
     grad: 'linear-gradient(140deg,#3cf2a0 0%,#16d47c 40%,#0dbb69 72%,#08924f 100%)',
     glow: 'rgba(17,199,111,.5)', ink: '#063d24', accent: '#063d24',
   },
+  bb: {
+    name: 'Banco do Brasil', short: 'BB', brand: 'ourocard', sub: 'Banco do Brasil', tier: 'internacional',
+    grad: 'linear-gradient(140deg,#fff36a 0%,#fde500 38%,#f8d800 70%,#e4bf00 100%)',
+    glow: 'rgba(250,218,0,.5)', ink: '#1d3b8f', accent: '#1d3b8f',
+  },
 };
 
 const CHIP = `<svg class="ca-chip" viewBox="0 0 50 38" aria-hidden="true">
@@ -51,7 +56,7 @@ export function cardArt(key, { owner, mini = false } = {}) {
       <path d="M-20 256 C 130 180, 230 320, 420 170" />
       <circle cx="355" cy="-10" r="120" />
     </svg>
-    <div class="ca-top"><span class="ca-brand">${esc(L.name)}</span>${WAVE}</div>
+    <div class="ca-top"><span class="ca-brand">${esc(L.brand || L.name)}${L.sub ? `<small>${esc(L.sub)}</small>` : ''}</span>${WAVE}</div>
     <div class="ca-mid">${CHIP}<span class="ca-tier">${L.tier}</span></div>
     <div class="ca-num">••••  ••••  ••••  ••••</div>
     <div class="ca-bottom">

@@ -148,11 +148,12 @@ function billRow(b, i) {
   const status = b.paid
     ? `✓ paga ${b.paidAt ? dateLabel(b.paidAt) : ''}${b.early ? ` · ⚡ ${b.early} dia${b.early > 1 ? 's' : ''} adiantada` : ''}`
     : b.confirm ? `descontou dia ${dayNum(b.due)} · confirme` : b.late ? `atrasada` : b.dueToday ? 'vence hoje!' : b.due ? `${dueWord} ${dateLabel(b.due)}` : 'sem vencimento';
-  return `<div class="check-row ${b.paid ? 'paid' : ''} ${b.late ? 'late' : ''}">
+  return `<div class="check-row ${b.paid ? 'paid' : ''} ${b.late ? 'late' : ''}" data-tx="${esc(t.id)}"${b.entry?.ym ? ` data-ym="${esc(b.entry.ym)}"` : ''}>
     <button class="box" data-bill="${i}" role="checkbox" aria-checked="${b.paid}" aria-label="${b.paid ? 'Desmarcar' : 'Marcar'} ${esc(t.name)} como paga">✓</button>
-    <div style="min-width:0"><div class="c-name">${category('expense', t.category).emoji} ${esc(t.name)}${b.carried ? ' <span class="tag bad">mês passado</span>' : ''}</div>
+    <div style="min-width:0" class="c-main" data-act="edit" role="button" tabindex="0" title="Editar ${esc(t.name)}"><div class="c-name">${category('expense', t.category).emoji} ${esc(t.name)}${b.carried ? ' <span class="tag bad">mês passado</span>' : ''}</div>
       <div class="c-meta"><span>${esc(how)}</span>${b.due ? `<span>· ${t.type === 'fixo' ? `todo dia ${dayNum(b.due)}` : dateLabel(b.due)}</span>` : ''}</div></div>
-    <div class="c-amt">${money(b.cents)}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
+    <div class="c-amt">${money(b.cents)}${b.entry?.custom ? ' <span class="tag warn" title="Valor ajustado só neste mês">✏️</span>' : ''}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
+    <button class="icon-btn c-edit" data-act="edit" title="Editar" aria-label="Editar ${esc(t.name)}">✏️</button>
   </div>`;
 }
 

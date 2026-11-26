@@ -55,7 +55,7 @@ function normalize(data) {
   d.goals ||= [];
   // cartões do casal: limite, fechamento, vencimento e faturas pagas
   d.cards ||= {};
-  const CARD_DEFAULTS = { itau: { closingDay: 3, dueDay: 10 }, picpay: { closingDay: 8, dueDay: 15 } };
+  const CARD_DEFAULTS = { itau: { closingDay: 3, dueDay: 10 }, picpay: { closingDay: 8, dueDay: 15 }, bb: { closingDay: 5, dueDay: 12 } };
   for (const [key, def] of Object.entries(CARD_DEFAULTS)) {
     d.cards[key] = { limitCents: null, owner: null, ...def, paidInvoices: {}, ...(d.cards[key] || {}) };
     d.cards[key].paidInvoices ||= {};

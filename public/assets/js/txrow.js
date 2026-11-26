@@ -38,12 +38,13 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     else if (oc.confirm) tags.push(`<span class="tag warn">🔄 descontou dia ${dayNum(oc.due)} · confirme</span>`);
     else if (oc.due) tags.push(`<span class="tag ${oc.late ? 'bad' : 'warn'}">${oc.late ? `⚠️ atrasada · venceu ${dateLabel(oc.due)}` : `⏳ ${dueWord} ${tx.type === 'fixo' ? `dia ${dayNum(oc.due)}` : dateLabel(oc.due)}`}</span>`);
   }
+  if (entry?.custom) tags.push(`<span class="tag warn">✏️ valor só de ${esc(monthShort(entry.ym))}</span>`);
   if (tx.merchant) tags.push(`<span class="tag">🏪 ${esc(tx.merchant)}</span>`);
 
   const amount = entry ? entry.cents : tx.amountCents;
   const sub = monthlySub ? 'por mês' : entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
   return `
-  <div class="tx" data-tx="${esc(tx.id)}">
+  <div class="tx" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''}>
     <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-main">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
@@ -94,7 +95,11 @@ export function bindTxActions(container) {
     const tx = state.transactions.find((t) => t.id === row?.dataset.tx);
     if (!tx) return;
     const act = btn.dataset.act;
-    if (act === 'edit') return openTxForm({ tx });
+    if (act === 'edit') {
+      const ym = row.dataset.ym;
+      const entry = ym && isMonthly(tx) ? entriesFor(tx, addMonths(ym, 1)).find((x) => x.ym === ym) : null;
+      return openTxForm({ tx, entry });
+    }
     if (act === 'dup') return openTxForm({ tx, duplicate: true });
     if (act === 'pay') return payBill(tx, btn);
     if (act === 'toggle-pay') {

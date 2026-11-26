@@ -234,4 +234,4 @@ function profile(input) {
   };
 }
 
-module.exports = { ValidationError, transaction, goal, profile, cardSettings, cardAdvance, month, date, str };
+module.exports = { ValidationError, transaction, goal, profile, cardSettings, cardAdvance, month, date, str, cents };

@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { state, category, method, ownerInfo } from '../store.js';
-import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn } from '../domain.js';
+import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
 import { hbars, splitBar, groupedBars } from '../charts.js';
 import { txRow } from '../txrow.js';
@@ -58,8 +58,8 @@ function render(el, { month }) {
   const cardName = (k) => state.catalog.CARDS.find((c) => c.key === k) || { label: 'Cartão não informado', emoji: '💳' };
   const byCard = sumBy(exp.filter((e) => e.tx.paymentMethod === 'credito'), (e) => e.tx.card || 'nenhum')
     .map((c) => ({ label: cardName(c.key).label, emoji: cardName(c.key).emoji, cents: c.cents }));
-  const subs = state.transactions.filter((t) => t.kind === 'expense' && monthlyActiveIn(t, month)).sort((a, b) => b.amountCents - a.amountCents);
-  const subsTotal = subs.reduce((x, t) => x + t.amountCents, 0);
+  const subs = state.transactions.filter((t) => t.kind === 'expense' && monthlyActiveIn(t, month)).sort((a, b) => monthCents(b, month) - monthCents(a, month));
+  const subsTotal = subs.reduce((x, t) => x + monthCents(t, month), 0);
   const futureTotal = futureCredit.reduce((s, e) => s + e.cents, 0);
   const futureByMonth = sumBy(futureCredit, (e) => e.ym).sort((a, b) => a.key.localeCompare(b.key)).slice(0, 6);
   const creditThis = exp.filter((e) => e.tx.paymentMethod === 'credito').reduce((s, e) => s + e.cents, 0);
@@ -128,7 +128,7 @@ function render(el, { month }) {
       <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ativa(s) · ${money(subsTotal)}/mês</span></div>
       ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${esc(t.name)}</td><td class="muted">${t.autoDay
         ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
-        : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(t.amountCents)}</b></td></tr>`).join('')}</tbody></table>
+        : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(monthCents(t, month))}</b></td></tr>`).join('')}</tbody></table>
         <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use ⏹️ no Histórico.</p>`
       : '<p class="muted small">Nenhuma cobrança mensal ativa neste mês. Cadastre com Pix automático, débito automático ou assinatura mensal no cartão.</p>'}
     </div>

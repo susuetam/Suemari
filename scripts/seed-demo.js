@@ -42,7 +42,7 @@ function tx(o) {
   };
   t.updatedAt = t.createdAt;
   if (t.kind === 'income') Object.assign(t, { paymentMethod: null, merchant: '' });
-  if (t.paymentMethod === 'credito') { t.card ||= rnd() > 0.5 ? 'itau' : 'picpay'; t.recurrence ||= 'parcelado'; t.endMonth ??= null; }
+  if (t.paymentMethod === 'credito') { t.card ||= ['itau', 'picpay', 'bb'][Math.floor(rnd() * 3)]; t.recurrence ||= 'parcelado'; t.endMonth ??= null; }
   else if (!t.autoDay) Object.assign(t, { card: null, recurrence: null, endMonth: null, autoDay: null });
   else Object.assign(t, { card: null, endMonth: t.endMonth ?? null, status: 'pago', dueDate: null });
   txs.push(t);
@@ -117,5 +117,5 @@ const users = {};
 for (const u of USERS) users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: hash('demo123'), createdAt: new Date().toISOString() };
 
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { owner: SUE, limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { owner: MARI, limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} } } }, null, 2));
+fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { owner: SUE, limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { owner: MARI, limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} }, bb: { owner: 'casal', limitCents: 600000, closingDay: 5, dueDay: 12, paidInvoices: {} } } }, null, 2));
 console.log(`✔ Demo criada em ${DIR}: ${txs.length} lançamentos, ${goals.length} metas. Senha dos dois: demo123`);

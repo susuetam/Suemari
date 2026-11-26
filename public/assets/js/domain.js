@@ -22,6 +22,9 @@ export function monthlyStartYm(tx) {
   return ymOf(tx.cardDueDate || tx.date);
 }
 
+/** Valor de um mês numa cobrança mensal (pode ter sido ajustado só naquele mês). */
+export const monthCents = (tx, ym) => (tx.monthAmounts && tx.monthAmounts[ym] != null ? tx.monthAmounts[ym] : tx.amountCents);
+
 export function entriesFor(tx, horizon = null) {
   // Pix/débito automático: desconta todo mês no dia escolhido, da 1ª data até ser encerrado.
   if (tx.kind === 'expense' && isAuto(tx) && tx.autoDay) {
@@ -29,7 +32,7 @@ export function entriesFor(tx, horizon = null) {
     const last = tx.endMonth || horizon || addMonths(start, 24);
     const out = [];
     for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
-      out.push({ tx, ym, date: dayIn(ym, tx.autoDay), cents: tx.amountCents, inst: i + 1, n: 1, monthly: true });
+      out.push({ tx, ym, date: dayIn(ym, tx.autoDay), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
     }
     return out;
   }
@@ -40,7 +43,7 @@ export function entriesFor(tx, horizon = null) {
     const last = tx.endMonth || horizon || addMonths(start, 24);
     const out = [];
     for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
-      out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: tx.amountCents, inst: i + 1, n: 1, monthly: true });
+      out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
     }
     return out;
   }
@@ -393,7 +396,7 @@ export function monthBills(state, ym) {
     if (ymOf(tx.dueDate) !== ym) continue;
     seen.add(tx.id);
     const entry = entriesFor(tx)[0];
-    out.push({ tx, entry, cents: tx.paymentMethod === 'credito' ? entry.cents : tx.amountCents, ...occurrence(tx, entry, state.today) });
+    out.push({ tx, entry, cents: entry ? entry.cents : tx.amountCents, ...occurrence(tx, entry, state.today) });
   }
   // no mês atual, traz também contas avulsas atrasadas de meses anteriores
   if (ym === ymOf(state.today)) {
@@ -412,7 +415,7 @@ export function monthBills(state, ym) {
 // ---------------------------------------------------------------------------
 // Cartões: fatura certa pelo fechamento, uso do limite, faturas e dicas
 // ---------------------------------------------------------------------------
-export const CARD_KEYS = ['itau', 'picpay'];
+export const CARD_KEYS = ['itau', 'picpay', 'bb'];
 
 /** Fatura em que uma compra cai: antes do fechamento entra na fatura que fecha neste mês. */
 export function cardInvoiceDue(card, purchaseDate) {

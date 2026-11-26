@@ -22,18 +22,40 @@ const withMonth = (href) => {
   return m ? `${href}?m=${m}` : href;
 };
 
+// barra lateral recolhível (computador): lembra a escolha
+function syncSideToggle() {
+  const collapsed = document.documentElement.classList.contains('side-collapsed');
+  document.querySelectorAll('[data-side-toggle]').forEach((b) => {
+    b.setAttribute('aria-label', collapsed ? 'Abrir menu' : 'Recolher menu');
+    b.title = collapsed ? 'Abrir menu ( [ )' : 'Recolher menu ( [ )';
+    b.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+export function toggleSidebar() {
+  const html = document.documentElement;
+  const collapsed = !html.classList.contains('side-collapsed');
+  html.classList.add('side-animating');
+  html.classList.toggle('side-collapsed', collapsed);
+  try { localStorage.setItem('suemari:side', collapsed ? 'recolhida' : 'aberta'); } catch { /* ok */ }
+  syncSideToggle();
+  clearTimeout(toggleSidebar.t);
+  toggleSidebar.t = setTimeout(() => html.classList.remove('side-animating'), 650);
+}
+
 function frame(page, title) {
   const avatars = state.users.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)}">${avatarHtml(u.avatar)}</span>`).join('');
   return `
   <div class="shell">
     <aside class="sidebar" aria-label="Menu principal">
-      <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
+      <span class="glass-sheen" aria-hidden="true"></span>
+      <button class="side-toggle" type="button" data-side-toggle aria-label="Recolher menu" title="Recolher menu ( [ )"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <a class="brand" href="/app/painel"><img class="logo-dark" src="/assets/brand/suemari-glifo-escuro.svg" alt=""><img class="logo-light" src="/assets/brand/suemari-simbolo-color.svg" alt=""><b class="n-label">suemari</b></a>
       <nav class="nav">
-        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span>${n.label}</a>`).join('')}
+        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(n.label)}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span><span class="n-label">${n.label}</span></a>`).join('')}
       </nav>
       <div class="side-foot">
-        <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who"><b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}</div></div>
-        <div class="row-btns"><button class="btn btn-ghost btn-sm" data-logout>Sair</button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
+        <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label"><b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}</div></div>
+        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
     <main class="main" id="main">
@@ -111,6 +133,7 @@ export async function mountPage(opts) {
 
   const paint = () => {
     root.innerHTML = frame(opts.page, opts.title);
+    syncSideToggle();
     document.title = `${opts.title} · Suemari`;
     bindShellEvents(root, (d) => { swapDir = d || (swapDir || 1); });
     onChange(draw);
@@ -164,6 +187,7 @@ function bindShellEvents(root, onMonthMove) {
       return;
     }
     if (e.target.closest('.fab')) return toggleFabMenu();
+    if (e.target.closest('[data-side-toggle]')) { toggleSidebar(); return; }
     const tt = e.target.closest('[data-theme-toggle]');
     if (tt) { toggleTheme(e); return; }
     if (e.target.closest('[data-logout]')) {
@@ -180,6 +204,7 @@ function bindShellEvents(root, onMonthMove) {
     if (document.querySelector('.modal-backdrop')) return;
     if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openTxForm({ kind: 'expense' }); }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); openTxForm({ kind: 'income' }); }
+    if (e.key === '[' && matchMedia('(min-width: 901px)').matches) { e.preventDefault(); toggleSidebar(); }
     if (e.key === 'Escape') toggleFabMenu(false);
   });
 }

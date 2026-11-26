@@ -134,6 +134,12 @@ export async function payTx(id, paid = true, month) {
   commit();
   return transaction;
 }
+export async function setMonthAmount(id, month, amount) {
+  const { transaction } = await api(`/api/transactions/${id}/month`, { method: 'POST', body: { month, amount } });
+  state.transactions = state.transactions.map((t) => (t.id === id ? transaction : t));
+  commit();
+  return transaction;
+}
 export async function createGoal(body) {
   const { goal } = await api('/api/goals', { method: 'POST', body });
   state.goals = [...state.goals, goal];

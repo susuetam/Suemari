@@ -46,6 +46,7 @@ const PAYMENT_METHODS = [
 const CARDS = [
   { key: 'itau', label: 'Itaú', emoji: '🟠' },
   { key: 'picpay', label: 'PicPay', emoji: '🟢' },
+  { key: 'bb', label: 'Banco do Brasil', emoji: '🟡' },
 ];
 
 module.exports = { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS };
