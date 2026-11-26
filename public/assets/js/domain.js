@@ -437,11 +437,15 @@ export function cardInvoices(state, key, fromYm, count) {
     const due = dayIn(ym, card.dueDay);
     const closing = invoiceClosing(card, ym);
     const paid = card.paidInvoices?.[ym] || null;
+    const advances = (card.advances || []).filter((a) => a.ym === ym).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const advanced = advances.reduce((s, a) => s + a.amountCents, 0);
+    const remaining = paid ? 0 : Math.max(0, total - advanced);
     const status = paid ? 'paga'
+      : total > 0 && advanced >= total ? 'quitada'
       : state.today > due ? (total ? 'atrasada' : 'vazia')
       : state.today >= closing ? 'fechada'
       : ym === openYm ? 'aberta' : 'futura';
-    return { ym, due, closing, items, total, paid, status, isOpen: ym === openYm, isCurrentMonth: ym === todayYm };
+    return { ym, due, closing, items, total, paid, advances, advanced, remaining, status, isOpen: ym === openYm, isCurrentMonth: ym === todayYm };
   });
 }
 
@@ -450,16 +454,24 @@ export function cardUsage(state, key) {
   if (!card) return null;
   const openYm = ymOf(cardInvoiceDue(card, state.today));
   const minYm = addMonths(ymOf(state.today), -1);
-  let used = 0;
+  const byYm = {};
   for (const e of allEntries(state)) {
     const t = e.tx;
     if (t.kind !== 'expense' || t.paymentMethod !== 'credito' || t.card !== key) continue;
     if (e.ym < minYm || card.paidInvoices?.[e.ym]) continue;
     if (e.monthly && e.ym > openYm) continue; // assinatura só ocupa o limite da fatura aberta
-    used += e.cents;
+    byYm[e.ym] = (byYm[e.ym] || 0) + e.cents;
+  }
+  // adiantamentos liberam limite (até o valor daquela fatura)
+  let used = 0;
+  let advanced = 0;
+  for (const [ym, v] of Object.entries(byYm)) {
+    const adv = Math.min(v, (card.advances || []).filter((a) => a.ym === ym).reduce((s, a) => s + a.amountCents, 0));
+    used += v - adv;
+    advanced += adv;
   }
   const limit = card.limitCents || 0;
-  return { limit, used, available: limit ? limit - used : null, ratio: limit ? used / limit : 0, openYm, nextDue: cardInvoiceDue(card, state.today) };
+  return { limit, used, advanced, available: limit ? limit - used : null, ratio: limit ? used / limit : 0, openYm, nextDue: cardInvoiceDue(card, state.today) };
 }
 
 export function cardInsights(state, key) {

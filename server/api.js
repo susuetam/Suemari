@@ -144,6 +144,23 @@ async function privateRoutes(ctx, session) {
     await store.save();
     return { card: db.cards[m[1]], cards: db.cards };
   }
+  // adiantamento de fatura: paga parte da fatura antes e libera limite
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/advances$/)) && method === 'POST') {
+    const card = db.cards[m[1]];
+    const a = v.cardAdvance(body);
+    const adv = { id: store.id('adv'), ym: a.month, amountCents: a.amountCents, note: a.note, date: todayISO(), by: email, createdAt: new Date().toISOString() };
+    card.advances.push(adv);
+    await store.save();
+    return { advance: adv, cards: db.cards };
+  }
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/advances\/([\w-]+)$/)) && method === 'DELETE') {
+    const card = db.cards[m[1]];
+    const i = card.advances.findIndex((x) => x.id === m[2]);
+    if (i < 0) throw new HttpError(404, 'Adiantamento não encontrado.');
+    card.advances.splice(i, 1);
+    await store.save();
+    return { cards: db.cards };
+  }
   if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/invoice$/)) && method === 'POST') {
     const card = db.cards[m[1]];
     const ym = v.month(body.month, 'mês da fatura');

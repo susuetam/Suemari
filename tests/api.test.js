@@ -153,6 +153,22 @@ test('gasto fixo: "vence todo dia X"', async () => {
   assert.equal(r.data.transaction.dueDay, null, 'automático usa o dia do desconto');
 });
 
+test('cartões: dono e adiantamento de fatura', async () => {
+  let r = await call('/api/cards/itau', { method: 'PUT', body: { limit: 5000, closingDay: 3, dueDay: 10, owner: 'casal' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.card.owner, 'casal');
+  assert.equal((await call('/api/cards/itau', { method: 'PUT', body: { closingDay: 3, dueDay: 10, owner: 'alguem@x.com' } })).status, 400);
+  r = await call('/api/cards/itau/advances', { method: 'POST', body: { month: '2026-12', amount: 150.5, note: '13º' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.advance.amountCents, 15050);
+  assert.equal(r.data.cards.itau.advances.length, 1);
+  assert.equal((await call('/api/cards/itau/advances', { method: 'POST', body: { month: '2026-12', amount: 0 } })).status, 400);
+  assert.equal((await call('/api/cards/itau/advances', { method: 'POST', body: { month: 'xx', amount: 10 } })).status, 400);
+  r = await call(`/api/cards/itau/advances/${r.data.advance.id}`, { method: 'DELETE' });
+  assert.equal(r.data.cards.itau.advances.length, 0);
+  assert.equal((await call('/api/cards/itau/advances/adv_nada', { method: 'DELETE' })).status, 404);
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

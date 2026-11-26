@@ -219,6 +219,13 @@ function cardSettings(input) {
   return out;
 }
 
+function cardAdvance(input) {
+  const b = input || {};
+  const amountCents = cents(b.amount, 'valor do adiantamento');
+  if (amountCents > 100000000) throw new ValidationError('amount', 'Valor alto demais para um adiantamento.');
+  return { month: month(b.month, 'fatura'), amountCents, note: str(b.note, 'observação', { max: 80 }) };
+}
+
 function profile(input) {
   const b = input || {};
   return {
@@ -227,4 +234,4 @@ function profile(input) {
   };
 }
 
-module.exports = { ValidationError, transaction, goal, profile, cardSettings, month, date, str };
+module.exports = { ValidationError, transaction, goal, profile, cardSettings, cardAdvance, month, date, str };

@@ -1,8 +1,8 @@
 import { mountPage } from '../shell.js';
-import { state, category, updateCard, payInvoice } from '../store.js';
+import { state, category, updateCard, payInvoice, addAdvance, removeAdvance, userBy } from '../store.js';
 import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, CARD_KEYS, monthlyActiveIn } from '../domain.js';
 import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, addMonths, parseMoney, centsToInput } from '../fmt.js';
-import { $, modal, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
+import { $, modal, confirmDialog, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
 import { txRow, bindTxActions } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { avatarHtml } from '../avatars.js';
@@ -54,7 +54,7 @@ function render(el) {
   const prev = invs[0];
   const open = invs.find((i) => i.isOpen);
   const next = invs.filter((i) => i.ym > open.ym);
-  const showPrev = prev && prev.total && prev.status !== 'paga';
+  const showPrev = prev && prev.total && !['paga', 'quitada'].includes(prev.status);
   const daysToClose = daysBetween(state.today, open.closing);
   const maxNext = Math.max(1, ...invs.slice(1).map((i) => i.total));
   const recent = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === selected)
@@ -87,6 +87,7 @@ function render(el) {
       </div>
       <div class="card-actions">
         <button class="btn btn-lime btn-lg" data-launch>＋ Lançar gasto no ${esc(look.name)}</button>
+        <button class="btn btn-ghost btn-advance" data-advance>⚡ Adiantar fatura</button>
         <button class="btn btn-ghost" data-settings>⚙️ Limite e datas</button>
       </div>
       <p class="tiny muted">🔒 Fecha todo dia <b>${c.closingDay}</b> · 📅 vence todo dia <b>${c.dueDay}</b> · comprando hoje, cai na fatura de <b>${shortDate(u.nextDue)}</b></p>
@@ -141,6 +142,7 @@ function invoiceCard(inv, title, daysToClose) {
     aberta: ['🟢', `Aberta · fecha ${daysToClose === 0 ? 'hoje' : daysToClose === 1 ? 'amanhã' : `em ${daysToClose} dias`}`, 'good'],
     fechada: ['🔒', `Fechada · vence ${dateLabel(inv.due)}`, 'warn'],
     atrasada: ['⚠️', `Venceu ${dateLabel(inv.due)}`, 'bad'],
+    quitada: ['⚡', 'Quitada com adiantamentos', 'good'],
     paga: ['✅', `Paga ${inv.paid ? `em ${dateLabel(inv.paid.paidAt)}` : ''}${inv.paid?.onTime ? ' · em dia' : ''}`, 'good'],
     futura: ['🗓️', 'Ainda não abriu', ''],
     vazia: ['—', 'Sem gastos', ''],
@@ -149,7 +151,13 @@ function invoiceCard(inv, title, daysToClose) {
   <div class="card invoice ${inv.status}">
     <div class="card-head"><div><h3>💳 ${esc(title)} · ${esc(monthLabel(inv.ym))}</h3><span class="tag ${status[2]}">${status[0]} ${esc(status[1])}</span></div>
       <button class="paycheck ${inv.paid ? 'on' : ''}" data-pay-inv="${inv.ym}" ${inv.total || inv.paid ? '' : 'disabled'}>${inv.paid ? '✓ Fatura paga' : '☐ Paguei a fatura'}</button></div>
-    <div class="inv-total"><b class="num">${money(inv.total)}</b><span class="muted small">fecha ${esc(shortDate(inv.closing))} · vence ${esc(shortDate(inv.due))}</span></div>
+    <div class="inv-total"><b class="num">${money(inv.paid ? inv.total : inv.remaining)}</b><span class="muted small">${inv.advanced && !inv.paid ? `falta pagar de ${money(inv.total)} · ` : ''}fecha ${esc(shortDate(inv.closing))} · vence ${esc(shortDate(inv.due))}</span></div>
+    ${inv.advanced ? `<div class="adv-box">
+      <div class="adv-bar"><i style="width:${Math.min(100, (inv.advanced / Math.max(1, inv.total)) * 100)}%"></i></div>
+      <div class="adv-head"><span>⚡ Adiantado <b>${money(inv.advanced)}</b></span><span class="muted">${pct(Math.min(1, inv.advanced / Math.max(1, inv.total)))} da fatura</span></div>
+      ${inv.advances.map((a) => { const u = userBy(a.by); return `<div class="adv-row"><span class="avatar ${u?.color || ''}">${u ? avatarHtml(u.avatar) : '🙂'}</span><span>${esc(dateLabel(a.date))}${a.note ? ` · ${esc(a.note)}` : ''}</span><b class="num">${money(a.amountCents)}</b>${inv.paid ? '' : `<button class="adv-del" data-del-adv="${a.id}" aria-label="Remover adiantamento de ${money(a.amountCents)}">✕</button>`}</div>`; }).join('')}
+    </div>` : ''}
+    ${!inv.paid && inv.remaining > 0 ? `<button class="adv-cta" data-advance="${inv.ym}">⚡ Adiantar esta fatura</button>` : ''}
     <div class="inv-list">${inv.items.slice(0, 6).map(itemLine).join('') || '<p class="tiny muted">Nenhum gasto nessa fatura.</p>'}
       ${inv.items.length > 6 ? `<p class="tiny muted">+ ${inv.items.length - 6} outro(s)</p>` : ''}</div>
   </div>`;
@@ -253,6 +261,98 @@ function openSettings() {
   });
 }
 
+// ---------- adiantamento de fatura ----------
+function openAdvance(el, ymPref) {
+  const key = selected;
+  const L = LOOK[key];
+  const u0 = cardUsage(state, key);
+  const invs = cardInvoices(state, key, addMonths(u0.openYm, -1), 4).filter((i) => !i.paid && i.remaining > 0);
+  if (!invs.length) { toast(`Nada para adiantar no ${L.name}: as faturas estão zeradas ou pagas.`, { emoji: '😎' }); return; }
+  let inv = invs.find((i) => i.ym === ymPref) || invs[0];
+  const { root, close } = modal({
+    title: `⚡ Adiantar fatura · ${L.name}`,
+    size: 'sm',
+    body: `
+      <p class="small muted">Pagou uma parte da fatura antes do vencimento? Registre aqui: o valor sai do que falta pagar e o limite volta na hora.</p>
+      <div class="field"><label>Qual fatura?</label>
+        <div class="adv-pick">${invs.map((i) => `<button type="button" class="adv-opt ${i.ym === inv.ym ? 'on' : ''}" data-ym="${i.ym}"><b>${esc(monthLabel(i.ym))}</b><small>vence ${esc(shortDate(i.due))} · falta ${money(i.remaining)}</small></button>`).join('')}</div></div>
+      <div class="field"><label for="a-amount">Quanto vocês adiantaram?</label>
+        <div class="money-input"><span>R$</span><input class="input num" id="a-amount" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+        <div class="adv-quick" id="a-quick"></div></div>
+      <div class="field"><label for="a-note">Observação <span class="muted">(opcional)</span></label><input class="input" id="a-note" maxlength="80" placeholder="Ex.: sobrou do freela, 13º…"></div>
+      <div class="adv-preview" id="a-prev"></div>
+      <p class="hint" id="a-err" style="color:var(--bad);font-weight:700"></p>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-lime" data-save-adv>⚡ Adiantar</button>',
+  });
+  const amountEl = $('#a-amount', root);
+  const quick = () => {
+    const opts = [['Metade', Math.round(inv.remaining / 2)], ['Tudo que falta', inv.remaining]];
+    if (inv.remaining > 10000) opts.unshift(['R$ 100', 10000]);
+    $('#a-quick', root).innerHTML = opts.map(([l, c]) => `<button type="button" class="qchip" data-q="${c}">${l}<small>${money(c)}</small></button>`).join('');
+  };
+  const preview = () => {
+    const c = parseMoney(amountEl.value);
+    const v = c > 0 ? c : 0;
+    const freed = Math.min(v, inv.remaining);
+    const limit = state.cards[key].limitCents;
+    const before = u0.available ?? 0;
+    const after = before + freed;
+    $('#a-err', root).textContent = v > inv.remaining ? `É mais do que falta nessa fatura (${money(inv.remaining)}).` : '';
+    $('#a-prev', root).innerHTML = `
+      <div class="ap-row"><span>Falta na fatura</span><span><s class="muted">${money(inv.remaining)}</s> → <b>${money(inv.remaining - freed)}</b></span></div>
+      ${limit ? `<div class="ap-row"><span>Limite disponível</span><span><s class="muted">${money(before)}</s> → <b class="good-t">${money(after)}</b></span></div>
+      <div class="ap-meter"><i class="ap-old" style="width:${Math.max(0, Math.min(100, (before / limit) * 100))}%"></i><i class="ap-new" style="left:${Math.max(0, Math.min(100, (before / limit) * 100))}%;width:${Math.min(100, (freed / limit) * 100)}%"></i></div>` : ''}
+      ${freed && freed === inv.remaining ? '<p class="ap-win">🎉 Isso quita a fatura inteira!</p>' : ''}`;
+  };
+  root.addEventListener('click', (e) => {
+    const o = e.target.closest('[data-ym]');
+    if (o) {
+      inv = invs.find((i) => i.ym === o.dataset.ym);
+      root.querySelectorAll('[data-ym]').forEach((x) => x.classList.toggle('on', x === o));
+      quick(); preview();
+    }
+    const q = e.target.closest('[data-q]');
+    if (q) { amountEl.value = centsToInput(Number(q.dataset.q)); preview(); amountEl.animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 250 }); }
+  });
+  amountEl.addEventListener('input', preview);
+  quick(); preview();
+  setTimeout(() => amountEl.focus(), 60);
+  const save = async () => {
+    const c = parseMoney(amountEl.value);
+    if (!(c > 0)) { $('#a-err', root).textContent = 'Informe quanto foi adiantado.'; root.querySelector('.modal')?.animate?.([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 250 }); return; }
+    if (c > inv.remaining) return;
+    const btn = root.querySelector('[data-save-adv]');
+    btn.disabled = true;
+    try {
+      await addAdvance(key, { month: inv.ym, amount: c / 100, note: $('#a-note', root).value });
+      close();
+      if (c === inv.remaining) {
+        const card = await payInvoice(key, inv.ym, true);
+        confetti({ count: 120 });
+        if (card.paidInvoices[inv.ym]?.onTime) pointsPop('+5 pts', el.querySelector('.limit-box'));
+        toast(`Fatura de ${monthLabel(inv.ym)} quitada com adiantamento! Limite liberado. 💳`, { emoji: '🎉' });
+      } else {
+        confetti({ count: 50 });
+        toast(`${money(c)} adiantados no ${L.name}. Limite liberado! ⚡`, { emoji: '⚡' });
+      }
+      const box = el.querySelector('.limit-box');
+      box?.classList.add('freed');
+      setTimeout(() => box?.classList.remove('freed'), 1400);
+    } catch (err) { btn.disabled = false; $('#a-err', root).textContent = err.message; toastError(err); }
+  };
+  root.querySelector('[data-save-adv]').addEventListener('click', save);
+  amountEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+}
+
+async function deleteAdvance(id) {
+  const key = selected;
+  const a = state.cards[key].advances.find((x) => x.id === id);
+  if (!a) return;
+  const ok = await confirmDialog({ title: 'Remover adiantamento?', message: `${money(a.amountCents)} volta a contar como “falta pagar” e ocupa o limite de novo.`, confirm: 'Remover', danger: true, emoji: '↩️' });
+  if (!ok) return;
+  try { await removeAdvance(key, id); toast('Adiantamento removido.', { emoji: '↩️' }); } catch (err) { toastError(err); }
+}
+
 async function togglePaidInvoice(ym, btn) {
   const key = selected;
   const wasPaid = !!state.cards[key].paidInvoices?.[ym];
@@ -281,6 +381,10 @@ mountPage({
       if (p) return pick(el, p.dataset.pick);
       if (e.target.closest('[data-launch]')) return openTxForm({ kind: 'expense', preset: { paymentMethod: 'credito', card: selected } });
       if (e.target.closest('[data-settings]')) return openSettings();
+      const adv = e.target.closest('[data-advance]');
+      if (adv) return openAdvance(el, adv.dataset.advance || null);
+      const del = e.target.closest('[data-del-adv]');
+      if (del) return deleteAdvance(del.dataset.delAdv);
       const inv = e.target.closest('[data-inv]');
       if (inv) { openInvoice = openInvoice === inv.dataset.inv ? null : inv.dataset.inv; return render(el); }
       const pay = e.target.closest('[data-pay-inv]');

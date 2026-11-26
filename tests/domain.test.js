@@ -112,3 +112,26 @@ test('contas do mês: fixas de qualquer forma de pagamento, com adiantamento', a
   const pts = pointEvents(state).filter((e) => e.type === 'pontual');
   assert.deepEqual(pts.map((e) => e.email).sort(), [A, B]);
 });
+
+test('adiantamento de fatura libera limite e pode quitar a fatura', async () => {
+  const { cardUsage, cardInvoices } = await load();
+  const card = { limitCents: 100000, closingDay: 3, dueDay: 10, paidInvoices: {}, advances: [] };
+  const state = {
+    today: '2026-11-26', goals: [], cards: { itau: card },
+    transactions: [base({ id: 'tv', name: 'TV', amountCents: 60000, paymentMethod: 'credito', card: 'itau', recurrence: 'parcelado', installments: 1, date: '2026-11-20', cardDueDate: '2026-12-10' })],
+  };
+  assert.equal(cardUsage(state, 'itau').used, 60000);
+  card.advances.push({ id: 'a1', ym: '2026-12', amountCents: 20000, createdAt: '2026-11-26T10:00:00Z' });
+  let u = cardUsage(state, 'itau');
+  assert.equal(u.used, 40000);
+  assert.equal(u.available, 60000);
+  let inv = cardInvoices(state, 'itau', '2026-12', 1)[0];
+  assert.equal(inv.advanced, 20000);
+  assert.equal(inv.remaining, 40000);
+  assert.equal(inv.status, 'aberta');
+  card.advances.push({ id: 'a2', ym: '2026-12', amountCents: 90000, createdAt: '2026-11-26T11:00:00Z' });
+  inv = cardInvoices(state, 'itau', '2026-12', 1)[0];
+  assert.equal(inv.status, 'quitada');
+  assert.equal(inv.remaining, 0);
+  assert.equal(cardUsage(state, 'itau').used, 0, 'adiantar além da fatura não cria limite extra');
+});

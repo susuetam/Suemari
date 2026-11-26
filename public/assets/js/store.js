@@ -173,6 +173,19 @@ export async function updateCard(key, body) {
   commit();
   return cards[key];
 }
+export async function addAdvance(key, body) {
+  const { cards, advance } = await api(`/api/cards/${key}/advances`, { method: 'POST', body });
+  state.cards = cards;
+  commit();
+  return advance;
+}
+
+export async function removeAdvance(key, id) {
+  const { cards } = await api(`/api/cards/${key}/advances/${id}`, { method: 'DELETE' });
+  state.cards = cards;
+  commit();
+}
+
 export async function payInvoice(key, month, paid = true) {
   const { cards } = await api(`/api/cards/${key}/invoice`, { method: 'POST', body: { month, paid } });
   state.cards = cards;

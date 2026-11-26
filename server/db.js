@@ -59,6 +59,7 @@ function normalize(data) {
   for (const [key, def] of Object.entries(CARD_DEFAULTS)) {
     d.cards[key] = { limitCents: null, owner: null, ...def, paidInvoices: {}, ...(d.cards[key] || {}) };
     d.cards[key].paidInvoices ||= {};
+    d.cards[key].advances ||= [];
   }
   d.sessions ||= {};
   const now = Date.now();
