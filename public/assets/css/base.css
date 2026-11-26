@@ -46,7 +46,7 @@
   --radius-sm: 12px;
   --shadow: 0 1px 2px rgba(10, 10, 10, .04), 0 8px 24px -12px rgba(10, 10, 10, .12);
   --shadow-lg: 0 24px 60px -20px rgba(10, 10, 10, .35);
-  --font: "DM Sans", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "DM Sans", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
 }
 

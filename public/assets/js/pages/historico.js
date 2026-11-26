@@ -5,6 +5,7 @@ import { esc, money, norm, dateLabel, monthLabel, addDays, addMonths, ymOf, pars
 import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions, txTime } from '../txrow.js';
 import { avatarText } from '../avatars.js';
+import { ICON } from '../icons.js';
 
 // ---------------------------------------------------------------------------
 // Filtros e ordenação
@@ -50,7 +51,7 @@ function filtersHtml() {
   return `
   <div class="card filter-card" style="margin-bottom:1.1rem">
     <div class="filter-top">
-      <label class="search"><span class="sr-only">Buscar</span><input class="input" name="q" placeholder="Buscar por nome, estabelecimento, descrição…" value="${esc(f.q)}"></label>
+      <label class="search"><span class="sr-only">Buscar</span><input class="input" name="q" placeholder="Buscar gasto, loja, descrição…" value="${esc(f.q)}"></label>
       <select class="input" name="period" aria-label="Período">${PERIODS.map(([v, l]) => opt(v, l, f.period)).join('')}</select>
       <select class="input" name="sort" aria-label="Ordenar">${SORTS.map(([v, l]) => opt(v, l, f.sort)).join('')}</select>
       <button class="btn btn-soft filter-toggle ${advanced ? 'on' : ''}" type="button" data-toggle-adv aria-expanded="${advanced}">⚙️ Filtros${activeCount() ? ` <span class="count">${activeCount()}</span>` : ''}</button>
@@ -164,7 +165,7 @@ function renderList(month) {
   for (const e of list) e.tx.kind === 'income' ? (inc += e.cents) : (exp += e.cents);
   const active = Object.keys(EMPTY).filter((k) => !['q', 'from', 'to'].includes(k) && f[k]);
   $('#active-chips').innerHTML = active.length
-    ? active.map((k) => `<button type="button" class="achip" data-clear-one="${k}" aria-label="Remover filtro ${esc(chipLabel(k))}">${esc(chipLabel(k))} <b>✕</b></button>`).join('') + '<button type="button" class="link-clear" data-clear>Limpar tudo</button>'
+    ? active.map((k) => `<button type="button" class="achip" data-clear-one="${k}" aria-label="Remover filtro ${esc(chipLabel(k))}">${esc(chipLabel(k))} ${ICON.close}</button>`).join('') + '<button type="button" class="link-clear" data-clear>Limpar tudo</button>'
     : '';
   $('#summary').innerHTML = `
     <span><b>${list.length}</b> lançamento(s) ${periodText(month)}</span>

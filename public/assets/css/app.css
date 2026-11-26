@@ -755,3 +755,60 @@ html.side-collapsed .sidebar .n-label { transition: opacity .16s ease, transform
 .del-opt.danger:hover { border-color: var(--bad); background: var(--bad-soft); }
 .del-opt.danger b { color: var(--bad); }
 @media (max-width: 520px) { .check-row .c-acts { flex-direction: column; } .check-row .c-acts .icon-btn { width: 30px; height: 30px; } }
+
+/* ---------- ícones SVG, quadradinho de pago e alinhamento das linhas ---------- */
+.ico { display: block; flex: none; }
+.icon-btn .ico { width: 18px; height: 18px; }
+.icon-btn.danger-ico:hover { color: var(--bad); background: var(--bad-soft); }
+.achip .ico { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; }
+.adv-del .ico { width: 14px; height: 14px; }
+
+.pc-box {
+  width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--box-border, #c9c9c3); background: var(--paper);
+  display: inline-grid; place-items: center; color: transparent; flex: none;
+  transition: background .2s, border-color .2s, transform .25s var(--ease-pop);
+}
+.pc-box .ico { width: 16px; height: 16px; transform: scale(.4); opacity: 0; transition: transform .3s var(--ease-pop), opacity .2s; }
+.pc-box.on { background: var(--lime); border-color: #0a0a0a; color: #0a0a0a; }
+.pc-box.on .ico { transform: none; opacity: 1; }
+html[data-theme="dark"] { --box-border: #4a4a4a; }
+.paybox { border: 0; background: transparent; padding: 5px; border-radius: 10px; cursor: pointer; display: inline-grid; place-items: center; }
+.paybox:hover .pc-box { border-color: var(--ink); transform: scale(1.08); }
+.paybox:active .pc-box { transform: scale(.88); }
+.paybox.on .pc-box { animation: tick .35s var(--ease-pop); }
+.check-row .box .ico { width: 17px; height: 17px; }
+.check-row .box { color: transparent; }
+html[data-theme="dark"] .check-row .box { border-color: var(--box-border); }
+.check-row.paid .box { color: #0a0a0a; border-color: #0a0a0a; }
+
+/* botão "Paguei a fatura" com o quadradinho */
+.paycheck.inv-pay { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem .3rem .35rem; }
+.paycheck.inv-pay .pc-box { width: 22px; height: 22px; border-radius: 7px; }
+.paycheck.inv-pay .pc-box .ico { width: 14px; height: 14px; }
+.paycheck.inv-pay.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+
+/* coluna de ações com largura fixa: valores sempre alinhados */
+.tx { grid-template-columns: 44px minmax(0, 1fr) auto 176px; }
+.tx .t-actions { justify-content: flex-end; align-items: center; opacity: .6; }
+.tx .t-actions:has(.paybox) { opacity: 1; }
+.tx .t-actions .icon-btn { width: 34px; height: 34px; }
+.tx .t-actions .paybox { margin-right: auto; }
+@media (max-width: 760px) {
+  .tx { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .tx .t-actions { grid-column: 2 / -1; justify-content: flex-end; opacity: 1; margin-top: -.2rem; gap: .1rem; }
+  .tx .t-actions .paybox { margin-right: auto; margin-left: -5px; }
+}
+
+/* botões do app Cartões: arrumados em grade */
+.card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.card-actions .btn-lime { grid-column: 1 / -1; }
+.card-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
+@media (max-width: 380px) { .card-actions .btn { font-size: .85rem; padding-left: .6rem; padding-right: .6rem; } }
+.lb-head { flex-wrap: wrap; row-gap: .4rem; }
+.tx.no-actions { grid-template-columns: 44px minmax(0, 1fr) auto; }
+@media (max-width: 520px) {
+  .filter-top { grid-template-columns: minmax(0, 1fr) auto; }
+  .filter-top .search, .filter-top select[name="period"] { grid-column: 1 / -1; }
+  .filter-top .filter-toggle { white-space: nowrap; }
+  .filter-top select { min-width: 0; text-overflow: ellipsis; }
+}

@@ -8,6 +8,7 @@ import { openTxForm } from '../txform.js';
 import { avatarHtml } from '../avatars.js';
 
 import { LOOK, cardArt, cardOwner, ownerAvatars } from '../cardart.js';
+import { ICON, checkBox } from '../icons.js';
 
 let selected = (() => { try { return localStorage.getItem('suemari:card-sel') || 'itau'; } catch { return 'itau'; } })();
 let flipped = false;
@@ -27,7 +28,7 @@ function cardFace(key, role) {
       <div class="cc-face cc-front">
         ${cardArt(key)}
         <span class="cc-glare"></span>
-        ${role === 'active' ? `<span class="cc-hint">${flipped ? '' : 'toque para virar ↻'}</span>` : ''}
+        ${role === 'active' ? `<span class="cc-hint">${flipped ? '' : 'toque para virar'}</span>` : ''}
       </div>
       <div class="cc-face cc-back" style="background:${look.grad}">
         <div class="cc-stripe"></div>
@@ -37,7 +38,7 @@ function cardFace(key, role) {
           <div class="cc-row small"><span>Usado ${money(u.used)}</span><span>Limite ${c.limitCents ? money(c.limitCents) : 'não definido'}</span></div>
           <div class="cc-row small cc-dates"><span>🔒 Fecha dia ${c.closingDay}</span><span>📅 Vence dia ${c.dueDay}</span></div>
         </div>
-        <span class="cc-hint light">toque para voltar ↺</span>
+        <span class="cc-hint light">toque para voltar</span>
       </div>
     </div>
   </div>`;
@@ -152,12 +153,12 @@ function invoiceCard(inv, title, daysToClose) {
   return `
   <div class="card invoice ${inv.status}">
     <div class="card-head"><div><h3>💳 ${esc(title)} · ${esc(monthLabel(inv.ym))}</h3><span class="tag ${status[2]}">${status[0]} ${esc(status[1])}</span></div>
-      <button class="paycheck ${inv.paid ? 'on' : ''}" data-pay-inv="${inv.ym}" ${inv.total || inv.paid ? '' : 'disabled'}>${inv.paid ? '✓ Fatura paga' : '☐ Paguei a fatura'}</button></div>
+      <button class="paycheck inv-pay ${inv.paid ? 'on' : ''}" role="checkbox" aria-checked="${!!inv.paid}" data-pay-inv="${inv.ym}" ${inv.total || inv.paid ? '' : 'disabled'}>${checkBox(!!inv.paid)}<span>${inv.paid ? 'Fatura paga' : 'Paguei a fatura'}</span></button></div>
     <div class="inv-total"><b class="num">${money(inv.paid ? inv.total : inv.remaining)}</b><span class="muted small">${inv.advanced && !inv.paid ? `falta pagar de ${money(inv.total)} · ` : ''}fecha ${esc(shortDate(inv.closing))} · vence ${esc(shortDate(inv.due))}</span></div>
     ${inv.advanced ? `<div class="adv-box">
       <div class="adv-bar"><i style="width:${Math.min(100, (inv.advanced / Math.max(1, inv.total)) * 100)}%"></i></div>
       <div class="adv-head"><span>⚡ Adiantado <b>${money(inv.advanced)}</b></span><span class="muted">${pct(Math.min(1, inv.advanced / Math.max(1, inv.total)))} da fatura</span></div>
-      ${inv.advances.map((a) => { const u = userBy(a.by); return `<div class="adv-row"><span class="avatar ${u?.color || ''}">${u ? avatarHtml(u.avatar) : '🙂'}</span><span>${esc(dateLabel(a.date))}${a.note ? ` · ${esc(a.note)}` : ''}</span><b class="num">${money(a.amountCents)}</b>${inv.paid ? '' : `<button class="adv-del" data-del-adv="${a.id}" aria-label="Remover adiantamento de ${money(a.amountCents)}">✕</button>`}</div>`; }).join('')}
+      ${inv.advances.map((a) => { const u = userBy(a.by); return `<div class="adv-row"><span class="avatar ${u?.color || ''}">${u ? avatarHtml(u.avatar) : '🙂'}</span><span>${esc(dateLabel(a.date))}${a.note ? ` · ${esc(a.note)}` : ''}</span><b class="num">${money(a.amountCents)}</b>${inv.paid ? '' : `<button class="adv-del" data-del-adv="${a.id}" aria-label="Remover adiantamento de ${money(a.amountCents)}">${ICON.close}</button>`}</div>`; }).join('')}
     </div>` : ''}
     ${!inv.paid && inv.remaining > 0 ? `<button class="adv-cta" data-advance="${inv.ym}">⚡ Adiantar esta fatura</button>` : ''}
     <div class="inv-list">${inv.items.slice(0, 6).map(itemLine).join('') || '<p class="tiny muted">Nenhum gasto nessa fatura.</p>'}
@@ -185,7 +186,7 @@ function flip(el) {
   flipped = !flipped;
   const card = el.querySelector('.ccard.active');
   card.querySelector('.cc-inner').classList.toggle('flipped', flipped);
-  card.querySelector('.cc-front .cc-hint').textContent = flipped ? '' : 'toque para virar ↻';
+  card.querySelector('.cc-front .cc-hint').textContent = flipped ? '' : 'toque para virar';
   card.classList.remove('tap'); void card.offsetWidth; card.classList.add('tap');
   navigator.vibrate?.(12);
 }

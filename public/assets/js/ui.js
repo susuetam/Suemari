@@ -1,5 +1,6 @@
 // Microinterações: toasts, modais, confete, "+pontos", conquistas.
 import { esc } from './fmt.js';
+import { ICON } from './icons.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 export { $ };
@@ -32,7 +33,7 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   back.className = 'modal-backdrop';
   back.innerHTML = `
     <div class="modal ${size}" role="dialog" aria-modal="true" aria-label="${esc(title || 'Janela')}">
-      ${title ? `<div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>` : ''}
+      ${title ? `<div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Fechar">${ICON.close}</button></div>` : ''}
       <div class="modal-body">${body}</div>
       ${foot ? `<div class="modal-foot">${foot}</div>` : ''}
     </div>`;

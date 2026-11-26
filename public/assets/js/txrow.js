@@ -5,6 +5,7 @@ import { toast, toastError, confirmDialog, pointsPop, confetti, modal } from './
 import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
+import { ICON, checkBox } from './icons.js';
 
 /** Horário do gasto: o informado no formulário ou, nos antigos, a hora em que foi lançado. */
 export function txTime(tx) {
@@ -44,7 +45,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const amount = entry ? entry.cents : tx.amountCents;
   const sub = monthlySub ? 'por mês' : entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
   return `
-  <div class="tx" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''}>
+  <div class="tx${actions ? '' : ' no-actions'}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''}>
     <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-main">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
@@ -53,13 +54,13 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
     ${actions ? `<div class="t-actions">
-      ${oc ? `<button class="paycheck ${oc.paid ? 'on' : ''}" data-act="toggle-pay" data-ym="${esc(entry?.ym || '')}" aria-pressed="${oc.paid}" title="${oc.paid ? 'Desmarcar pagamento' : 'Marcar como paga'}">${oc.paid ? '✓ Paga' : '☐ Paguei'}</button>` : ''}
+      ${oc ? `<button class="paybox ${oc.paid ? 'on' : ''}" data-act="toggle-pay" data-ym="${esc(entry?.ym || '')}" role="checkbox" aria-checked="${oc.paid}" aria-label="${oc.paid ? `Desmarcar pagamento de ${esc(tx.name)}` : `Marcar ${esc(tx.name)} como paga`}" title="${oc.paid ? 'Paga · toque para desmarcar' : 'Marcar como paga'}">${checkBox(oc.paid)}</button>` : ''}
       ${monthlySub ? (tx.endMonth
-        ? `<button class="icon-btn" data-act="resume" title="Reativar assinatura" aria-label="Reativar ${esc(tx.name)}">▶️</button>`
-        : `<button class="icon-btn" data-act="end" title="Encerrar assinatura" aria-label="Encerrar ${esc(tx.name)}">⏹️</button>`) : ''}
-      <button class="icon-btn" data-act="edit" title="Editar" aria-label="Editar ${esc(tx.name)}">✏️</button>
-      <button class="icon-btn" data-act="dup" title="Duplicar" aria-label="Duplicar ${esc(tx.name)}">⧉</button>
-      <button class="icon-btn" data-act="del" title="Excluir" aria-label="Excluir ${esc(tx.name)}">🗑️</button>
+        ? `<button class="icon-btn" data-act="resume" title="Reativar assinatura" aria-label="Reativar ${esc(tx.name)}">${ICON.play}</button>`
+        : `<button class="icon-btn" data-act="end" title="Encerrar assinatura" aria-label="Encerrar ${esc(tx.name)}">${ICON.stop}</button>`) : ''}
+      <button class="icon-btn" data-act="edit" title="Editar" aria-label="Editar ${esc(tx.name)}">${ICON.edit}</button>
+      <button class="icon-btn" data-act="dup" title="Duplicar" aria-label="Duplicar ${esc(tx.name)}">${ICON.copy}</button>
+      <button class="icon-btn danger-ico" data-act="del" title="Excluir" aria-label="Excluir ${esc(tx.name)}">${ICON.trash}</button>
     </div>` : ''}
   </div>`;
 }
@@ -138,7 +139,7 @@ export function bindTxActions(container) {
       const ok = await confirmDialog({
         title: `Excluir “${tx.name}”?`,
         message: tx.recurrence === 'mensal'
-          ? 'Some de TODOS os meses, inclusive os passados. Para só parar daqui para frente, use ⏹️ Encerrar.'
+          ? 'Some de TODOS os meses, inclusive os passados. Para só parar daqui para frente, use o botão Encerrar (⊘).'
           : tx.installments > 1 ? `Todas as ${tx.installments} parcelas somem junto.` : 'Você pode desfazer logo em seguida.',
         confirm: 'Excluir',
         danger: true,

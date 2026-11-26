@@ -7,6 +7,7 @@ import { txRow, bindTxActions, togglePay } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
+import { ICON } from '../icons.js';
 
 const TIPS = [
   ['🍳', 'Que tal um duelo “quem pede menos iFood” este mês? Crie em Metas.'],
@@ -143,17 +144,17 @@ function billRow(b, i) {
   const t = b.tx;
   const how = t.autoDay ? `🔄 ${t.paymentMethod === 'pix_auto' ? 'Pix' : 'débito'} automático`
     : t.paymentMethod === 'credito' ? `💳 ${(state.catalog.CARDS.find((c) => c.key === t.card) || {}).label || 'cartão'}`
-    : (state.catalog.PAYMENT_METHODS.find((m) => m.key === t.paymentMethod) || {}).label || '';
+    : (() => { const m = state.catalog.PAYMENT_METHODS.find((x) => x.key === t.paymentMethod); return m ? `${m.emoji || ''} ${m.label}`.trim() : ''; })();
   const dueWord = t.autoDay ? 'desconta' : t.recurrence === 'mensal' ? 'fatura' : 'vence';
   const status = b.paid
     ? `✓ paga ${b.paidAt ? dateLabel(b.paidAt) : ''}${b.early ? ` · ⚡ ${b.early} dia${b.early > 1 ? 's' : ''} adiantada` : ''}`
     : b.confirm ? `descontou dia ${dayNum(b.due)} · confirme` : b.late ? `atrasada` : b.dueToday ? 'vence hoje!' : b.due ? `${dueWord} ${dateLabel(b.due)}` : 'sem vencimento';
   return `<div class="check-row ${b.paid ? 'paid' : ''} ${b.late ? 'late' : ''}" data-tx="${esc(t.id)}"${b.entry?.ym ? ` data-ym="${esc(b.entry.ym)}"` : ''}>
-    <button class="box" data-bill="${i}" role="checkbox" aria-checked="${b.paid}" aria-label="${b.paid ? 'Desmarcar' : 'Marcar'} ${esc(t.name)} como paga">✓</button>
+    <button class="box" data-bill="${i}" role="checkbox" aria-checked="${b.paid}" aria-label="${b.paid ? 'Desmarcar' : 'Marcar'} ${esc(t.name)} como paga">${ICON.check}</button>
     <div style="min-width:0" class="c-main" data-act="edit" role="button" tabindex="0" title="Editar ${esc(t.name)}"><div class="c-name">${category('expense', t.category).emoji} ${esc(t.name)}${b.carried ? ' <span class="tag bad">mês passado</span>' : ''}</div>
       <div class="c-meta"><span>${esc(how)}</span>${b.due ? `<span>· ${t.type === 'fixo' ? `todo dia ${dayNum(b.due)}` : dateLabel(b.due)}</span>` : ''}</div></div>
-    <div class="c-amt">${money(b.cents)}${b.entry?.custom ? ' <span class="tag warn" title="Valor ajustado só neste mês">✏️</span>' : ''}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
-    <div class="c-acts"><button class="icon-btn c-edit" data-act="edit" title="Editar" aria-label="Editar ${esc(t.name)}">✏️</button><button class="icon-btn c-edit" data-act="del" title="Excluir" aria-label="Excluir ${esc(t.name)}">🗑️</button></div>
+    <div class="c-amt">${money(b.cents)}${b.entry?.custom ? ' <span class="tag warn" title="Valor ajustado só neste mês">só este mês</span>' : ''}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
+    <div class="c-acts"><button class="icon-btn c-edit" data-act="edit" title="Editar" aria-label="Editar ${esc(t.name)}">${ICON.edit}</button><button class="icon-btn c-edit danger-ico" data-act="del" title="Excluir" aria-label="Excluir ${esc(t.name)}">${ICON.trash}</button></div>
   </div>`;
 }
 
