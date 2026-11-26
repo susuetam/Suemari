@@ -162,7 +162,7 @@ export const RULES = [
 
 /** Lista de eventos de pontuação {email, ym, pts, emoji, label}. */
 export function pointEvents(state) {
-  if (state._pointsCache?.tx === state.transactions && state._pointsCache?.goals === state.goals) return state._pointsCache.list;
+  if (state._pointsCache?.tx === state.transactions && state._pointsCache?.goals === state.goals && state._pointsCache?.cards === state.cards) return state._pointsCache.list;
   const events = [];
   const emails = state.users.map((u) => u.email);
 
@@ -201,7 +201,15 @@ export function pointEvents(state) {
       emails.forEach((email) => events.push({ email, ym: g.month, pts: 40, emoji: '🐷', label: `Economia batida: ${g.title}`, type: 'economia' }));
     }
   }
-  state._pointsCache = { tx: state.transactions, goals: state.goals, list: events };
+  // faturas do cartão pagas até o vencimento (+5)
+  for (const card of Object.values(state.cards || {})) {
+    for (const info of Object.values(card.paidInvoices || {})) {
+      if (info.onTime && info.paidAt && emails.includes(info.paidBy)) {
+        events.push({ email: info.paidBy, ym: ymOf(info.paidAt), pts: 5, emoji: '💳', label: 'Faturas pagas em dia', type: 'pontual' });
+      }
+    }
+  }
+  state._pointsCache = { tx: state.transactions, goals: state.goals, cards: state.cards, list: events };
   return events;
 }
 
@@ -399,4 +407,88 @@ export function monthBills(state, ym) {
   }
   const rank = (b) => (b.paid ? 2 : b.late ? 0 : 1);
   return out.sort((a, b) => rank(a) - rank(b) || (a.due || '9999').localeCompare(b.due || '9999') || a.tx.name.localeCompare(b.tx.name));
+}
+
+// ---------------------------------------------------------------------------
+// Cartões: fatura certa pelo fechamento, uso do limite, faturas e dicas
+// ---------------------------------------------------------------------------
+export const CARD_KEYS = ['itau', 'picpay'];
+
+/** Fatura em que uma compra cai: antes do fechamento entra na fatura que fecha neste mês. */
+export function cardInvoiceDue(card, purchaseDate) {
+  const ym = ymOf(purchaseDate);
+  const closingThis = dayIn(ym, card.closingDay);
+  const closingYm = purchaseDate < closingThis ? ym : addMonths(ym, 1);
+  const dueYm = card.dueDay > card.closingDay ? closingYm : addMonths(closingYm, 1);
+  return dayIn(dueYm, card.dueDay);
+}
+const invoiceClosing = (card, ym) => dayIn(card.dueDay > card.closingDay ? ym : addMonths(ym, -1), card.closingDay);
+
+export function cardInvoices(state, key, fromYm, count) {
+  const card = state.cards?.[key];
+  if (!card) return [];
+  const todayYm = ymOf(state.today);
+  const openYm = ymOf(cardInvoiceDue(card, state.today));
+  const entries = allEntries(state).filter((e) => e.tx.kind === 'expense' && e.tx.paymentMethod === 'credito' && e.tx.card === key);
+  return Array.from({ length: count }, (_, i) => {
+    const ym = addMonths(fromYm, i);
+    const items = entries.filter((e) => e.ym === ym).sort((a, b) => b.cents - a.cents);
+    const total = items.reduce((s, e) => s + e.cents, 0);
+    const due = dayIn(ym, card.dueDay);
+    const closing = invoiceClosing(card, ym);
+    const paid = card.paidInvoices?.[ym] || null;
+    const status = paid ? 'paga'
+      : state.today > due ? (total ? 'atrasada' : 'vazia')
+      : state.today >= closing ? 'fechada'
+      : ym === openYm ? 'aberta' : 'futura';
+    return { ym, due, closing, items, total, paid, status, isOpen: ym === openYm, isCurrentMonth: ym === todayYm };
+  });
+}
+
+export function cardUsage(state, key) {
+  const card = state.cards?.[key];
+  if (!card) return null;
+  const openYm = ymOf(cardInvoiceDue(card, state.today));
+  const minYm = addMonths(ymOf(state.today), -1);
+  let used = 0;
+  for (const e of allEntries(state)) {
+    const t = e.tx;
+    if (t.kind !== 'expense' || t.paymentMethod !== 'credito' || t.card !== key) continue;
+    if (e.ym < minYm || card.paidInvoices?.[e.ym]) continue;
+    if (e.monthly && e.ym > openYm) continue; // assinatura só ocupa o limite da fatura aberta
+    used += e.cents;
+  }
+  const limit = card.limitCents || 0;
+  return { limit, used, available: limit ? limit - used : null, ratio: limit ? used / limit : 0, openYm, nextDue: cardInvoiceDue(card, state.today) };
+}
+
+export function cardInsights(state, key) {
+  const card = state.cards?.[key];
+  if (!card) return [];
+  const u = cardUsage(state, key);
+  const out = [];
+  if (!card.limitCents) out.push({ emoji: '🎯', tone: 'info', text: 'Defina o limite do cartão para acompanhar quanto ainda dá para gastar.' });
+  else if (u.ratio >= 0.9) out.push({ emoji: '🚨', tone: 'bad', text: `Limite quase no fim: ${Math.round(u.ratio * 100)}% usado. Segura as compras por enquanto!` });
+  else if (u.ratio >= 0.7) out.push({ emoji: '⚠️', tone: 'warn', text: `Já foram ${Math.round(u.ratio * 100)}% do limite. Atenção às próximas compras.` });
+  else out.push({ emoji: '💚', tone: 'good', text: `Limite tranquilo: ${Math.round(u.ratio * 100)}% usado.` });
+
+  const ym = ymOf(state.today);
+  const bestDate = dayIn(ym, card.closingDay) >= state.today ? dayIn(ym, card.closingDay) : dayIn(addMonths(ym, 1), card.closingDay);
+  out.push({ emoji: '🗓️', tone: 'info', text: `Melhor dia para comprar: dia ${card.closingDay}. A compra só vence em ${cardInvoiceDue(card, bestDate).split('-').reverse().slice(0, 2).join('/')}, quase 40 dias depois.` });
+  out.push({ emoji: '🛒', tone: 'info', text: `Comprando hoje, entra na fatura que vence em ${u.nextDue.split('-').reverse().slice(0, 2).join('/')}.` });
+
+  const inv = cardInvoices(state, key, u.openYm, 1)[0];
+  if (inv?.items.length) {
+    const byCat = new Map();
+    for (const e of inv.items) byCat.set(e.tx.category, (byCat.get(e.tx.category) || 0) + e.cents);
+    const [cat, cents] = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+    out.push({ emoji: '📊', tone: 'info', cat, cents, text: `__CAT__ é o que mais pesa na fatura aberta.` });
+  }
+  const ending = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === key && t.recurrence !== 'mensal' && t.installments > 1)
+    .map((t) => ({ t, last: addMonths(ymOf(t.cardDueDate), t.installments - 1) }))
+    .filter((x) => x.last >= ym && x.last <= addMonths(ym, 3)).sort((a, b) => a.last.localeCompare(b.last));
+  if (ending[0]) out.push({ emoji: '🎉', tone: 'good', text: `“${ending[0].t.name}” termina de ser paga em ${ending[0].last.split('-').reverse().join('/')}. Libera ${Math.round(ending[0].t.amountCents / ending[0].t.installments / 100)} reais por mês.` });
+  const subs = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === key && monthlyActiveIn(t, u.openYm));
+  if (subs.length) out.push({ emoji: '🔁', tone: 'info', text: `${subs.length} assinatura(s) mensais neste cartão somando ${(subs.reduce((s, t) => s + t.amountCents, 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês.` });
+  return out;
 }

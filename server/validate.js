@@ -90,6 +90,7 @@ function transaction(input, existing = null) {
     precision: oneOf(b.precision, new Set(['exato', 'estimado']), 'valor certo/estimado', 'exato'),
     type: oneOf(b.type, new Set(['fixo', 'variavel']), 'fixo/variável', 'variavel'),
     date: date(b.date, 'data', { required: true }),
+    time: b.time == null || b.time === '' ? null : (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time)) ? String(b.time) : (() => { throw new ValidationError('horário', 'Horário inválido (use HH:MM).'); })()),
     owner: oneOf(b.owner, OWNERS(), 'de quem é'),
     description: str(b.description, 'descrição', { max: 500 }),
     merchant: str(b.merchant, 'estabelecimento', { max: 60 }),
@@ -197,6 +198,20 @@ function goal(input) {
   return g;
 }
 
+function cardSettings(input) {
+  const b = input || {};
+  const day = (v, field) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 31) throw new ValidationError(field, `${field}: escolha um dia de 1 a 31.`);
+    return n;
+  };
+  return {
+    limitCents: b.limit === null || b.limit === '' || b.limit === undefined ? null : cents(b.limit, 'limite'),
+    closingDay: day(b.closingDay, 'Fechamento'),
+    dueDay: day(b.dueDay, 'Vencimento'),
+  };
+}
+
 function profile(input) {
   const b = input || {};
   return {
@@ -205,4 +220,4 @@ function profile(input) {
   };
 }
 
-module.exports = { ValidationError, transaction, goal, profile, month, date, str };
+module.exports = { ValidationError, transaction, goal, profile, cardSettings, month, date, str };

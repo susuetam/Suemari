@@ -115,12 +115,12 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>💳 Métodos de pagamento</h3></div>
-      ${hbars(methods, { total: t.expense, color: '#3a3a3a' })}
+      ${hbars(methods, { total: t.expense, color: 'var(--bar-2)' })}
     </div>
 
     <div class="card">
       <div class="card-head"><h3>💳 Faturas por cartão</h3><span class="tag">${esc(monthLabel(month))}</span></div>
-      ${hbars(byCard, { total: creditThis, color: '#3a3a3a', empty: 'Nenhuma compra no crédito neste mês.' })}
+      ${hbars(byCard, { total: creditThis, color: 'var(--bar-2)', empty: 'Nenhuma compra no crédito neste mês.' })}
       <p class="tiny muted" style="margin-top:.6rem">Soma das parcelas e assinaturas que caem na fatura deste mês.</p>
     </div>
 
@@ -138,7 +138,7 @@ function render(el, { month }) {
       ${splitBar(precision)}
       <p class="small muted" style="margin-top:.8rem">Valores estimados são previsões (ex.: conta de luz antes de chegar). Ajuste quando souber o valor certo.</p>
       ${futureByMonth.length ? `<div class="card-head" style="margin-top:1.4rem;margin-bottom:.6rem"><h3>🔮 Parcelas futuras do cartão</h3></div>
-        ${hbars(futureByMonth.map((m) => ({ label: monthLabel(m.key), emoji: '🗓️', cents: m.cents })), { total: futureTotal, color: '#3a3a3a' })}` : ''}
+        ${hbars(futureByMonth.map((m) => ({ label: monthLabel(m.key), emoji: '🗓️', cents: m.cents })), { total: futureTotal, color: 'var(--bar-2)' })}` : ''}
     </div>
 
     <div class="card span-2">

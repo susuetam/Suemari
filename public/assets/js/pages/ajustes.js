@@ -3,6 +3,7 @@ import { state, updateProfile } from '../store.js';
 import { esc } from '../fmt.js';
 import { toast, toastError, confetti } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
+import { setTheme, themePref } from '../theme.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
@@ -41,6 +42,13 @@ function render(el) {
         <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
       </div>
       <div class="card settings-section">
+        <h3>🎨 Tema</h3>
+        <p class="small muted">Claro, escuro ou igual ao celular/computador. Também dá para trocar no botão ☀️/🌙 do menu.</p>
+        <div class="seg" role="radiogroup" aria-label="Tema">
+          ${[['claro', '☀️ Claro'], ['escuro', '🌙 Escuro'], ['sistema', '⚙️ Sistema']].map(([v, l]) => `<input type="radio" id="th-${v}" name="theme" value="${v}" ${themePref() === v ? 'checked' : ''}><label for="th-${v}">${l}</label>`).join('')}
+        </div>
+      </div>
+      <div class="card settings-section">
         <h3>✨ Animações</h3>
         <p class="small muted">Transições entre páginas, cartões entrando, confete e companhia.</p>
         <div class="seg" role="radiogroup" aria-label="Animações">
@@ -64,7 +72,10 @@ mountPage({
     render(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
+    let lastPointer = null;
+    el.addEventListener('pointerdown', (e) => { lastPointer = { clientX: e.clientX, clientY: e.clientY }; });
     el.addEventListener('change', (e) => {
+      if (e.target.name === 'theme') { setTheme(e.target.value, lastPointer); return; }
       if (e.target.name !== 'motion') return;
       const reduced = applyMotion(e.target.value);
       if (!reduced) confetti({ count: 70 });

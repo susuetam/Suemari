@@ -2,6 +2,7 @@
 import { state, createTx, updateTx, ownerInfo, method as methodInfo } from './store.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
 import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
+import { cardInvoiceDue } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 
 const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'Posto', 'Sympla', 'Ingresso.com'];
@@ -39,7 +40,9 @@ function lastCard() {
   try { return localStorage.getItem(`suemari:card:${state.me.email}`) || ''; } catch { return ''; }
 }
 
-function defaultCardDue(purchaseDate) {
+function defaultCardDue(purchaseDate, cardKey) {
+  const card = cardKey && state.cards?.[cardKey];
+  if (card) return cardInvoiceDue(card, purchaseDate);
   let day = 10;
   try { day = Number(localStorage.getItem(`suemari:cardDay:${state.me.email}`)) || 10; } catch { /* ok */ }
   let ym = ymOf(purchaseDate);
@@ -51,15 +54,20 @@ function defaultCardDue(purchaseDate) {
 /**
  * @param {{kind?:'expense'|'income', tx?:object, duplicate?:boolean, onSaved?:Function}} opts
  */
-export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onSaved } = {}) {
+const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const createdHHMM = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+export function openTxForm({ kind = 'expense', tx = null, duplicate = false, preset = null, onSaved } = {}) {
   const editing = !!tx && !duplicate;
   const base = tx
     ? { ...tx, ...(duplicate ? { date: state.today, status: tx.kind === 'expense' && tx.dueDate ? 'pendente' : 'pago' } : {}) }
-    : { kind, owner: state.me.email, date: state.today, precision: 'exato', type: 'variavel', status: 'pago', installments: 1 };
+    : { kind, owner: state.me.email, date: state.today, time: nowHHMM(), precision: 'exato', type: 'variavel', status: 'pago', installments: 1, ...(preset || {}) };
+  if (tx && !base.time) base.time = duplicate ? nowHHMM() : createdHHMM(tx.createdAt);
   let k = base.kind;
   let touchedCategory = !!tx;
   let touchedStatus = !!tx;
   let touchedAutoDay = !!tx?.autoDay;
+  let touchedCardDue = !!tx?.cardDueDate;
 
   const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
 
@@ -160,8 +168,11 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
 
       <div class="grid-2">
         <div class="field">
-          <label for="f-date" id="f-date-label">${isExp ? 'Data do gasto' : 'Data do recebimento'}</label>
-          <input class="input" type="date" id="f-date" name="date" required value="${esc(base.date || state.today)}">
+          <label for="f-date" id="f-date-label">${isExp ? 'Data e horário do gasto' : 'Data e horário'}</label>
+          <div class="date-time">
+            <input class="input" type="date" id="f-date" name="date" required value="${esc(base.date || state.today)}">
+            <input class="input" type="time" id="f-time" name="time" aria-label="Horário" value="${esc(base.time || '')}">
+          </div>
         </div>
         ${isExp ? `
         <div class="field" id="due-field">
@@ -252,7 +263,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     if (monthly) { const fx = root.querySelector('input[name=type][value=fixo]'); if (fx && !fx.checked) fx.checked = true; }
     const date = val('date') || state.today;
     const card = $('#f-card', root);
-    if (isCredit && !card.value) card.value = defaultCardDue(date);
+    if (isCredit && (!card.value || !touchedCardDue)) card.value = defaultCardDue(date, val('card'));
     const amount = parseMoney(val('amount'));
     const n = Math.max(1, Math.min(48, Number(val('installments')) || 1));
     $('#f-amount-label', root).textContent = monthly || isAutoM ? 'Valor mensal' : isCredit && n > 1 ? 'Valor (total da compra)' : 'Valor';
@@ -318,6 +329,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       if (e.target.name === 'category') touchedCategory = true;
       if (e.target.name === 'paid') touchedStatus = true;
       if (e.target.name === 'autoDay') touchedAutoDay = true;
+      if (e.target.name === 'cardDueDate') touchedCardDue = true;
       if (['dueDay', 'date', 'type', 'paymentMethod'].includes(e.target.name)) syncDueFromDay();
       e.target.classList?.remove('invalid');
       refresh();
@@ -353,6 +365,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       category: val('category') || null,
       type: val('type'),
       date: val('date'),
+      time: val('time') || null,
       owner: val('owner'),
       description: val('description'),
     };

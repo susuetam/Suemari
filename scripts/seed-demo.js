@@ -117,5 +117,5 @@ const users = {};
 for (const u of USERS) users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: hash('demo123'), createdAt: new Date().toISOString() };
 
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals }, null, 2));
+fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} } } }, null, 2));
 console.log(`✔ Demo criada em ${DIR}: ${txs.length} lançamentos, ${goals.length} metas. Senha dos dois: demo123`);

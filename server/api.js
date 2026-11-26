@@ -134,7 +134,26 @@ async function privateRoutes(ctx, session) {
       today: todayISO(),
       transactions: db.transactions,
       goals: db.goals,
+      cards: db.cards,
     };
+  }
+
+  // ---- cartões ----
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay)$/)) && method === 'PUT') {
+    Object.assign(db.cards[m[1]], v.cardSettings(body), { updatedAt: new Date().toISOString() });
+    await store.save();
+    return { card: db.cards[m[1]], cards: db.cards };
+  }
+  if ((m = path.match(/^\/api\/cards\/(itau|picpay)\/invoice$/)) && method === 'POST') {
+    const card = db.cards[m[1]];
+    const ym = v.month(body.month, 'mês da fatura');
+    if (body.paid === false) delete card.paidInvoices[ym];
+    else {
+      const today = todayISO();
+      card.paidInvoices[ym] = { paidAt: today, paidBy: email, onTime: today <= dayInYm(ym, card.dueDay) };
+    }
+    await store.save();
+    return { card, cards: db.cards };
   }
 
   if (method === 'PUT' && path === '/api/profile') {

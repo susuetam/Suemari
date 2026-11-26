@@ -14,7 +14,7 @@ const emit = () => listeners.forEach((fn) => fn(state));
 // Cópia dos dados na sessão do navegador: a próxima página abre na hora e depois se atualiza.
 const CACHE = 'suemari:boot';
 let lastRaw = null;
-const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals });
+const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards });
 function saveCache() {
   try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
 }
@@ -164,4 +164,18 @@ export async function updateProfile(body) {
   saveCache();
   emit();
   return me;
+}
+
+// ---------- cartões ----------
+export async function updateCard(key, body) {
+  const { cards } = await api(`/api/cards/${key}`, { method: 'PUT', body });
+  state.cards = cards;
+  commit();
+  return cards[key];
+}
+export async function payInvoice(key, month, paid = true) {
+  const { cards } = await api(`/api/cards/${key}/invoice`, { method: 'POST', body: { month, paid } });
+  state.cards = cards;
+  commit();
+  return cards[key];
 }

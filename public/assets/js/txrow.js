@@ -6,6 +6,13 @@ import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 
+/** Horário do gasto: o informado no formulário ou, nos antigos, a hora em que foi lançado. */
+export function txTime(tx) {
+  if (tx.time) return tx.time;
+  const d = new Date(tx.createdAt);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /** @param entry opcional: {cents, inst, n} quando a linha representa uma parcela */
 export function txRow(tx, entry = null, { actions = true } = {}) {
   const c = category(tx.kind, tx.category);
@@ -40,6 +47,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-main">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
+      <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · 🕒 ${esc(txTime(tx))}` : ` · <span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>`}</div>
       <div class="t-meta">${tags.join('')}</div>
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
