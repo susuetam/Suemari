@@ -205,11 +205,18 @@ function cardSettings(input) {
     if (!Number.isInteger(n) || n < 1 || n > 31) throw new ValidationError(field, `${field}: escolha um dia de 1 a 31.`);
     return n;
   };
-  return {
+  const out = {
     limitCents: b.limit === null || b.limit === '' || b.limit === undefined ? null : cents(b.limit, 'limite'),
     closingDay: day(b.closingDay, 'Fechamento'),
     dueDay: day(b.dueDay, 'Vencimento'),
   };
+  // dono do cartão: e-mail de um dos dois, 'casal' ou vazio (sem dono)
+  if (Object.prototype.hasOwnProperty.call(b, 'owner')) {
+    const o = b.owner === null || b.owner === undefined ? '' : String(b.owner).trim().toLowerCase();
+    if (o && o !== 'casal' && !USERS.some((u) => u.email === o)) throw new ValidationError('owner', 'Escolha de quem é o cartão.');
+    out.owner = o || null;
+  }
+  return out;
 }
 
 function profile(input) {

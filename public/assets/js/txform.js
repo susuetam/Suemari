@@ -4,6 +4,7 @@ import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, ym
 import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
 import { cardInvoiceDue } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
+import { cardArt, cardOwner, ownerAvatars } from './cardart.js';
 
 const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'Posto', 'Sympla', 'Ingresso.com'];
 
@@ -143,7 +144,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, pre
         <div class="field">
           <span class="label">Qual cartão?</span>
           <div class="chips" role="radiogroup" aria-label="Qual cartão">
-            ${state.catalog.CARDS.map((c) => radio('card', c.key, `${c.emoji} ${esc(c.label)}`, c.key === (base.card || lastCard()))).join('')}
+            ${state.catalog.CARDS.map((c) => radio('card', c.key, `${cardArt(c.key, { mini: true })} ${esc(c.label)}${ownerAvatars(cardOwner(c.key), 'chip-av')}`, c.key === (base.card || lastCard()))).join('')}
           </div>
         </div>
         <div class="field" id="rec-box">

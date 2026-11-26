@@ -5,12 +5,9 @@ import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, 
 import { $, modal, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
 import { txRow, bindTxActions } from '../txrow.js';
 import { openTxForm } from '../txform.js';
+import { avatarHtml } from '../avatars.js';
 
-// aparência de cada cartão (frente = foto do cartão de vocês; verso = cor da marca)
-const LOOK = {
-  itau: { img: '/assets/cards/itau.png', name: 'Itaú', grad: 'linear-gradient(135deg,#ff7a1a,#ec5a00 55%,#c94400)', glow: 'rgba(255,110,20,.55)' },
-  picpay: { img: '/assets/cards/picpay.png', name: 'PicPay', grad: 'linear-gradient(135deg,#2be38a,#11c76f 55%,#0a9b55)', glow: 'rgba(17,199,111,.5)' },
-};
+import { LOOK, cardArt, cardOwner, ownerAvatars } from '../cardart.js';
 
 let selected = (() => { try { return localStorage.getItem('suemari:card-sel') || 'itau'; } catch { return 'itau'; } })();
 let flipped = false;
@@ -28,7 +25,7 @@ function cardFace(key, role) {
        style="--glow:${look.glow}">
     <div class="cc-inner ${role === 'active' && flipped ? 'flipped' : ''}">
       <div class="cc-face cc-front">
-        <img src="${look.img}" alt="Cartão ${look.name}" draggable="false">
+        ${cardArt(key)}
         <span class="cc-glare"></span>
         ${role === 'active' ? `<span class="cc-hint">${flipped ? '' : 'toque para virar ↻'}</span>` : ''}
       </div>
@@ -70,7 +67,7 @@ function render(el) {
   el.innerHTML = `
   <div class="cards-top">
     <div class="card-switch" role="tablist" aria-label="Escolher cartão">
-      ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}"><img src="${LOOK[k].img}" alt=""> ${LOOK[k].name}</button>`).join('')}
+      ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} ${LOOK[k].name}${ownerAvatars(cardOwner(k), 'tab-av')}</button>`).join('')}
     </div>
     <div class="cards-total"><span>Os dois juntos</span><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)} de limite (${pct(totUsed / totLimit)})` : 'usados nos cartões'}</small></div>
   </div>
@@ -206,7 +203,15 @@ function openSettings() {
     title: `⚙️ Cartão ${LOOK[key].name}`,
     size: 'sm',
     body: `
-      <img src="${LOOK[key].img}" alt="" class="settings-card">
+      <div class="settings-card" id="c-art">${cardArt(key)}</div>
+      <div class="field"><label>De quem é o cartão?</label>
+        <div class="owner-pick" role="radiogroup" aria-label="Dono do cartão">
+          ${[...state.users.map((u) => ({ v: u.email, label: u.name, av: `<span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span>` })),
+            { v: 'casal', label: 'Dos dois', av: `<span class="ca-avatars">${state.users.map((u) => `<span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span>`).join('')}</span>` },
+            { v: '', label: 'Sem dono', av: '<span class="avatar none">—</span>' }]
+            .map((o) => `<button type="button" class="owner-opt ${(c.owner || '') === o.v ? 'on' : ''}" data-owner="${o.v}" role="radio" aria-checked="${(c.owner || '') === o.v}">${o.av}<b>${esc(o.label)}</b></button>`).join('')}
+        </div>
+      </div>
       <div class="field"><label for="c-limit">Limite total</label>
         <div class="money-input"><span>R$</span><input class="input num" id="c-limit" inputmode="decimal" placeholder="0,00" value="${c.limitCents ? centsToInput(c.limitCents) : ''}"></div></div>
       <div class="grid-2">
@@ -224,12 +229,24 @@ function openSettings() {
   };
   root.addEventListener('input', preview);
   preview();
+  let owner = c.owner || '';
+  root.querySelector('.owner-pick').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-owner]');
+    if (!b) return;
+    owner = b.dataset.owner;
+    root.querySelectorAll('[data-owner]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    const ow = owner === 'casal' ? { label: state.users.map((u) => u.name).join(' & '), users: state.users }
+      : owner ? (() => { const u = state.users.find((x) => x.email === owner); return { label: u.name, users: [u] }; })() : null;
+    const art = $('#c-art', root);
+    art.innerHTML = cardArt(key, { owner: ow });
+    art.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(12deg) scale(.96)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  });
   root.querySelector('[data-save-card]').addEventListener('click', async () => {
     const raw = $('#c-limit', root).value.trim();
     const limit = raw ? parseMoney(raw) / 100 : null;
     if (raw && !(limit > 0)) { $('#c-err', root).textContent = 'Informe um limite válido.'; return; }
     try {
-      await updateCard(key, { limit, closingDay: Number($('#c-close', root).value), dueDay: Number($('#c-due', root).value) });
+      await updateCard(key, { owner: owner || null, limit, closingDay: Number($('#c-close', root).value), dueDay: Number($('#c-due', root).value) });
       close();
       toast(`Cartão ${LOOK[key].name} atualizado!`, { emoji: '💳' });
     } catch (err) { $('#c-err', root).textContent = err.message; toastError(err); }

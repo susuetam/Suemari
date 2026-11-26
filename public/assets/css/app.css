@@ -514,3 +514,42 @@ html[data-theme="dark"] .hbar .hb-fill[style*="var(--ink)"] { background: var(--
 .side-foot .row-btns .btn { flex: 1; }
 .mobile-head .mh-right { display: flex; gap: .5rem; align-items: center; }
 .mobile-head .theme-btn { background: var(--paper); border-color: var(--border); color: var(--ink); }
+
+/* ---------- cartões em vetor ---------- */
+.ca { position: absolute; inset: 0; container-type: size; overflow: hidden; color: var(--ca-ink); display: grid; grid-template-rows: auto 1fr auto auto; padding: 7cqh 6.5cqw 6.5cqh; font-family: inherit; isolation: isolate; }
+.ca::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.28), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(0,0,0,.22), transparent 60%); z-index: -1; }
+.ca-pattern { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; fill: none; stroke: rgba(255,255,255,.16); stroke-width: 1.4; }
+.ca-pattern circle { fill: rgba(255,255,255,.08); stroke: none; }
+.ca-top { display: flex; justify-content: space-between; align-items: center; }
+.ca-brand { font-size: 9.5cqw; font-weight: 800; letter-spacing: -.04em; line-height: 1; text-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.ca-picpay .ca-brand { letter-spacing: -.05em; }
+.ca-contactless { width: 7cqw; height: 7cqw; opacity: .9; transform: rotate(0deg); }
+.ca-mid { display: flex; align-items: center; gap: 4cqw; align-self: center; }
+.ca-chip { width: 13cqw; height: auto; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.ca-tier { font-size: 4cqw; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; opacity: .85; }
+.ca-num { font-size: 5.2cqw; letter-spacing: .12em; font-weight: 700; opacity: .75; margin-bottom: 3.5cqh; font-variant-numeric: tabular-nums; }
+.ca-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 3cqw; }
+.ca-holder { display: flex; align-items: center; gap: 2.6cqw; min-width: 0; }
+.ca-holder small { display: block; font-size: 2.8cqw; text-transform: uppercase; letter-spacing: .14em; opacity: .75; font-weight: 700; }
+.ca-holder b { display: block; font-size: 4.6cqw; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ca-holder .ca-none { opacity: .6; }
+.ca-kind { font-size: 3.6cqw; font-weight: 800; text-transform: uppercase; letter-spacing: .16em; padding: .9cqw 2.6cqw; border-radius: 999px; background: rgba(255,255,255,.22); backdrop-filter: blur(3px); }
+.ca-picpay .ca-kind { background: rgba(6,61,36,.14); }
+.ca-avatars { display: inline-flex; }
+.ca-avatars .avatar { box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.ca-avatars .avatar + .avatar { margin-left: -.6em; }
+.ca .ca-avatars .avatar { width: 10.5cqw; height: 10.5cqw; font-size: 5.6cqw; animation: ca-pop .5s var(--ease-pop) both .25s; }
+@keyframes ca-pop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+.ca-mini { position: relative; display: inline-block; width: 38px; height: 24px; border-radius: 5px; overflow: hidden; vertical-align: middle; box-shadow: 0 0 0 1px rgba(0,0,0,.08) inset; container-type: normal; padding: 0; }
+.ca-mini i { position: absolute; left: 5px; top: 8px; width: 8px; height: 6px; border-radius: 2px; background: linear-gradient(135deg,#eee,#aaa); }
+.tab-av .avatar, .chip-av .avatar { width: 22px; height: 22px; font-size: .72rem; }
+.tab-av, .chip-av { margin-left: .15rem; }
+.settings-card { position: relative; aspect-ratio: 1.586; width: 100%; max-width: 320px; border-radius: 16px; overflow: hidden; justify-self: center; margin: 0 auto; box-shadow: var(--shadow-lg); animation: card-arrive .6s var(--ease-pop) both; }
+.owner-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.owner-opt { display: grid; justify-items: center; gap: .35rem; padding: .7rem .3rem; border-radius: 16px; border: 1.5px solid var(--border); background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; font-size: .8rem; transition: transform .25s var(--ease-pop), border-color .2s, background .2s; }
+.owner-opt:hover { transform: translateY(-2px); }
+.owner-opt.on { border-color: var(--lime-deep); background: var(--lime-soft); transform: scale(1.04); }
+.owner-opt .avatar { width: 40px; height: 40px; font-size: 1.25rem; }
+.owner-opt .avatar.none { background: var(--bg-2); color: var(--muted); display: grid; place-items: center; }
+.owner-opt .ca-avatars .avatar { width: 34px; height: 34px; font-size: 1rem; }
+@media (max-width: 420px) { .owner-pick { grid-template-columns: repeat(2, 1fr); } }
