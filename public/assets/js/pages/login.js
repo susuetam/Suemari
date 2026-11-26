@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { confetti } from '../ui.js';
 import { clearCache } from '../store.js';
+import { avatarHtml } from '../avatars.js';
 
 const $ = (s) => document.querySelector(s);
 const steps = ['step-email', 'step-login', 'step-setup'];
@@ -8,6 +9,7 @@ let email = '';
 
 function show(id) {
   steps.forEach((s) => $(`#${s}`).classList.toggle('hidden', s !== id));
+  $('.auth-card').dataset.step = id === 'step-email' ? '1' : '2';
   $('#err').textContent = '';
   document.querySelectorAll('input[name=email][type=email].hidden').forEach((i) => (i.value = email));
   setTimeout(() => $(`#${id} input:not(.hidden)`)?.focus(), 30);
@@ -23,6 +25,7 @@ async function busy(form, fn) {
 }
 function goIn() {
   clearCache();
+  document.body.classList.add('success');
   confetti({ count: 90 });
   const next = new URLSearchParams(location.search).get('next');
   const safe = next && next.startsWith('/app/') && !next.startsWith('//') ? next : '/app/painel';
@@ -37,7 +40,12 @@ $('#f-email').addEventListener('submit', (e) => {
     const r = await api('/api/auth/check', { method: 'POST', body: { email } });
     if (!r.allowed) return error('Este e-mail não tem acesso. O Suemari é exclusivo do casal. 💛');
     $('#hello-login').textContent = `Oi, ${r.name}! 👋`;
-    $('#hello-setup').textContent = `Oi, ${r.name}! Primeiro acesso 🎉`;
+    $('#hello-setup').textContent = `Oi, ${r.name}! 🎉`;
+    $('#setup-kicker').textContent = 'Primeiro acesso';
+    for (const el of [$('#av-login'), $('#av-setup')]) {
+      el.className = `who-av ${r.color || ''}`;
+      el.innerHTML = avatarHtml(r.avatar || '🙂');
+    }
     show(r.hasPassword ? 'step-login' : 'step-setup');
   });
 });
@@ -68,7 +76,8 @@ $('#f-setup').addEventListener('submit', (e) => {
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-back]')) show('step-email');
   if (e.target.closest('[data-forgot]')) {
-    $('#hello-setup').textContent = 'Redefinir senha 🔑';
+    $('#setup-kicker').textContent = 'Redefinir senha';
+    $('#hello-setup').textContent = 'Nova senha 🔑';
     show('step-setup');
   }
   const eye = e.target.closest('[data-eye]');
@@ -76,5 +85,6 @@ document.addEventListener('click', (e) => {
     const input = eye.previousElementSibling;
     input.type = input.type === 'password' ? 'text' : 'password';
     eye.textContent = input.type === 'password' ? '👁️' : '🙈';
+    input.focus();
   }
 });

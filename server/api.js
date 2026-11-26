@@ -64,7 +64,7 @@ async function authRoutes(ctx) {
   if (method === 'POST' && path === '/api/auth/check') {
     const email = auth.normalizeEmail(body.email);
     if (!auth.isAllowed(email)) return { allowed: false };
-    return { allowed: true, hasPassword: !!db.users[email].pass, name: db.users[email].name };
+    return { allowed: true, hasPassword: !!db.users[email].pass, name: db.users[email].name, avatar: db.users[email].avatar, color: db.users[email].color };
   }
 
   if (method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {

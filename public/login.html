@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title>Entrar · Suemari</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,81 +17,107 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..900&display=swap">
   <link rel="stylesheet" href="/assets/css/base.css">
-  <link rel="stylesheet" href="/assets/css/landing.css">
+  <link rel="stylesheet" href="/assets/css/login.css">
 </head>
-<body class="auth-page">
-  <main class="auth">
-    <section class="auth-art" aria-hidden="true">
-      <a class="brand" href="/"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
-      <div class="auth-copy">
-        <h1>Dinheiro a dois,<br><mark>sem DR.</mark></h1>
-        <p>Lancem, comparem, batam metas e vejam quem é a pessoa mais econômica da casa. 😏</p>
+<body class="login-page">
+  <!-- fundo vivo: aurora em movimento + textura -->
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main class="login">
+    <header class="login-top">
+      <a class="brand" href="/" aria-label="Suemari, página inicial"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
+      <a class="back-home" href="/">Conhecer o app →</a>
+    </header>
+
+    <section class="login-hero">
+      <!-- mascote: o patinho boiando no laguinho, com o coração batendo -->
+      <div class="mascot" aria-hidden="true">
+        <svg class="heart" viewBox="98 35 60 51"><path fill="#FFFFFF" d="M128 84 C 112 74, 100 64, 100 52 C 100 43, 107 37, 115 37 C 120.5 37, 125 40, 128 45 C 131 40, 135.5 37, 141 37 C 149 37, 156 43, 156 52 C 156 64, 144 74, 128 84 Z"/></svg>
+        <img class="duck" src="/assets/brand/suemari-pato.svg" alt="">
+        <div class="pond"><span></span><span></span><span></span></div>
+        <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>
       </div>
-      <div class="floaties">
-        <span style="--d:0s;--x:8%;--y:62%">🛵 −R$ 42</span>
-        <span style="--d:1.2s;--x:52%;--y:70%">+2 pts ✨</span>
-        <span style="--d:2.1s;--x:24%;--y:82%">👑 Mari na frente</span>
-        <span style="--d:.6s;--x:60%;--y:56%">🐷 Meta batida!</span>
+
+      <h1 class="login-title">Dinheiro a dois,<br><mark>sem DR.</mark></h1>
+      <p class="login-sub">Lancem, comparem, batam metas e descubram quem é a pessoa mais econômica da casa. 😏</p>
+
+      <div class="ticker" aria-hidden="true">
+        <div class="track">
+          <span>🛵 −R$ 42 no iFood</span><span class="lime">+2 pts ✨</span><span>👑 Mari na frente</span><span>⚡ Luz paga adiantada</span>
+          <span class="lime">🐷 Meta batida!</span><span>🔥 7 dias de ofensiva</span><span>🔁 Netflix · todo dia 10</span><span class="lime">💚 Mês no azul</span>
+          <span>🛵 −R$ 42 no iFood</span><span class="lime">+2 pts ✨</span><span>👑 Mari na frente</span><span>⚡ Luz paga adiantada</span>
+          <span class="lime">🐷 Meta batida!</span><span>🔥 7 dias de ofensiva</span><span>🔁 Netflix · todo dia 10</span><span class="lime">💚 Mês no azul</span>
+        </div>
       </div>
     </section>
 
-    <section class="auth-form">
-      <a class="brand dark mobile-only" href="/"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="34"><b>suemari</b></a>
-      <div class="auth-card">
-        <div id="step-email">
-          <h2>Entrar no Suemari</h2>
-          <p class="muted">Acesso exclusivo do casal. Use seu e-mail cadastrado.</p>
-          <form id="f-email" class="stack" novalidate>
-            <div class="field">
-              <label for="email">E-mail</label>
-              <input class="input" id="email" name="email" type="email" autocomplete="username" placeholder="voce@gmail.com" required autofocus>
-            </div>
-            <button class="btn btn-primary btn-lg btn-block" type="submit">Continuar →</button>
-          </form>
-        </div>
+    <section class="auth-card" data-step="1" aria-live="polite">
+      <div class="dots" aria-hidden="true"><i></i><i></i></div>
 
-        <div id="step-login" class="hidden">
-          <button class="link-back" data-back type="button">← trocar e-mail</button>
-          <h2 id="hello-login">Oi!</h2>
-          <p class="muted">Digite sua senha para entrar.</p>
-          <form id="f-login" class="stack" novalidate>
-            <input type="email" name="email" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
-            <div class="field">
-              <label for="password">Senha</label>
-              <div class="pw"><input class="input" id="password" name="password" type="password" autocomplete="current-password" required><button type="button" class="icon-btn" data-eye aria-label="Mostrar senha">👁️</button></div>
+      <div id="step-email" class="step">
+        <h2>Bora entrar? 👋</h2>
+        <p class="muted">Acesso exclusivo do casal. Use seu e-mail cadastrado.</p>
+        <form id="f-email" class="form" novalidate>
+          <div class="field">
+            <label for="email">E-mail</label>
+            <div class="input-wrap"><span class="ico" aria-hidden="true">✉️</span>
+              <input class="input" id="email" name="email" type="email" autocomplete="username" inputmode="email" placeholder="voce@gmail.com" required autofocus>
             </div>
-            <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button>
-            <button class="link-back" type="button" data-forgot>Esqueci minha senha</button>
-          </form>
-        </div>
+          </div>
+          <button class="btn btn-lime btn-lg btn-block go" type="submit"><span>Continuar</span><span class="arrow" aria-hidden="true">→</span></button>
+        </form>
+      </div>
 
-        <div id="step-setup" class="hidden">
-          <button class="link-back" data-back type="button">← trocar e-mail</button>
-          <h2 id="hello-setup">Primeiro acesso 🎉</h2>
-          <p class="muted" id="setup-text">Crie sua senha. Para garantir que é você mesmo(a), informe o <b>código de acesso</b> do casal (rodando no computador, ele aparece no terminal).</p>
-          <form id="f-setup" class="stack" novalidate>
-            <input type="email" name="email" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
-            <div class="field">
-              <label for="code">Código de acesso</label>
-              <input class="input code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required>
+      <div id="step-login" class="step hidden">
+        <button class="link-back" data-back type="button">← trocar e-mail</button>
+        <div class="who"><span class="who-av" id="av-login"></span><div><small>Entrando como</small><h2 id="hello-login">Oi!</h2></div></div>
+        <form id="f-login" class="form" novalidate>
+          <input type="email" name="email" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
+          <div class="field">
+            <label for="password">Senha</label>
+            <div class="input-wrap"><span class="ico" aria-hidden="true">🔑</span>
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+              <button type="button" class="eye" data-eye aria-label="Mostrar senha">👁️</button>
             </div>
-            <div class="field">
-              <label for="new-password">Nova senha</label>
-              <div class="pw"><input class="input" id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="icon-btn" data-eye aria-label="Mostrar senha">👁️</button></div>
-              <span class="hint">Mínimo de 6 caracteres.</span>
+          </div>
+          <button class="btn btn-lime btn-lg btn-block go" type="submit"><span>Entrar</span><span class="arrow" aria-hidden="true">→</span></button>
+          <button class="link-back center-link" type="button" data-forgot>Esqueci minha senha</button>
+        </form>
+      </div>
+
+      <div id="step-setup" class="step hidden">
+        <button class="link-back" data-back type="button">← trocar e-mail</button>
+        <div class="who"><span class="who-av" id="av-setup"></span><div><small id="setup-kicker">Primeiro acesso</small><h2 id="hello-setup">Oi!</h2></div></div>
+        <p class="muted" id="setup-text">Crie sua senha. Para garantir que é você mesmo(a), informe o <b>código de acesso</b> do casal.</p>
+        <form id="f-setup" class="form" novalidate>
+          <input type="email" name="email" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
+          <div class="field">
+            <label for="code">Código de acesso</label>
+            <input class="input code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" maxlength="12" required>
+          </div>
+          <div class="field">
+            <label for="new-password">Nova senha</label>
+            <div class="input-wrap"><span class="ico" aria-hidden="true">🔑</span>
+              <input class="input" id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+              <button type="button" class="eye" data-eye aria-label="Mostrar senha">👁️</button>
             </div>
-            <div class="field">
-              <label for="confirm">Confirme a senha</label>
+            <span class="hint">Mínimo de 6 caracteres.</span>
+          </div>
+          <div class="field">
+            <label for="confirm">Confirme a senha</label>
+            <div class="input-wrap"><span class="ico" aria-hidden="true">✅</span>
               <input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" required>
             </div>
-            <button class="btn btn-lime btn-lg btn-block" type="submit">Criar senha e entrar</button>
-          </form>
-        </div>
-
-        <p class="form-error" id="err" role="alert"></p>
+          </div>
+          <button class="btn btn-lime btn-lg btn-block go" type="submit"><span>Criar senha e entrar</span><span class="arrow" aria-hidden="true">→</span></button>
+        </form>
       </div>
-      <p class="tiny muted center">🔒 Senhas guardadas com criptografia (scrypt). Ninguém além de vocês dois entra.</p>
+
+      <p class="form-error" id="err" role="alert"></p>
     </section>
+
+    <p class="login-foot">🔒 Senhas guardadas com criptografia. Só vocês dois entram.</p>
   </main>
   <script type="module" src="/assets/js/pages/login.js"></script>
 </body>
