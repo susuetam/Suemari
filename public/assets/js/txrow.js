@@ -1,6 +1,6 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
-import { state, category, method, ownerInfo, deleteTx, createTx, payTx } from './store.js';
-import { esc, money, dateLabel, dayNum } from './fmt.js';
+import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx } from './store.js';
+import { esc, money, dateLabel, dayNum, monthShort, ymOf, addMonths } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti } from './ui.js';
 import { openTxForm } from './txform.js';
 import { avatarHtml, avatarText } from './avatars.js';
@@ -12,10 +12,13 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const isExp = tx.kind === 'expense';
   const tags = [];
   tags.push(`<span class="tag">${esc(c.label)}</span>`);
-  if (isExp && tx.paymentMethod) tags.push(`<span class="tag">${method(tx.paymentMethod).emoji} ${esc(method(tx.paymentMethod).label)}</span>`);
-  if (tx.type === 'fixo') tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
+  const cardInfo = tx.card && state.catalog.CARDS.find((x) => x.key === tx.card);
+  if (isExp && tx.paymentMethod) tags.push(`<span class="tag">${method(tx.paymentMethod).emoji} ${esc(cardInfo ? `${method(tx.paymentMethod).label} ${cardInfo.label}` : method(tx.paymentMethod).label)}</span>`);
+  const monthlySub = tx.paymentMethod === 'credito' && tx.recurrence === 'mensal';
+  if (monthlySub) tags.push(tx.endMonth ? `<span class="tag">⏹️ encerrada · última em ${monthShort(tx.endMonth)}</span>` : '<span class="tag lime">🔁 mensal</span>');
+  if (tx.type === 'fixo' && !monthlySub) tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
   if (tx.precision === 'estimado') tags.push('<span class="tag warn">≈ estimado</span>');
-  if (entry && entry.n > 1) tags.push(`<span class="tag lime">parcela ${entry.inst}/${entry.n}</span>`);
+  if (monthlySub) { /* já marcada como mensal */ } else if (entry && entry.n > 1) tags.push(`<span class="tag lime">parcela ${entry.inst}/${entry.n}</span>`);
   else if (tx.installments > 1) tags.push(`<span class="tag lime">${tx.installments}x</span>`);
   if (isExp && tx.dueDate) {
     if (tx.status === 'pendente') {
@@ -26,7 +29,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   if (tx.merchant) tags.push(`<span class="tag">🏪 ${esc(tx.merchant)}</span>`);
 
   const amount = entry ? entry.cents : tx.amountCents;
-  const sub = entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
+  const sub = monthlySub ? 'por mês' : entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
   return `
   <div class="tx" data-tx="${esc(tx.id)}">
     <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
@@ -37,6 +40,9 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
     ${actions ? `<div class="t-actions">
       ${isExp && tx.status === 'pendente' ? `<button class="icon-btn" data-act="pay" title="Marcar como pago" aria-label="Marcar ${esc(tx.name)} como pago">✅</button>` : ''}
+      ${monthlySub ? (tx.endMonth
+        ? `<button class="icon-btn" data-act="resume" title="Reativar assinatura" aria-label="Reativar ${esc(tx.name)}">▶️</button>`
+        : `<button class="icon-btn" data-act="end" title="Encerrar assinatura" aria-label="Encerrar ${esc(tx.name)}">⏹️</button>`) : ''}
       <button class="icon-btn" data-act="edit" title="Editar" aria-label="Editar ${esc(tx.name)}">✏️</button>
       <button class="icon-btn" data-act="dup" title="Duplicar" aria-label="Duplicar ${esc(tx.name)}">⧉</button>
       <button class="icon-btn" data-act="del" title="Excluir" aria-label="Excluir ${esc(tx.name)}">🗑️</button>
@@ -69,10 +75,36 @@ export function bindTxActions(container) {
     if (act === 'edit') return openTxForm({ tx });
     if (act === 'dup') return openTxForm({ tx, duplicate: true });
     if (act === 'pay') return payBill(tx, btn);
+    if (act === 'end') {
+      const start = ymOf(tx.cardDueDate);
+      const today = ymOf(state.today);
+      const last = start > today ? start : today;
+      const ok = await confirmDialog({
+        title: `Encerrar “${tx.name}”?`,
+        message: `Ela continua na fatura de ${monthShort(last)} e some a partir de ${monthShort(addMonths(last, 1))}. Os meses anteriores ficam no histórico.`,
+        confirm: 'Encerrar assinatura',
+        emoji: '⏹️',
+      });
+      if (!ok) return;
+      try {
+        await updateTx(tx.id, { endMonth: last });
+        toast(`${tx.name} encerrada. Menos uma cobrança! 🎉`, { emoji: '⏹️', action: 'Desfazer', onAction: () => updateTx(tx.id, { endMonth: null }).catch(toastError) });
+      } catch (err) { toastError(err); }
+      return;
+    }
+    if (act === 'resume') {
+      try {
+        await updateTx(tx.id, { endMonth: null });
+        toast(`${tx.name} reativada: volta a entrar todo mês.`, { emoji: '🔁' });
+      } catch (err) { toastError(err); }
+      return;
+    }
     if (act === 'del') {
       const ok = await confirmDialog({
         title: `Excluir “${tx.name}”?`,
-        message: tx.installments > 1 ? `Todas as ${tx.installments} parcelas somem junto.` : 'Você pode desfazer logo em seguida.',
+        message: tx.recurrence === 'mensal'
+          ? 'A assinatura some de TODOS os meses, inclusive os passados. Para só parar de cobrar daqui para frente, use ⏹️ Encerrar.'
+          : tx.installments > 1 ? `Todas as ${tx.installments} parcelas somem junto.` : 'Você pode desfazer logo em seguida.',
         confirm: 'Excluir',
         danger: true,
         emoji: '🗑️',

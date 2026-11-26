@@ -40,4 +40,10 @@ const PAYMENT_METHODS = [
   { key: 'vale', label: 'Vale-refeição / alimentação', emoji: '🎟️' },
 ];
 
-module.exports = { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS };
+// Cartões de crédito do casal (aparecem quando o pagamento é no crédito).
+const CARDS = [
+  { key: 'itau', label: 'Itaú', emoji: '🟠' },
+  { key: 'picpay', label: 'PicPay', emoji: '🟢' },
+];
+
+module.exports = { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS };

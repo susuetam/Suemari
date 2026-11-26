@@ -61,3 +61,17 @@ test('níveis e ofensiva', async () => {
   assert.equal(s.current, 3);
   assert.equal(s.best, 3);
 });
+
+test('assinatura mensal entra em toda fatura até ser encerrada', async () => {
+  const { entriesFor, monthlyActiveIn, fixedToCopy } = await load();
+  const sub = base({ category: 'assinaturas', amountCents: 5590, paymentMethod: 'credito', recurrence: 'mensal', card: 'itau', cardDueDate: '2026-11-10', type: 'fixo' });
+  const open = entriesFor(sub, '2027-03');
+  assert.deepEqual(open.map((e) => e.ym), ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03']);
+  assert.ok(open.every((e) => e.cents === 5590 && e.monthly));
+  const ended = entriesFor({ ...sub, endMonth: '2026-12' }, '2027-03');
+  assert.deepEqual(ended.map((e) => e.ym), ['2026-11', '2026-12']);
+  assert.equal(monthlyActiveIn({ ...sub, endMonth: '2026-12' }, '2027-01'), false);
+  assert.equal(monthlyActiveIn(sub, '2027-01'), true);
+  // não é duplicada pelo "lançar fixos do mês passado"
+  assert.equal(fixedToCopy({ transactions: [{ ...sub, date: '2026-10-12' }] }, '2026-10', '2026-11').length, 0);
+});

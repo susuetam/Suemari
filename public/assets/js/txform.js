@@ -35,6 +35,10 @@ const INCOME_HINTS = [
 const radio = (name, value, label, checked, extra = '') =>
   `<input type="radio" id="${name}-${value}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''} ${extra}><label for="${name}-${value}">${label}</label>`;
 
+function lastCard() {
+  try { return localStorage.getItem(`suemari:card:${state.me.email}`) || ''; } catch { return ''; }
+}
+
 function defaultCardDue(purchaseDate) {
   let day = 10;
   try { day = Number(localStorage.getItem(`suemari:cardDay:${state.me.email}`)) || 10; } catch { /* ok */ }
@@ -77,7 +81,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
 
       <div class="grid-2">
         <div class="field">
-          <label for="f-amount">Valor ${isExp && base.installments > 1 ? '(total da compra)' : ''}</label>
+          <label for="f-amount" id="f-amount-label">Valor</label>
           <div class="money-input"><span>R$</span><input class="input num" id="f-amount" name="amount" inputmode="decimal" placeholder="0,00" required value="${base.amountCents ? centsToInput(base.amountCents) : ''}"></div>
         </div>
         <div class="field">
@@ -113,14 +117,27 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       </div>
 
       <div id="credit-box" class="card" style="background:var(--bg);box-shadow:none;display:grid;gap:.9rem">
-        <b>💳 Parcelamento no cartão</b>
+        <b>💳 Cartão de crédito</b>
+        <div class="field">
+          <span class="label">Qual cartão?</span>
+          <div class="chips" role="radiogroup" aria-label="Qual cartão">
+            ${state.catalog.CARDS.map((c) => radio('card', c.key, `${c.emoji} ${esc(c.label)}`, c.key === (base.card || lastCard()))).join('')}
+          </div>
+        </div>
+        <div class="field" id="rec-box">
+          <span class="label">Cobrança da assinatura</span>
+          <div class="seg" role="radiogroup" aria-label="Cobrança">
+            ${radio('recurrence', 'mensal', '🔁 Mensal', base.recurrence !== 'parcelado')}${radio('recurrence', 'parcelado', '🧾 Parcelada / à vista', base.recurrence === 'parcelado')}
+          </div>
+          <span class="hint">Mensal: entra sozinha em toda fatura até vocês encerrarem.</span>
+        </div>
         <div class="grid-2">
-          <div class="field">
+          <div class="field" id="inst-field">
             <label for="f-inst">Número de parcelas</label>
             <input class="input num" type="number" id="f-inst" name="installments" min="1" max="48" value="${base.installments || 1}">
           </div>
           <div class="field">
-            <label for="f-card">Vencimento do cartão (1ª fatura)</label>
+            <label for="f-card" id="f-card-label">Vencimento do cartão (1ª fatura)</label>
             <input class="input" type="date" id="f-card" name="cardDueDate" value="${esc(base.cardDueDate || '')}">
           </div>
         </div>
@@ -185,12 +202,24 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
 
     const isCredit = val('paymentMethod') === 'credito';
     $('#credit-box', root).style.display = isCredit ? 'grid' : 'none';
+    const isSub = val('category') === 'assinaturas';
+    $('#rec-box', root).style.display = isCredit && isSub ? 'grid' : 'none';
+    const monthly = isCredit && isSub && val('recurrence') === 'mensal';
+    $('#inst-field', root).style.display = monthly ? 'none' : '';
+    $('#f-card-label', root).textContent = monthly ? 'Vencimento do cartão (1ª cobrança)' : 'Vencimento do cartão (1ª fatura)';
+    if (monthly) { const fx = root.querySelector('input[name=type][value=fixo]'); if (fx && !fx.checked) fx.checked = true; }
     const date = val('date') || state.today;
     const card = $('#f-card', root);
     if (isCredit && !card.value) card.value = defaultCardDue(date);
     const amount = parseMoney(val('amount'));
     const n = Math.max(1, Math.min(48, Number(val('installments')) || 1));
-    if (isCredit) {
+    $('#f-amount-label', root).textContent = monthly ? 'Valor mensal' : isCredit && n > 1 ? 'Valor (total da compra)' : 'Valor';
+    const cardName = state.catalog.CARDS.find((c) => c.key === val('card'))?.label;
+    if (monthly) {
+      $('#inst-preview', root).innerHTML = Number.isFinite(amount) && amount > 0
+        ? `🔁 <b>${money(amount)}</b> todo mês na fatura ${cardName ? `do <b>${esc(cardName)}</b>` : 'do cartão'}${card.value ? ` (dia ${dayNum(card.value)})` : ''}, a partir de <b>${card.value ? monthShort(ymOf(card.value)) : '—'}</b>, até vocês encerrarem a assinatura.`
+        : 'Informe o valor mensal da assinatura.';
+    } else if (isCredit) {
       const first = card.value ? monthShort(ymOf(card.value)) : '—';
       $('#inst-preview', root).innerHTML = Number.isFinite(amount) && amount > 0
         ? `${n}x de <b>${money(Math.floor(amount / n))}</b> · 1ª parcela na fatura de <b>${first}</b>${n > 1 ? ` · última em <b>${card.value ? monthShort(addMonths(ymOf(card.value), n - 1)) : '—'}</b>` : ''}. As parcelas entram no mês de cada fatura.`
@@ -273,7 +302,11 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         merchant: val('merchant'),
         installments: Number(val('installments')) || 1,
         cardDueDate: val('cardDueDate') || null,
+        card: val('card') || null,
+        recurrence: val('paymentMethod') === 'credito' ? (val('category') === 'assinaturas' ? val('recurrence') || 'mensal' : 'parcelado') : null,
+        endMonth: base.endMonth || null,
       });
+      if (data.recurrence === 'mensal') data.installments = 1;
     }
     if (loose) {
       data.amountCents = parseMoney(val('amount')) || 0;
@@ -297,6 +330,8 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     if (!data.category) return fail('Escolha uma categoria.');
     if (!data.date) return fail('Informe a data.', '#f-date');
     if (data.paymentMethod === 'credito') {
+      if (!data.card) return fail('Escolha qual cartão: Itaú ou PicPay.');
+      try { localStorage.setItem(`suemari:card:${state.me.email}`, data.card); } catch { /* ok */ }
       if (!data.cardDueDate) return fail('Informe o vencimento do cartão.', '#f-card');
       if (data.cardDueDate < data.date) return fail('O vencimento da fatura não pode ser antes da compra.', '#f-card');
       if (data.installments < 1 || data.installments > 48) return fail('Parcelas: de 1 a 48.', '#f-inst');
@@ -314,7 +349,9 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         toast(
           saved.kind === 'income'
             ? `Receita de ${money(saved.amountCents)} registrada. Bora! 💪`
-            : `${saved.name}: ${money(saved.amountCents)}${saved.installments > 1 ? ` em ${saved.installments}x` : ''} no ${m.label.toLowerCase()}.`,
+            : saved.recurrence === 'mensal'
+              ? `${saved.name}: ${money(saved.amountCents)}/mês no cartão ${state.catalog.CARDS.find((c) => c.key === saved.card)?.label || ''}. 🔁`
+              : `${saved.name}: ${money(saved.amountCents)}${saved.installments > 1 ? ` em ${saved.installments}x` : ''} no ${m.label.toLowerCase()}${saved.card ? ` ${state.catalog.CARDS.find((c) => c.key === saved.card)?.label || ''}` : ''}.`,
           { emoji: saved.kind === 'income' ? '💰' : '📝' },
         );
       }

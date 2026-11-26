@@ -68,7 +68,7 @@ test('páginas e API internas exigem login', async () => {
 test('cadastra gasto completo com parcelamento no cartão', async () => {
   const r = await call('/api/transactions', { method: 'POST', body: {
     kind: 'expense', name: 'Geladeira', category: 'casa', amount: '3.899,00', precision: 'exato', type: 'variavel',
-    paymentMethod: 'credito', installments: 10, cardDueDate: '2026-12-10', date: '2026-11-20', dueDate: null,
+    paymentMethod: 'credito', card: 'itau', installments: 10, cardDueDate: '2026-12-10', date: '2026-11-20', dueDate: null,
     owner: 'casal', merchant: 'Magalu', description: 'pifou', hacker: 'ignorado',
   } });
   assert.equal(r.status, 200);
@@ -76,6 +76,31 @@ test('cadastra gasto completo com parcelamento no cartão', async () => {
   assert.equal(r.data.transaction.installments, 10);
   assert.equal(r.data.transaction.createdBy, SUE);
   assert.equal(r.data.transaction.hacker, undefined);
+});
+
+test('cartão: exige Itaú ou PicPay e aceita assinatura mensal', async () => {
+  const base = { kind: 'expense', name: 'Netflix', category: 'assinaturas', amount: 55.9, date: '2026-11-12', owner: 'casal', paymentMethod: 'credito', cardDueDate: '2026-12-10' };
+  assert.equal((await call('/api/transactions', { method: 'POST', body: base })).status, 400, 'sem cartão');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...base, card: 'nubank' } })).status, 400, 'cartão desconhecido');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...base, card: 'itau', recurrence: 'mensal', category: 'mercado' } })).status, 400, 'mensal fora de assinaturas');
+  const r = await call('/api/transactions', { method: 'POST', body: { ...base, card: 'picpay', recurrence: 'mensal', installments: 7 } });
+  assert.equal(r.status, 200);
+  const t = r.data.transaction;
+  assert.equal(t.recurrence, 'mensal');
+  assert.equal(t.installments, 1, 'mensal não tem parcelas');
+  assert.equal(t.type, 'fixo');
+  assert.equal(t.card, 'picpay');
+  // encerrar e reativar
+  let u = await call(`/api/transactions/${t.id}`, { method: 'PUT', body: { endMonth: '2027-02' } });
+  assert.equal(u.data.transaction.endMonth, '2027-02');
+  assert.equal(u.data.transaction.amountCents, 5590);
+  assert.equal((await call(`/api/transactions/${t.id}`, { method: 'PUT', body: { endMonth: '2026-10' } })).status, 400, 'não termina antes de começar');
+  u = await call(`/api/transactions/${t.id}`, { method: 'PUT', body: { endMonth: null } });
+  assert.equal(u.data.transaction.endMonth, null);
+  // trocar para Pix limpa os dados do cartão
+  u = await call(`/api/transactions/${t.id}`, { method: 'PUT', body: { paymentMethod: 'pix' } });
+  assert.equal(u.data.transaction.card, null);
+  assert.equal(u.data.transaction.recurrence, null);
 });
 
 test('rejeita dados inválidos', async () => {

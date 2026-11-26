@@ -9,7 +9,18 @@ import { ymOf, addMonths, sameDayIn, norm, localDate, addDays, daysBetween } fro
  * Compras no cartão de crédito entram no mês da fatura (vencimento do cartão),
  * divididas pelas parcelas. O resto (Pix, débito, receitas…) entra no mês da data.
  */
-export function entriesFor(tx) {
+export function entriesFor(tx, horizon = null) {
+  // Assinatura mensal no cartão: o valor se repete em toda fatura, do 1º vencimento até ser encerrada
+  // (sem data de fim, gera até o "horizonte": 12 meses à frente de hoje).
+  if (tx.kind === 'expense' && tx.paymentMethod === 'credito' && tx.recurrence === 'mensal' && tx.cardDueDate) {
+    const start = ymOf(tx.cardDueDate);
+    const last = tx.endMonth || horizon || addMonths(start, 24);
+    const out = [];
+    for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
+      out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: tx.amountCents, inst: i + 1, n: 1, monthly: true });
+    }
+    return out;
+  }
   if (tx.kind === 'expense' && tx.paymentMethod === 'credito' && tx.cardDueDate) {
     const n = Math.max(1, tx.installments || 1);
     const per = Math.floor(tx.amountCents / n);
@@ -23,9 +34,14 @@ export function entriesFor(tx) {
   return [{ tx, ym: ymOf(tx.date), date: tx.date, cents: tx.amountCents, inst: 1, n: 1 }];
 }
 
+export const isMonthly = (tx) => tx.paymentMethod === 'credito' && tx.recurrence === 'mensal';
+/** Assinatura mensal ainda valendo no mês informado. */
+export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && ymOf(tx.cardDueDate) <= ym && (!tx.endMonth || tx.endMonth >= ym);
+
 export function allEntries(state) {
   if (state._entriesCache?.src === state.transactions) return state._entriesCache.list;
-  const list = state.transactions.flatMap(entriesFor);
+  const horizon = addMonths(ymOf(state.today), 12);
+  const list = state.transactions.flatMap((tx) => entriesFor(tx, horizon));
   state._entriesCache = { src: state.transactions, list };
   return list;
 }
@@ -288,6 +304,6 @@ export function fixedToCopy(state, from, to) {
   const key = (t) => `${t.kind}|${norm(t.name)}|${t.owner}`;
   const inTarget = new Set(state.transactions.filter((t) => t.type === 'fixo' && ymOf(t.date) === to).map(key));
   return state.transactions.filter(
-    (t) => t.type === 'fixo' && ymOf(t.date) === from && !(t.paymentMethod === 'credito' && t.installments > 1) && !inTarget.has(key(t)),
+    (t) => t.type === 'fixo' && ymOf(t.date) === from && !(t.paymentMethod === 'credito' && t.installments > 1) && !isMonthly(t) && !inTarget.has(key(t)),
   );
 }

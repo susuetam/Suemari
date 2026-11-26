@@ -6,7 +6,7 @@ import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions } from '../txrow.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 
-const f = { q: '', kind: '', category: '', owner: '', method: '', type: '', status: '', precision: '', period: 'mes', sort: 'date-desc' };
+const f = { q: '', kind: '', category: '', owner: '', method: '', card: '', type: '', status: '', precision: '', period: 'mes', sort: 'date-desc' };
 let limit = 60;
 
 const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
@@ -24,6 +24,7 @@ function filtersHtml() {
         <optgroup label="Receitas">${cats.filter((c) => c.g === 'Receitas').map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.category)).join('')}</optgroup></select>
       <select class="input" name="owner" aria-label="Pessoa">${opt('', 'Todo mundo', f.owner)}${state.users.map((u) => opt(u.email, `${avatarText(u.avatar)} ${u.name}`, f.owner)).join('')}${opt('casal', '💞 Casal', f.owner)}</select>
       <select class="input" name="method" aria-label="Pagamento">${opt('', 'Qualquer pagamento', f.method)}${state.catalog.PAYMENT_METHODS.map((m) => opt(m.key, `${m.emoji} ${m.label}`, f.method)).join('')}</select>
+      <select class="input" name="card" aria-label="Cartão">${opt('', 'Qualquer cartão', f.card)}${state.catalog.CARDS.map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.card)).join('')}${opt('mensal', '🔁 Assinaturas mensais', f.card)}</select>
       <select class="input" name="type" aria-label="Fixo ou variável">${opt('', 'Fixos e variáveis', f.type)}${opt('fixo', '📌 Fixos', f.type)}${opt('variavel', '🎲 Variáveis', f.type)}</select>
       <select class="input" name="status" aria-label="Status">${opt('', 'Qualquer status', f.status)}${opt('pendente', '⏳ A pagar', f.status)}${opt('pago', '✅ Pagos', f.status)}</select>
       <select class="input" name="precision" aria-label="Precisão">${opt('', 'Certos e estimados', f.precision)}${opt('exato', '✅ Valor certo', f.precision)}${opt('estimado', '≈ Estimados', f.precision)}</select>
@@ -44,6 +45,8 @@ function filtered(month) {
     if (f.category && tx.category !== f.category) return false;
     if (f.owner && tx.owner !== f.owner) return false;
     if (f.method && tx.paymentMethod !== f.method) return false;
+    if (f.card === 'mensal' && tx.recurrence !== 'mensal') return false;
+    if (f.card && f.card !== 'mensal' && tx.card !== f.card) return false;
     if (f.type && tx.type !== f.type) return false;
     if (f.status && (tx.kind !== 'expense' || tx.status !== f.status)) return false;
     if (f.precision && tx.precision !== f.precision) return false;
@@ -97,11 +100,11 @@ function renderList(month) {
 
 function exportCsv(month) {
   const rows = filtered(month);
-  const head = ['data', 'tipo', 'nome', 'categoria', 'valor', 'certo_ou_estimado', 'fixo_ou_variavel', 'metodo', 'parcela', 'vencimento_conta', 'vencimento_cartao', 'status', 'de_quem', 'estabelecimento', 'descricao'];
+  const head = ['data', 'tipo', 'nome', 'categoria', 'valor', 'certo_ou_estimado', 'fixo_ou_variavel', 'metodo', 'cartao', 'parcela', 'vencimento_conta', 'vencimento_cartao', 'status', 'de_quem', 'estabelecimento', 'descricao'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = rows.map(({ tx, date, cents, inst, n }) => [
     date, tx.kind === 'income' ? 'receita' : 'gasto', tx.name, category(tx.kind, tx.category).label, (cents / 100).toFixed(2).replace('.', ','),
-    tx.precision, tx.type, tx.paymentMethod ? method(tx.paymentMethod).label : '', n > 1 ? `${inst}/${n}` : '', tx.dueDate || '', tx.cardDueDate || '',
+    tx.precision, tx.type, tx.paymentMethod ? method(tx.paymentMethod).label : '', (state.catalog.CARDS.find((c) => c.key === tx.card) || {}).label || '', tx.recurrence === 'mensal' ? 'mensal' : n > 1 ? `${inst}/${n}` : '', tx.dueDate || '', tx.cardDueDate || '',
     tx.kind === 'expense' ? tx.status : '', ownerInfo(tx.owner).name, tx.merchant, tx.description,
   ].map(q).join(';'));
   const blob = new Blob(['﻿' + [head.join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -140,7 +143,7 @@ mountPage({
         if (e.target.closest('[data-more]')) { limit += 60; renderList(curMonth); }
         if (e.target.closest('[data-csv]')) exportCsv(curMonth);
         if (e.target.closest('[data-clear]')) {
-          Object.assign(f, { q: '', kind: '', category: '', owner: '', method: '', type: '', status: '', precision: '' });
+          Object.assign(f, { q: '', kind: '', category: '', owner: '', method: '', card: '', type: '', status: '', precision: '' });
           el.innerHTML = filtersHtml();
           renderList(curMonth);
         }

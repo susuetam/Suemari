@@ -4,7 +4,7 @@
  * O servidor nunca confia no cliente: campos desconhecidos são descartados,
  * enums são conferidos e valores monetários viram centavos inteiros.
  */
-const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } = require('./catalog');
+const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS } = require('./catalog');
 const { USERS } = require('./config');
 
 class ValidationError extends Error {
@@ -19,6 +19,7 @@ const keys = (list) => new Set(list.map((x) => x.key));
 const EXP = keys(EXPENSE_CATEGORIES);
 const INC = keys(INCOME_CATEGORIES);
 const PAY = keys(PAYMENT_METHODS);
+const CARD = keys(CARDS);
 
 function str(v, field, { min = 0, max = 200, required = false } = {}) {
   const s = v == null ? '' : String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
@@ -98,14 +99,31 @@ function transaction(input, existing = null) {
     t.dueDate = date(b.dueDate, 'vencimento');
     t.status = oneOf(b.status, new Set(['pago', 'pendente']), 'status', 'pago');
     if (t.paymentMethod === 'credito') {
-      const n = Number(b.installments ?? 1);
-      if (!Number.isInteger(n) || n < 1 || n > 48) throw new ValidationError('parcelas', 'Parcelas: de 1 a 48.');
-      t.installments = n;
+      t.card = oneOf(b.card, CARD, 'qual cartão');
+      t.recurrence = oneOf(b.recurrence, new Set(['parcelado', 'mensal']), 'cobrança', 'parcelado');
+      if (t.recurrence === 'mensal' && t.category !== 'assinaturas') {
+        throw new ValidationError('cobrança', 'A cobrança mensal no cartão é para a categoria Assinaturas.');
+      }
       t.cardDueDate = date(b.cardDueDate, 'vencimento do cartão', { required: true });
       if (t.cardDueDate < t.date) throw new ValidationError('vencimento do cartão', 'O vencimento da fatura não pode ser antes da compra.');
+      if (t.recurrence === 'mensal') {
+        // assinatura: o valor informado é o de cada mês e se repete em toda fatura até ser encerrada
+        t.installments = 1;
+        t.type = 'fixo';
+        t.endMonth = b.endMonth ? month(b.endMonth, 'encerrada em') : null;
+        if (t.endMonth && t.endMonth < t.cardDueDate.slice(0, 7)) throw new ValidationError('encerrada em', 'A assinatura não pode terminar antes de começar.');
+      } else {
+        const n = Number(b.installments ?? 1);
+        if (!Number.isInteger(n) || n < 1 || n > 48) throw new ValidationError('parcelas', 'Parcelas: de 1 a 48.');
+        t.installments = n;
+        t.endMonth = null;
+      }
     } else {
       t.installments = 1;
       t.cardDueDate = null;
+      t.card = null;
+      t.recurrence = null;
+      t.endMonth = null;
     }
   } else {
     t.paymentMethod = null;
@@ -113,6 +131,9 @@ function transaction(input, existing = null) {
     t.status = 'pago';
     t.installments = 1;
     t.cardDueDate = null;
+    t.card = null;
+    t.recurrence = null;
+    t.endMonth = null;
     t.merchant = '';
   }
   return t;
