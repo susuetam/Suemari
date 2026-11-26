@@ -256,3 +256,24 @@ textarea.input { resize: vertical; min-height: 76px; }
 .avatar .av-img { width: 100%; height: 100%; vertical-align: 0; border-radius: 50%; }
 .emoji-pick button .av-img { width: 34px; height: 34px; vertical-align: middle; }
 .avatar { overflow: hidden; }
+
+/* ===================== Movimento (compartilhado) ===================== */
+/* troca suave entre páginas do site (navegadores com View Transitions) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-fade-out .22s ease both; }
+::view-transition-new(root) { animation: vt-fade-in .34s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-out { to { opacity: 0; transform: scale(.94) translateY(8px); } }
+@keyframes sheet-out { to { transform: translateY(30%); opacity: 0; } }
+
+.modal-backdrop.closing { animation: fade-out .19s ease forwards; }
+.modal-backdrop.closing .modal { animation: pop-out .19s ease forwards; }
+@media (max-width: 560px) { .modal-backdrop.closing .modal { animation: sheet-out .19s ease forwards; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

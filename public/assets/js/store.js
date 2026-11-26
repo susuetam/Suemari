@@ -11,9 +11,35 @@ export const onChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 export const onUnlock = (fn) => unlockListeners.add(fn);
 const emit = () => listeners.forEach((fn) => fn(state));
 
+// Cópia dos dados na sessão do navegador: a próxima página abre na hora e depois se atualiza.
+const CACHE = 'suemari:boot';
+let lastRaw = null;
+const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals });
+function saveCache() {
+  try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
+}
+export function clearCache() {
+  try { sessionStorage.removeItem(CACHE); } catch { /* ok */ }
+}
+/** Usa a cópia da sessão, se houver. Devolve true quando deu para desenhar sem esperar a rede. */
+export function loadCached() {
+  try {
+    const raw = sessionStorage.getItem(CACHE);
+    const d = raw && JSON.parse(raw);
+    if (!d?.me) return false;
+    Object.assign(state, d, { ready: true });
+    lastRaw = raw;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function load() {
   const data = await api('/api/bootstrap');
+  if (lastRaw && snapshot(data) === lastRaw) { checkUnlocks(); return state; } // nada mudou: não redesenha
   Object.assign(state, data, { ready: true });
+  saveCache();
   // marca como "já vistas" as conquistas existentes na primeira visita deste navegador
   const seen = seenSet();
   if (!localStorage.getItem(seenKey())) {
@@ -42,6 +68,7 @@ function checkUnlocks() {
   unlockListeners.forEach((fn) => fn(fresh));
 }
 function commit() {
+  saveCache();
   emit();
   checkUnlocks();
 }
@@ -134,6 +161,7 @@ export async function copyGoals(from, to) {
 export async function updateProfile(body) {
   const { me, users } = await api('/api/profile', { method: 'PUT', body });
   Object.assign(state, { me, users });
+  saveCache();
   emit();
   return me;
 }

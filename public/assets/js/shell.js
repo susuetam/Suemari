@@ -1,5 +1,5 @@
 // Moldura das páginas internas: menu lateral, navegação inferior (celular), seletor de mês e botão "+".
-import { state, load, onChange, onUnlock, currentMonth, setMonth } from './store.js';
+import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth } from './store.js';
 import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';
 import { $, toastError, celebrateUnlock } from './ui.js';
@@ -89,36 +89,82 @@ function toggleFabMenu(force) {
  */
 export async function mountPage(opts) {
   const root = document.getElementById('app');
-  root.innerHTML = '<div style="display:grid;place-items:center;min-height:100dvh"><div class="skeleton" style="width:220px;height:22px"></div></div>';
   onUnlock((list) => setTimeout(() => celebrateUnlock(list), 400));
+
+  let painted = false;
+  let swapDir = 0;
+
+  const draw = () => {
+    const page = $('#page');
+    const month = currentMonth();
+    if (opts.monthPicker) $('#top-actions').innerHTML = monthPicker();
+    $('#page-sub').textContent = opts.sub ? opts.sub({ month }) : '';
+    // mantém o mês ao navegar
+    document.querySelectorAll('[data-nav]').forEach((a) => (a.href = withMonth(NAV.find((n) => n.key === a.dataset.nav).href)));
+    if (painted) page.classList.remove('enter');
+    opts.render(page, { month });
+    if (!painted) { painted = true; animateEnter(page); }
+    else if (swapDir) { animateSwap(page, swapDir); swapDir = 0; }
+  };
+
+  const paint = () => {
+    root.innerHTML = frame(opts.page, opts.title);
+    document.title = `${opts.title} · Suemari`;
+    bindShellEvents(root, (d) => { swapDir = d || (swapDir || 1); });
+    onChange(draw);
+    draw();
+  };
+
+  // Abre na hora com a cópia da sessão e atualiza em segundo plano
+  if (loadCached()) {
+    paint();
+    load().catch((e) => console.warn('[suemari] atualização falhou:', e.message));
+    return;
+  }
+  root.innerHTML = '<div style="display:grid;place-items:center;min-height:100dvh"><div class="skeleton" style="width:220px;height:22px"></div></div>';
   try {
     await load();
   } catch (e) {
     root.innerHTML = `<div class="empty" style="min-height:100dvh"><div class="e-emoji">🔌</div><b>Não consegui carregar seus dados</b><p class="small">${esc(e.message)}</p><a class="btn btn-primary" href="">Tentar de novo</a></div>`;
     return;
   }
-  root.innerHTML = frame(opts.page, opts.title);
-  document.title = `${opts.title} · Suemari`;
+  paint();
+}
 
-  const draw = () => {
-    const month = currentMonth();
-    if (opts.monthPicker) $('#top-actions').innerHTML = monthPicker();
-    $('#page-sub').textContent = opts.sub ? opts.sub({ month }) : '';
-    // mantém o mês ao navegar
-    document.querySelectorAll('[data-nav]').forEach((a) => (a.href = withMonth(NAV.find((n) => n.key === a.dataset.nav).href)));
-    opts.render($('#page'), { month });
-  };
+/** Entrada da página: cartões em cascata, barras crescendo, linhas aparecendo. */
+function animateEnter(page) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  page.querySelectorAll('.card, .arena, .banner').forEach((c, i) => c.style.setProperty('--d', `${Math.min(i, 12) * 55}ms`));
+  page.querySelectorAll('.tx, .check-row, .goal, .badge').forEach((r, i) => r.style.setProperty('--r', `${Math.min(i % 14, 14) * 28}ms`));
+  page.classList.add('enter');
+  setTimeout(() => page.classList.remove('enter'), 1600);
+}
 
+/** Troca de mês: o conteúdo desliza na direção escolhida. */
+function animateSwap(page, dir) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cls = dir > 0 ? 'swap-next' : 'swap-prev';
+  page.classList.remove('swap-next', 'swap-prev');
+  void page.offsetWidth;
+  page.classList.add(cls);
+  $('.month-picker span')?.classList.add(dir > 0 ? 'tick-next' : 'tick-prev');
+  setTimeout(() => page.classList.remove(cls), 500);
+}
+
+function bindShellEvents(root, onMonthMove) {
   root.addEventListener('click', async (e) => {
     const mBtn = e.target.closest('[data-m]');
     if (mBtn) {
       const d = Number(mBtn.dataset.m);
-      setMonth(d === 0 ? ymOf(state.today) : addMonths(currentMonth(), d));
+      const target = d === 0 ? ymOf(state.today) : addMonths(currentMonth(), d);
+      onMonthMove(d === 0 ? (target < currentMonth() ? -1 : 1) : d);
+      setMonth(target);
       return;
     }
     if (e.target.closest('.fab')) return toggleFabMenu();
     if (e.target.closest('[data-logout]')) {
       try { await api('/api/auth/logout', { method: 'POST' }); } catch (err) { return toastError(err); }
+      clearCache();
       location.href = '/';
     }
   });
@@ -132,7 +178,4 @@ export async function mountPage(opts) {
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); openTxForm({ kind: 'income' }); }
     if (e.key === 'Escape') toggleFabMenu(false);
   });
-
-  onChange(draw);
-  draw();
 }

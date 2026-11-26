@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { confetti } from '../ui.js';
+import { clearCache } from '../store.js';
 
 const $ = (s) => document.querySelector(s);
 const steps = ['step-email', 'step-login', 'step-setup'];
@@ -21,6 +22,7 @@ async function busy(form, fn) {
   try { await fn(); } catch (e) { error(e.message); } finally { btn.disabled = false; }
 }
 function goIn() {
+  clearCache();
   confetti({ count: 90 });
   const next = new URLSearchParams(location.search).get('next');
   const safe = next && next.startsWith('/app/') && !next.startsWith('//') ? next : '/app/painel';

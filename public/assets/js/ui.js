@@ -37,11 +37,17 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
       ${foot ? `<div class="modal-foot">${foot}</div>` : ''}
     </div>`;
   const prevFocus = document.activeElement;
+  let closed = false;
   const close = () => {
-    back.remove();
+    if (closed) return;
+    closed = true;
     document.removeEventListener('keydown', onKey);
     document.body.style.overflow = '';
     prevFocus?.focus?.();
+    // saída suave (some na hora se a pessoa preferir menos movimento)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return back.remove();
+    back.classList.add('closing');
+    setTimeout(() => back.remove(), 190);
   };
   const onKey = (e) => {
     if (e.key === 'Escape') close();

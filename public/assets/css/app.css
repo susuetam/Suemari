@@ -302,3 +302,65 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .bills-progress { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); margin: .2rem 0 .5rem; }
 .bills-progress b { color: var(--ink); }
 .all-paid { text-align: center; padding: .6rem; border-radius: 14px; background: var(--lime-soft); font-weight: 800; margin-bottom: .6rem; }
+
+/* ===================== Movimento (área logada) ===================== */
+/* menu e botão "+" ficam parados na troca de página; a pílula ativa desliza até o novo item */
+.sidebar { view-transition-name: sidebar; }
+.bottom-nav { view-transition-name: bottom-nav; }
+.fab { view-transition-name: fab; }
+.nav a.active { view-transition-name: nav-active; }
+.bottom-nav a.active { view-transition-name: tab-active; }
+::view-transition-group(nav-active), ::view-transition-group(tab-active) { animation-duration: .5s; animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+::view-transition-old(sidebar), ::view-transition-new(sidebar), ::view-transition-old(bottom-nav), ::view-transition-new(bottom-nav), ::view-transition-old(fab), ::view-transition-new(fab) { animation: none; }
+
+.nav a { transition: background .2s, color .2s, transform .2s var(--ease-pop); }
+.nav a:not(.active):hover { transform: translateX(3px); }
+
+/* entrada da página: cartões em cascata */
+#page.enter .card, #page.enter .arena, #page.enter .banner { animation: rise .6s var(--ease-pop) both; animation-delay: var(--d, 0ms); }
+#page.enter .tx, #page.enter .check-row, #page.enter .goal, #page.enter .badge { animation: rise .5s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 140ms + var(--r, 0ms)); }
+/* barras crescem a partir da esquerda; gráficos sobem da base */
+.progress > i, .hb-fill, .tug i, .lvl-bar i, .split-bar > div { transform-origin: left center; }
+#page.enter .progress > i, #page.enter .hb-fill, #page.enter .tug i, #page.enter .lvl-bar i, #page.enter .split-bar > div { animation: grow 1s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 220ms); }
+@keyframes grow { from { transform: scaleX(0); } }
+#page.enter .chart .mark { transform-box: fill-box; transform-origin: bottom; animation: rise-bar .9s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 200ms); }
+@keyframes rise-bar { from { transform: scaleY(0); } }
+#page.enter .pts, #page.enter .k-value { animation: rise .7s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 100ms); }
+#page.enter .crown { animation: crown-drop .8s var(--ease-pop) both .6s, crown 2.4s ease-in-out infinite 1.4s; }
+@keyframes crown-drop { from { opacity: 0; transform: translateY(-24px) rotate(-30deg) scale(.4); } }
+
+/* troca de mês: desliza para o lado */
+#page.swap-next { animation: swap-next .42s var(--ease-pop); }
+#page.swap-prev { animation: swap-prev .42s var(--ease-pop); }
+@keyframes swap-next { from { opacity: 0; transform: translateX(34px); } }
+@keyframes swap-prev { from { opacity: 0; transform: translateX(-34px); } }
+.month-picker span.tick-next { animation: swap-next .35s var(--ease-pop); }
+.month-picker span.tick-prev { animation: swap-prev .35s var(--ease-pop); }
+#page.swap-next .progress > i, #page.swap-prev .progress > i, #page.swap-next .hb-fill, #page.swap-prev .hb-fill { animation: grow .8s var(--ease-pop) both .1s; }
+
+/* cartões levantam de leve ao passar o mouse */
+.card { transition: transform .28s var(--ease-pop), box-shadow .28s ease; }
+@media (hover: hover) {
+  #page .card:not(:has(input, select, textarea)):hover { transform: translateY(-3px); box-shadow: 0 1px 2px rgba(10, 10, 10, .04), 0 18px 34px -16px rgba(10, 10, 10, .25); }
+}
+.tx { transition: background .15s, transform .2s var(--ease-pop); }
+.check-row { transition: background .2s; }
+.check-row:hover { background: #fafaf8; }
+
+/* caixinha "Paguei": pulso ao marcar */
+.check-row.paid .box { box-shadow: 0 0 0 0 rgba(198, 244, 50, .7); animation: tick .35s var(--ease-pop), pulse .9s ease-out .1s; }
+@keyframes pulse { to { box-shadow: 0 0 0 12px rgba(198, 244, 50, 0); } }
+
+/* botão "+" respira de leve para chamar atenção, sem incomodar */
+.fab { animation: fab-breathe 4s ease-in-out 2s infinite; }
+@keyframes fab-breathe { 50% { box-shadow: 0 0 0 3px var(--ink), 0 0 0 10px rgba(198, 244, 50, .25), var(--shadow-lg); } }
+.fab-menu button { transition: transform .2s var(--ease-pop); }
+.fab-menu button:hover { transform: translateX(-4px); }
+
+/* iPhone como app (tela de início): respeita a barra de gestos */
+@media (max-width: 900px) {
+  .bottom-nav { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .fab { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .fab-menu { bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .main { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
+}
