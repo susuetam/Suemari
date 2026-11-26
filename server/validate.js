@@ -141,7 +141,20 @@ function transaction(input, existing = null) {
       t.recurrence = null;
       t.endMonth = null;
     }
+    // gasto fixo (fora Pix/débito automático e cartão): vence "todo dia X"
+    const dd = b.dueDay == null || b.dueDay === '' ? null : Number(b.dueDay);
+    if (dd !== null && (!Number.isInteger(dd) || dd < 1 || dd > 31)) throw new ValidationError('vence todo dia', 'Dia de vencimento inválido (1 a 31).');
+    t.dueDay = t.type === 'fixo' && !AUTO.has(t.paymentMethod) && t.paymentMethod !== 'credito' ? dd : null;
+    if (t.dueDay && !t.dueDate) {
+      // sem data informada: próximo "dia X" a partir da data do gasto
+      const [y, m] = t.date.split('-').map(Number);
+      const dayIn = (yy, mm) => { const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate(); return `${yy}-${String(mm).padStart(2, '0')}-${String(Math.min(t.dueDay, last)).padStart(2, '0')}`; };
+      let due = dayIn(y, m);
+      if (due < t.date) due = m === 12 ? dayIn(y + 1, 1) : dayIn(y, m + 1);
+      t.dueDate = due;
+    }
   } else {
+    t.dueDay = null;
     t.paymentMethod = null;
     t.dueDate = null;
     t.status = 'pago';

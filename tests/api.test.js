@@ -139,6 +139,20 @@ test('"Paguei" mês a mês nas contas mensais', async () => {
   assert.equal(p.data.transaction.status, 'pago');
 });
 
+test('gasto fixo: "vence todo dia X"', async () => {
+  const base = { kind: 'expense', name: 'Aluguel', category: 'casa', amount: 2200, date: '2026-11-25', owner: 'casal', paymentMethod: 'boleto', type: 'fixo', status: 'pendente' };
+  let r = await call('/api/transactions', { method: 'POST', body: { ...base, dueDay: 10 } });
+  assert.equal(r.data.transaction.dueDay, 10);
+  assert.equal(r.data.transaction.dueDate, '2026-12-10', 'dia 10 já passou em novembro: próximo é dezembro');
+  r = await call('/api/transactions', { method: 'POST', body: { ...base, dueDay: 30, date: '2027-02-01' } });
+  assert.equal(r.data.transaction.dueDate, '2027-02-28', 'fevereiro: cai no último dia');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...base, dueDay: 0 } })).status, 400);
+  r = await call('/api/transactions', { method: 'POST', body: { ...base, type: 'variavel', dueDay: 10 } });
+  assert.equal(r.data.transaction.dueDay, null, 'variável não usa "todo dia"');
+  r = await call('/api/transactions', { method: 'POST', body: { ...base, paymentMethod: 'debito_auto', autoDay: 5, dueDay: 10 } });
+  assert.equal(r.data.transaction.dueDay, null, 'automático usa o dia do desconto');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

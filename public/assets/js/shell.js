@@ -133,7 +133,7 @@ export async function mountPage(opts) {
 
 /** Entrada da página: cartões em cascata, barras crescendo, linhas aparecendo. */
 function animateEnter(page) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
   page.querySelectorAll('.card, .arena, .banner').forEach((c, i) => c.style.setProperty('--d', `${Math.min(i, 12) * 55}ms`));
   page.querySelectorAll('.tx, .check-row, .goal, .badge').forEach((r, i) => r.style.setProperty('--r', `${Math.min(i % 14, 14) * 28}ms`));
   page.classList.add('enter');
@@ -142,7 +142,7 @@ function animateEnter(page) {
 
 /** Troca de mês: o conteúdo desliza na direção escolhida. */
 function animateSwap(page, dir) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
   const cls = dir > 0 ? 'swap-next' : 'swap-prev';
   page.classList.remove('swap-next', 'swap-prev');
   void page.offsetWidth;

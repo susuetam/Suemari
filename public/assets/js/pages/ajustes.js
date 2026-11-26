@@ -1,11 +1,18 @@
 import { mountPage } from '../shell.js';
 import { state, updateProfile } from '../store.js';
 import { esc } from '../fmt.js';
-import { toast, toastError } from '../ui.js';
+import { toast, toastError, confetti } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
+const motionPref = () => { try { return localStorage.getItem('suemari:motion') || 'ligadas'; } catch { return 'ligadas'; } };
+function applyMotion(pref) {
+  try { localStorage.setItem('suemari:motion', pref); } catch { /* ok */ }
+  const reduce = pref === 'reduzidas' || (pref === 'sistema' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.documentElement.classList.toggle('reduce-motion', reduce);
+  return reduce;
+}
 
 function render(el) {
   avatar ||= state.me.avatar;
@@ -34,6 +41,14 @@ function render(el) {
         <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
       </div>
       <div class="card settings-section">
+        <h3>✨ Animações</h3>
+        <p class="small muted">Transições entre páginas, cartões entrando, confete e companhia.</p>
+        <div class="seg" role="radiogroup" aria-label="Animações">
+          ${[['ligadas', '✨ Ligadas'], ['sistema', '⚙️ Seguir o sistema'], ['reduzidas', '🐢 Reduzidas']].map(([v, l]) => `<input type="radio" id="mo-${v}" name="motion" value="${v}" ${motionPref() === v ? 'checked' : ''}><label for="mo-${v}">${l}</label>`).join('')}
+        </div>
+        <p class="hint">“Seguir o sistema” respeita a opção de reduzir movimento do celular ou do computador.</p>
+      </div>
+      <div class="card settings-section">
         <h3>⌨️ Atalhos</h3>
         <div class="rules small"><div><b class="tag dark">N</b> Novo gasto</div><div><b class="tag dark">R</b> Nova receita</div><div><b class="tag dark">Esc</b> Fechar janelas</div></div>
       </div>
@@ -49,6 +64,12 @@ mountPage({
     render(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
+    el.addEventListener('change', (e) => {
+      if (e.target.name !== 'motion') return;
+      const reduced = applyMotion(e.target.value);
+      if (!reduced) confetti({ count: 70 });
+      toast(reduced ? 'Animações reduzidas.' : 'Animações ligadas! ✨', { emoji: reduced ? '🐢' : '✨' });
+    });
     el.addEventListener('click', async (e) => {
       const av = e.target.closest('[data-av]');
       if (av) {

@@ -45,7 +45,7 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
     document.body.style.overflow = '';
     prevFocus?.focus?.();
     // saída suave (some na hora se a pessoa preferir menos movimento)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return back.remove();
+    if (document.documentElement.classList.contains('reduce-motion')) return back.remove();
     back.classList.add('closing');
     setTimeout(() => back.remove(), 190);
   };
@@ -89,7 +89,7 @@ export function confirmDialog({ title = 'Tem certeza?', message = '', confirm = 
 
 // ---------- confete ----------
 export function confetti({ count = 140, colors = ['#c6f432', '#0a0a0a', '#257de0', '#f47230', '#00b894', '#ffffff'] } = {}) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.documentElement.classList.contains('reduce-motion')) return;
   const c = document.createElement('canvas');
   c.id = 'confetti';
   document.body.append(c);
@@ -156,7 +156,7 @@ export const emptyState = (emoji, title, text = '', action = '') =>
 
 /** Contador animado de números (para KPIs). */
 export function countUp(el, to, format) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = format(to); return; }
+  if (document.documentElement.classList.contains('reduce-motion')) { el.textContent = format(to); return; }
   const from = Number(el.dataset.v || 0);
   el.dataset.v = to;
   const start = performance.now();

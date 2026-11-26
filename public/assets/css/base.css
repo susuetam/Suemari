@@ -247,9 +247,8 @@ textarea.input { resize: vertical; min-height: 76px; }
 .skeleton { background: linear-gradient(90deg, var(--bg) 25%, var(--bg-2) 50%, var(--bg) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 12px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
+/* animações reduzidas: escolha em Ajustes (padrão: ligadas) */
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
 /* figurinhas de avatar (ex.: patos) */
 .av-img { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; object-fit: contain; }
@@ -274,6 +273,3 @@ textarea.input { resize: vertical; min-height: 76px; }
 .modal-backdrop.closing .modal { animation: pop-out .19s ease forwards; }
 @media (max-width: 560px) { .modal-backdrop.closing .modal { animation: sheet-out .19s ease forwards; } }
 
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}

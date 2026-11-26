@@ -177,7 +177,9 @@ async function copyFixed(month) {
     type: 'fixo', date: sameDayIn(t.date, month), owner: t.owner, description: t.description, merchant: t.merchant,
     paymentMethod: t.paymentMethod, installments: 1,
     cardDueDate: t.paymentMethod === 'credito' && t.cardDueDate ? sameDayIn(t.cardDueDate, addMonths(ymOf(t.cardDueDate), 1)) : null,
-    dueDate: t.dueDate ? sameDayIn(t.dueDate, addMonths(ymOf(t.dueDate), 1)) : null,
+    dueDate: t.dueDay ? sameDayIn(`2000-01-${String(t.dueDay).padStart(2, '0')}`, addMonths(ymOf(t.dueDate || t.date), 1))
+      : t.dueDate ? sameDayIn(t.dueDate, addMonths(ymOf(t.dueDate), 1)) : null,
+    dueDay: t.dueDay || null,
     status: t.kind === 'expense' && t.dueDate ? 'pendente' : 'pago',
   }));
   try {

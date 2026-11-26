@@ -374,9 +374,18 @@ export function monthBills(state, ym) {
   for (const e of monthEntries(state, ym, 'expense')) {
     const tx = e.tx;
     if (tx.type !== 'fixo' && !tx.dueDate) continue;
+    if (!isMonthly(tx) && tx.dueDate) continue; // contas com vencimento entram pelo mês do vencimento (abaixo)
     // parcelas de compra fixa no crédito: uma linha por lançamento no mês
     if (!isMonthly(tx)) { if (seen.has(tx.id)) continue; seen.add(tx.id); }
     out.push({ tx, entry: e, cents: e.cents, ...occurrence(tx, e, state.today) });
+  }
+  // contas avulsas com vencimento: aparecem no mês em que vencem
+  for (const tx of state.transactions) {
+    if (tx.kind !== 'expense' || isMonthly(tx) || !tx.dueDate || seen.has(tx.id)) continue;
+    if (ymOf(tx.dueDate) !== ym) continue;
+    seen.add(tx.id);
+    const entry = entriesFor(tx)[0];
+    out.push({ tx, entry, cents: tx.paymentMethod === 'credito' ? entry.cents : tx.amountCents, ...occurrence(tx, entry, state.today) });
   }
   // no mês atual, traz também contas avulsas atrasadas de meses anteriores
   if (ym === ymOf(state.today)) {

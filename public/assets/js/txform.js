@@ -165,8 +165,12 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         </div>
         ${isExp ? `
         <div class="field" id="due-field">
-          <label for="f-due">Vencimento da conta <span class="opt">(opcional)</span></label>
+          <label for="f-due" id="f-due-label">Vencimento da conta <span class="opt">(opcional)</span></label>
           <input class="input" type="date" id="f-due" name="dueDate" value="${esc(base.dueDate || '')}">
+          <select class="input" id="f-dueday" name="dueDay" style="display:none">
+            <option value="">Escolha o dia…</option>
+            ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${Number(base.dueDay || (base.type === 'fixo' && base.dueDate ? Number(base.dueDate.slice(8)) : 0)) === d ? 'selected' : ''}>Todo dia ${d}</option>`).join('')}
+          </select>
           <span class="hint" id="due-hint">Para boletos e contas: luz, aluguel, escola…</span>
         </div>` : '<div></div>'}
       </div>
@@ -263,8 +267,14 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         ? `${n}x de <b>${money(Math.floor(amount / n))}</b> · 1ª parcela na fatura de <b>${first}</b>${n > 1 ? ` · última em <b>${card.value ? monthShort(addMonths(ymOf(card.value), n - 1)) : '—'}</b>` : ''}. As parcelas entram no mês de cada fatura.`
         : 'Informe o valor total para ver as parcelas.';
     }
+    // gasto fixo (fora automático e cartão): "Vence todo dia X" no lugar da data
+    const fixedDue = val('type') === 'fixo' && !isAutoM && !isCredit;
+    $('#f-due', root).style.display = fixedDue ? 'none' : '';
+    $('#f-dueday', root).style.display = fixedDue ? '' : 'none';
+    $('#f-due-label', root).innerHTML = fixedDue ? 'Vence todo dia' : 'Vencimento da conta <span class="opt">(opcional)</span>';
+    $('#f-due-label', root).htmlFor = fixedDue ? 'f-dueday' : 'f-due';
     const due = val('dueDate');
-    $('#due-hint', root).textContent = due
+    $('#due-hint', root).textContent = fixedDue && !val('dueDay') ? 'Em que dia do mês essa conta vence? (ex.: todo dia 10)' : due
       ? (val('type') === 'fixo' ? `📅 Todo dia ${dayNum(due)} — próxima: ${dateLabel(due)}` : `📅 Vence em ${dateLabel(due, { weekday: true })}`)
       : 'Para boletos e contas: luz, aluguel, escola…';
     if (!touchedStatus && due) {
@@ -272,6 +282,18 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       $('#f-paid', root).checked = !pending;
     }
     $('#paid-label', root).textContent = $('#f-paid', root).checked ? 'Já está pago ✅' : 'Ainda vou pagar ⏳ (vai aparecer em “Contas a vencer”)';
+  }
+
+  /** Calcula o próximo vencimento ("todo dia X") a partir da data do gasto. */
+  function syncDueFromDay() {
+    const d = Number(val('dueDay'));
+    const isFixedDue = val('type') === 'fixo' && !['pix_auto', 'debito_auto', 'credito'].includes(val('paymentMethod'));
+    if (!d || !isFixedDue) return;
+    const start = val('date') || state.today;
+    const pad = `2000-01-${String(d).padStart(2, '0')}`;
+    let next = sameDayIn(pad, ymOf(start));
+    if (next < start) next = sameDayIn(pad, addMonths(ymOf(start), 1));
+    $('#f-due', root).value = next;
   }
 
   function suggestCategory() {
@@ -296,6 +318,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       if (e.target.name === 'category') touchedCategory = true;
       if (e.target.name === 'paid') touchedStatus = true;
       if (e.target.name === 'autoDay') touchedAutoDay = true;
+      if (['dueDay', 'date', 'type', 'paymentMethod'].includes(e.target.name)) syncDueFromDay();
       e.target.classList?.remove('invalid');
       refresh();
     });
@@ -337,6 +360,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       Object.assign(data, {
         paymentMethod: val('paymentMethod'),
         dueDate: val('dueDate') || null,
+        dueDay: val('type') === 'fixo' && !['pix_auto', 'debito_auto', 'credito'].includes(val('paymentMethod')) ? Number(val('dueDay')) || null : null,
         status: f.elements.paid.checked ? 'pago' : 'pendente',
         merchant: val('merchant'),
         installments: Number(val('installments')) || 1,
@@ -359,7 +383,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
   function fail(msg, sel) {
     $('#form-error', root).textContent = msg;
     if (sel) { const el = $(sel, root); el?.classList.add('invalid'); el?.focus(); }
-    root.querySelector('.modal').animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+    root.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
   }
 
   let busy = false;
@@ -370,6 +394,9 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     if (!Number.isFinite(data.amount) || data.amount <= 0) return fail('Informe um valor maior que zero.', '#f-amount');
     if (!data.category) return fail('Escolha uma categoria.');
     if (!data.date) return fail('Informe a data.', '#f-date');
+    if (data.kind === 'expense' && data.type === 'fixo' && !['pix_auto', 'debito_auto', 'credito'].includes(data.paymentMethod) && !data.dueDay) {
+      return fail('Escolha em que dia do mês essa conta vence.', '#f-dueday');
+    }
     if (['pix_auto', 'debito_auto'].includes(data.paymentMethod)) {
       if (!data.autoDay) return fail('Escolha o dia do desconto.', '#f-autoday');
       data.status = 'pago';
