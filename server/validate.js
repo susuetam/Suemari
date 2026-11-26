@@ -94,6 +94,9 @@ function transaction(input, existing = null) {
     owner: oneOf(b.owner, OWNERS(), 'de quem é'),
     description: str(b.description, 'descrição', { max: 500 }),
     merchant: str(b.merchant, 'estabelecimento', { max: 60 }),
+    // lançamento que substitui um mês de algo que se repete (editado "só neste mês")
+    overrideOf: b.overrideOf ? str(b.overrideOf, 'original', { max: 60 }) : null,
+    overrideYm: b.overrideOf && b.overrideYm ? month(b.overrideYm, 'mês ajustado') : null,
   };
 
   if (isExp) {

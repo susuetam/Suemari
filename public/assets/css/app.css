@@ -609,10 +609,6 @@ html[data-theme="dark"] .adv-bar { background: rgba(255,255,255,.1); }
 .scope-box { display: grid; gap: .55rem; padding: .85rem .9rem; border-radius: 16px; background: var(--lime-soft); }
 .scope-box p { margin: 0; font-weight: 700; font-size: .9rem; }
 .scope-box .hint { font-weight: 500; }
-#txf.scope-month > :not(.scope-box):not(.amount-row):not(#form-error) { display: none !important; }
-#txf.scope-month .amount-row { grid-template-columns: 1fr; }
-#txf.scope-month .f-precision { display: none; }
-#txf.scope-month .amount-row .input { font-size: 1.6rem; }
 html[data-theme="dark"] .scope-box { background: #1b2408; }
 
 .check-row .c-main { cursor: pointer; border-radius: 10px; }
@@ -837,3 +833,13 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
   .ccard.behind.b2 { transform: translate(-4%, -10%) rotate(-5deg) scale(.86); }
   .ccard.behind.b1:hover, .ccard.behind.b2:hover { transform: translate(0, -14%) rotate(0) scale(.9); }
 }
+.recent-tabs { display: flex; gap: .35rem; margin: -.2rem 0 .5rem; overflow-x: auto; scrollbar-width: none; }
+.recent-tabs::-webkit-scrollbar { display: none; }
+.recent-tabs button { flex: none; border: 1.5px solid var(--border); background: var(--paper); color: var(--muted); border-radius: 999px; padding: .38rem .8rem; font: inherit; font-weight: 800; font-size: .82rem; cursor: pointer; transition: all .2s var(--ease-pop); }
+.recent-tabs button span { display: inline-block; min-width: 1.4em; padding: 0 .35em; margin-left: .2rem; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: .74rem; }
+.recent-tabs button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.recent-tabs button.on span { background: var(--lime); color: #0a0a0a; }
+.show-more { margin-top: .7rem; }
+
+/* editar só um mês: esconde o que faz repetir (vira um lançamento avulso daquele mês) */
+#txf.scope-month :is(#payday-field, #auto-box, #rec-box) { display: none !important; }

@@ -39,6 +39,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     else if (oc.confirm) tags.push(`<span class="tag warn">🔄 descontou dia ${dayNum(oc.due)} · confirme</span>`);
     else if (oc.due) tags.push(`<span class="tag ${oc.late ? 'bad' : 'warn'}">${oc.late ? `⚠️ atrasada · venceu ${dateLabel(oc.due)}` : `⏳ ${dueWord} ${tx.type === 'fixo' ? `dia ${dayNum(oc.due)}` : dateLabel(oc.due)}`}</span>`);
   }
+  if (tx.overrideOf && tx.overrideYm) tags.push(`<span class="tag warn">📅 ajustado só em ${esc(monthShort(tx.overrideYm))}</span>`);
   if (entry?.custom) tags.push(`<span class="tag warn">✏️ valor só de ${esc(monthShort(entry.ym))}</span>`);
   if (tx.merchant) tags.push(`<span class="tag">🏪 ${esc(tx.merchant)}</span>`);
 
@@ -140,7 +141,9 @@ export function bindTxActions(container) {
     if (act === 'del') {
       const ok = await confirmDialog({
         title: `Excluir “${tx.name}”?`,
-        message: tx.recurrence === 'mensal'
+        message: tx.overrideOf && state.transactions.some((t) => t.id === tx.overrideOf)
+          ? `${monthShort(tx.overrideYm)} volta a usar o valor normal da conta que se repete.`
+          : tx.recurrence === 'mensal'
           ? 'Some de TODOS os meses, inclusive os passados. Para só parar daqui para frente, use o botão Encerrar (⊘).'
           : tx.installments > 1 ? `Todas as ${tx.installments} parcelas somem junto.` : 'Você pode desfazer logo em seguida.',
         confirm: 'Excluir',
@@ -151,11 +154,13 @@ export function bindTxActions(container) {
       row.classList.add('removing');
       try {
         const deleted = await deleteTx(tx.id);
+        const parent = deleted.overrideOf && state.transactions.find((t) => t.id === deleted.overrideOf);
+        if (parent && deleted.overrideYm) await skipMonth(parent.id, deleted.overrideYm, false);
         toast(`“${deleted.name}” excluído.`, {
           emoji: '🗑️',
           action: 'Desfazer',
           duration: 6000,
-          onAction: () => createTx(deleted).then(() => toast('Lançamento restaurado!', { emoji: '↩️' })).catch(toastError),
+          onAction: () => createTx(deleted).then(() => (parent && deleted.overrideYm ? skipMonth(parent.id, deleted.overrideYm, true) : null)).then(() => toast('Lançamento restaurado!', { emoji: '↩️' })).catch(toastError),
         });
       } catch (err) {
         row.classList.remove('removing');

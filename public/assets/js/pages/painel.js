@@ -50,7 +50,13 @@ function render(el, { month }) {
   const totalPts = myS.month + otS.month;
   const lvl = level(myS.total);
 
-  const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt)).slice(0, 7);
+  if (recentMonth !== month) { recentMonth = month; recentLimit = 8; }
+  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
+  const nInc = sorted.length - nExp;
+  const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
+  const recent = shown.slice(0, recentLimit);
+  const rest = shown.length - recent.length;
   const cats = sumBy(entries.filter((e) => e.tx.kind === 'expense'), (e) => e.tx.category).slice(0, 5)
     .map((c) => ({ ...category('expense', c.key), cents: c.cents }));
   const tip = TIPS[(Number(state.today.slice(8)) + state.transactions.length) % TIPS.length];
@@ -91,8 +97,12 @@ function render(el, { month }) {
       </div>
 
       <div class="card">
-        <div class="card-head"><h3>🧾 Últimos lançamentos de ${esc(monthName(month))}</h3><a href="/app/historico?m=${month}">Ver histórico →</a></div>
-        <div class="tx-list" id="recent">${recent.length ? recent.map((e) => txRow(e.tx, e)).join('') : emptyState('🌵', 'Nenhum lançamento neste mês', 'Toque no + para registrar o primeiro.')}</div>
+        <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><a href="/app/historico?m=${month}">Ver histórico →</a></div>
+        <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
+          ${[['tudo', 'Tudo', sorted.length], ['gastos', '💸 Gastos', nExp], ['receitas', '💰 Receitas', nInc]].map(([v, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${l} <span>${n}</span></button>`).join('')}
+        </div>
+        <div class="tx-list" id="recent">${recent.length ? recent.map((e) => txRow(e.tx, e)).join('') : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
+        ${rest > 0 ? `<button type="button" class="btn btn-soft btn-block show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
       </div>
     </div>
 
@@ -139,6 +149,9 @@ function render(el, { month }) {
 let lastBills = [];
 let wasAllPaid = null;
 let lastMonth = null;
+let recentTab = 'tudo';
+let recentLimit = 8;
+let recentMonth = null;
 
 function billRow(b, i) {
   const t = b.tx;
@@ -212,6 +225,14 @@ mountPage({
           if (b) togglePay(b.tx, b.entry, box);
         }
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
+        const rt = e.target.closest('[data-rtab]');
+        if (rt) { recentTab = rt.dataset.rtab; recentLimit = 8; render(el, { month: currentMonth() }); }
+        if (e.target.closest('[data-more]')) {
+          const before = el.querySelectorAll('#recent .tx').length;
+          recentLimit += 15;
+          render(el, { month: currentMonth() });
+          el.querySelectorAll('#recent .tx').forEach((r, i) => { if (i >= before) r.classList.add('fade-row'); });
+        }
       });
     }
   },

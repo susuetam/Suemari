@@ -190,7 +190,7 @@ export function pointEvents(state) {
   const count = {};
   const sorted = [...state.transactions].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const tx of sorted) {
-    if (!emails.includes(tx.createdBy)) continue;
+    if (!emails.includes(tx.createdBy) || tx.overrideOf) continue;
     const ym = ymOf(localDate(tx.createdAt));
     const k = `${tx.createdBy}|${ym}`;
     count[k] = (count[k] || 0) + 1;
@@ -369,7 +369,7 @@ export function fixedToCopy(state, from, to) {
   const key = (t) => `${t.kind}|${norm(t.name)}|${t.owner}`;
   const inTarget = new Set(state.transactions.filter((t) => t.type === 'fixo' && ymOf(t.date) === to).map(key));
   return state.transactions.filter(
-    (t) => t.type === 'fixo' && ymOf(t.date) === from && !(t.paymentMethod === 'credito' && t.installments > 1) && !isMonthly(t) && !inTarget.has(key(t)),
+    (t) => t.type === 'fixo' && ymOf(t.date) === from && !(t.paymentMethod === 'credito' && t.installments > 1) && !isMonthly(t) && !t.overrideOf && !inTarget.has(key(t)),
   );
 }
 

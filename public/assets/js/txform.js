@@ -1,5 +1,5 @@
 // Formulário de gasto/receita (criar, editar, duplicar) em um modal.
-import { state, createTx, updateTx, setMonthAmount, ownerInfo, method as methodInfo } from './store.js';
+import { state, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
 import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
 import { cardInvoiceDue, isMonthly } from './domain.js';
@@ -69,6 +69,17 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     ? { ...tx, ...(duplicate ? { date: state.today, status: tx.kind === 'expense' && tx.dueDate ? 'pendente' : 'pago' } : {}) }
     : { kind, owner: state.me.email, date: state.today, time: nowHHMM(), precision: 'exato', type: 'variavel', status: 'pago', installments: 1, ...(preset || {}) };
   if (tx && !base.time) base.time = duplicate ? nowHHMM() : createdHHMM(tx.createdAt);
+  // editar "só este mês": vira um lançamento separado daquele mês, com tudo editável
+  const origBase = { ...base };
+  const monthBase = monthEntry ? {
+    ...base,
+    date: monthEntry.date,
+    amountCents: monthEntry.cents,
+    ...(tx.paymentMethod === 'credito' ? { cardDueDate: monthEntry.date } : {}),
+    ...(tx.kind === 'expense' && tx.paymentMethod !== 'credito' ? { dueDay: tx.dueDay || Number(monthEntry.date.slice(8, 10)), dueDate: monthEntry.date } : {}),
+    ...(tx.paidMonths?.[monthEntry.ym] ? { status: 'pago' } : {}),
+  } : null;
+  if (monthEntry) Object.assign(base, monthBase);
   let k = base.kind;
   let touchedCategory = !!tx;
   let touchedStatus = !!tx;
@@ -89,7 +100,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         <div class="seg lime" role="radiogroup" aria-label="Alterar qual mês">
           ${radio('scope', 'mes', `📅 Só ${esc(monthLabel(monthEntry.ym))}`, scope === 'mes')}${radio('scope', 'todos', '🔁 Todos os meses', scope === 'todos')}
         </div>
-        <p class="hint" id="scope-hint">${scope === 'mes' ? `Muda só o valor de ${esc(monthLabel(monthEntry.ym))}. Os outros meses continuam ${esc(money(tx.amountCents))}.` : 'Nome, categoria, valor e tudo mais valem para todos os meses.'}</p>
+        <p class="hint" id="scope-hint">${scope === 'mes' ? `Edite à vontade (nome, valor, data, forma de pagamento…): só ${esc(monthLabel(monthEntry.ym))} muda. Os outros meses continuam como estão.` : 'Nome, categoria, valor e tudo mais valem para todos os meses.'}</p>
       </div>` : ''}
       ${editing ? '' : `<div class="seg lime" role="radiogroup" aria-label="Tipo de lançamento">
         ${radio('kind', 'expense', '💸 Gasto', isExp)}${radio('kind', 'income', '💰 Receita', !isExp)}
@@ -105,7 +116,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       <div class="grid-2 amount-row">
         <div class="field">
           <label for="f-amount" id="f-amount-label">Valor</label>
-          <div class="money-input"><span>R$</span><input class="input num" id="f-amount" name="amount" inputmode="decimal" placeholder="0,00" required value="${scope === 'mes' ? centsToInput(monthEntry.cents) : base.amountCents ? centsToInput(base.amountCents) : ''}"></div>
+          <div class="money-input"><span>R$</span><input class="input num" id="f-amount" name="amount" inputmode="decimal" placeholder="0,00" required value="${base.amountCents ? centsToInput(base.amountCents) : ''}"></div>
         </div>
         <div class="field f-precision">
           <span class="label">O valor é…</span>
@@ -374,15 +385,11 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     });
     f.addEventListener('change', (e) => {
       if (e.target.name === 'scope') {
-        const amt = $('#f-amount', root);
-        const cur = parseMoney(amt.value);
-        if (scope === 'todos' && Number.isFinite(cur)) base.amountCents = cur;
         scope = e.target.value;
-        form().classList.toggle('scope-month', scope === 'mes');
-        amt.value = centsToInput(scope === 'mes' ? monthEntry.cents : base.amountCents);
-        $('#scope-hint', root).textContent = scope === 'mes'
-          ? `Muda só o valor de ${monthLabel(monthEntry.ym)}. Os outros meses continuam ${money(tx.amountCents)}.`
-          : 'Nome, categoria, valor e tudo mais valem para todos os meses.';
+        for (const key of Object.keys(base)) delete base[key];
+        Object.assign(base, scope === 'mes' ? monthBase : origBase);
+        $('.modal-body', root).innerHTML = body();
+        bind();
         refresh();
         return;
       }
@@ -454,21 +461,29 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     root.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
   }
 
+  // transforma o mês editado num lançamento avulso daquele mês
+  function oneOffForMonth(d) {
+    const ym = monthEntry.ym;
+    const o = { ...d, overrideOf: tx.id, overrideYm: ym, endMonth: null };
+    if (o.kind === 'income') { o.payDay = null; o.recurrence = null; return o; }
+    if (o.paymentMethod === 'pix_auto') o.paymentMethod = 'pix';
+    if (o.paymentMethod === 'debito_auto') o.paymentMethod = 'debito';
+    o.autoDay = null;
+    if (o.paymentMethod === 'credito') { o.recurrence = 'parcelado'; o.installments = 1; return o; }
+    o.recurrence = null;
+    if (o.type === 'fixo') {
+      const day = o.dueDay || Number((o.dueDate || monthEntry.date).slice(8, 10));
+      o.dueDay = day;
+      if (!o.dueDate || ymOf(o.dueDate) !== ym) o.dueDate = sameDayIn(`2000-01-${String(day).padStart(2, '0')}`, ym);
+    }
+    const wasPaid = !!tx.paidMonths?.[ym];
+    if (['pix_auto', 'debito_auto'].includes(tx.paymentMethod)) o.status = wasPaid || (o.dueDate && o.dueDate <= state.today) ? 'pago' : 'pendente';
+    return o;
+  }
+
   let busy = false;
   async function save(mode) {
     if (busy) return;
-    if (scope === 'mes') {
-      const c = parseMoney($('#f-amount', root).value);
-      if (!(c > 0)) return fail('Informe um valor maior que zero.', '#f-amount');
-      busy = true;
-      try {
-        await setMonthAmount(tx.id, monthEntry.ym, c / 100);
-        toast(c === tx.amountCents ? `${tx.name}: ${monthLabel(monthEntry.ym)} voltou ao valor normal.` : `${tx.name}: ${money(c)} só em ${monthLabel(monthEntry.ym)}. ✏️`, { emoji: '📅' });
-        onSaved?.(tx);
-        close();
-      } catch (err) { busy = false; fail(err.message); }
-      return;
-    }
     const data = collect();
     if (!data.name.trim()) return fail('Dê um nome ao lançamento.', '#f-name');
     if (!Number.isFinite(data.amount) || data.amount <= 0) return fail('Informe um valor maior que zero.', '#f-amount');
@@ -494,8 +509,13 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     $$('[data-save]', root).forEach((b) => (b.disabled = true));
     const anchor = root.querySelector(`[data-save="${mode}"]`);
     try {
-      const saved = editing ? await updateTx(tx.id, data) : await createTx(data);
-      if (editing) toast('Lançamento atualizado!', { emoji: '✏️' });
+      let saved;
+      if (editing && scope === 'mes') {
+        saved = await createTx(oneOffForMonth(data));
+        await skipMonth(tx.id, monthEntry.ym, true);
+      } else saved = editing ? await updateTx(tx.id, data) : await createTx(data);
+      if (editing && scope === 'mes') toast(`${saved.name}: ${monthLabel(monthEntry.ym)} atualizado. Os outros meses continuam iguais.`, { emoji: '📅' });
+      else if (editing) toast('Lançamento atualizado!', { emoji: '✏️' });
       else {
         pointsPop('+2 pts', anchor);
         const m = methodInfo(saved.paymentMethod);
