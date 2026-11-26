@@ -71,7 +71,12 @@ function render(el) {
     <div class="card-switch" role="tablist" aria-label="Escolher cartão">
       ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} <span class="cs-name">${LOOK[k].short || LOOK[k].name}</span>${ownerAvatars(cardOwner(k), 'tab-av')}</button>`).join('')}
     </div>
-    <div class="cards-total"><span>Todos os cartões</span><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)} de limite (${pct(totUsed / totLimit)})` : 'usados nos cartões'}</small></div>
+    <div class="cards-total">
+      <div class="ct-head"><span>💳 Todos os cartões</span>${totLimit ? `<b class="tag ${totUsed / totLimit >= .9 ? 'bad' : totUsed / totLimit >= .7 ? 'warn' : 'good'}">${pct(totUsed / totLimit)} usado</b>` : ''}</div>
+      <div class="ct-val"><b class="num">${money(totUsed)}</b><small>${totLimit ? `usados de ${money(totLimit)}` : 'usados nos cartões'}</small></div>
+      ${totLimit ? `<div class="ct-bar" aria-hidden="true">${both.map((x) => `<i title="${esc(LOOK[x.k].name)}: ${money(x.u.used)}" style="width:${Math.min(100, (Math.max(0, x.u.used) / Math.max(totLimit, totUsed)) * 100)}%;background:${LOOK[x.k].grad}"></i>`).join('')}</div>
+      <div class="ct-foot"><span class="ct-legend">${both.map((x) => `<span><i style="background:${LOOK[x.k].grad}"></i>${esc(LOOK[x.k].short || LOOK[x.k].name)}</span>`).join('')}</span><span>Livre <b class="num">${money(Math.max(0, totLimit - totUsed))}</b></span></div>` : ''}
+    </div>
   </div>
 
   <div class="cards-hero">

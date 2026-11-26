@@ -10,6 +10,7 @@ const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 
 
 // palavra no nome → categoria sugerida
 const HINTS = [
+  [/emprestimo|consignado|financiamento|credito pessoal|parcela do banco|agiota/, 'emprestimo'],
   [/ifood|rappi|ze delivery|uber ?eats|delivery|aiqfome/, 'delivery'],
   [/mercado|supermerc|assai|atacad|carrefour|pao de acucar|hortifruti|feira|sacolao/, 'mercado'],
   [/uber|99|taxi|gasolina|combust|posto|onibus|metro|estacion|pedagio|ipva/, 'transporte'],
@@ -27,6 +28,7 @@ const HINTS = [
   [/passagem|hotel|airbnb|viagem|hostel|voo/, 'viagem'],
 ];
 const INCOME_HINTS = [
+  [/emprestimo|consignado|credito pessoal/, 'emprestimo'],
   [/salario|pagamento|holerite/, 'salario'],
   [/freela|job|projeto|extra|bico/, 'freela'],
   [/vale|vr|va\b|beneficio|alelo|sodexo|ticket/, 'beneficio'],

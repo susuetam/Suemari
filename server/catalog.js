@@ -17,6 +17,7 @@ const EXPENSE_CATEGORIES = [
   { key: 'pets', label: 'Pets', emoji: '🐾' },
   { key: 'presentes', label: 'Presentes', emoji: '🎁' },
   { key: 'viagem', label: 'Viagem', emoji: '✈️' },
+  { key: 'emprestimo', label: 'Empréstimo', emoji: '🏦' },
   { key: 'outros', label: 'Outros', emoji: '📦' },
 ];
 
@@ -27,6 +28,7 @@ const INCOME_CATEGORIES = [
   { key: 'investimentos', label: 'Investimentos', emoji: '📈' },
   { key: 'reembolso', label: 'Reembolso', emoji: '↩️' },
   { key: 'presente', label: 'Presente', emoji: '🎁' },
+  { key: 'emprestimo', label: 'Empréstimo recebido', emoji: '🏦' },
   { key: 'outras', label: 'Outras receitas', emoji: '💰' },
 ];
 

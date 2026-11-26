@@ -404,10 +404,21 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .card-switch button { display: inline-flex; align-items: center; gap: .5rem; border: 0; background: transparent; border-radius: 999px; padding: .45rem 1rem .45rem .5rem; font-weight: 800; cursor: pointer; color: var(--muted); transition: all .25s var(--ease-pop); }
 .card-switch button img { width: 38px; border-radius: 5px; }
 .card-switch button.on { background: var(--ink); color: var(--paper); }
-.cards-total { text-align: right; display: grid; }
-.cards-total span { font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.cards-total b { font-size: 1.5rem; letter-spacing: -.03em; }
-.cards-total small { color: var(--muted); }
+.cards-total { display: grid; gap: .45rem; width: min(340px, 100%); padding: .85rem 1rem .9rem; border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); }
+.ct-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.ct-head > span { font-size: .74rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.ct-val { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.ct-val b { font-size: 1.55rem; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
+.ct-val small { color: var(--muted); font-size: .84rem; }
+.ct-bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
+.ct-bar i { display: block; height: 100%; min-width: 0; transform-origin: left; animation: adv-grow .9s var(--ease-pop) both; }
+.ct-bar i:nth-child(2) { animation-delay: .1s; } .ct-bar i:nth-child(3) { animation-delay: .2s; }
+.ct-foot { display: flex; justify-content: space-between; align-items: center; gap: .6rem; font-size: .78rem; color: var(--muted); flex-wrap: wrap; }
+.ct-foot b { color: var(--ink); }
+.ct-legend { display: inline-flex; gap: .7rem; flex-wrap: wrap; }
+.ct-legend span { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.ct-legend i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+@media (max-width: 700px) { .cards-top { flex-direction: column; align-items: stretch; } .cards-total { width: 100%; } }
 
 .cards-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
 @media (max-width: 900px) { .cards-hero { grid-template-columns: 1fr; gap: 1.2rem; } }
