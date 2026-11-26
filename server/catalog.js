@@ -32,7 +32,9 @@ const INCOME_CATEGORIES = [
 
 const PAYMENT_METHODS = [
   { key: 'pix', label: 'Pix', emoji: '⚡' },
+  { key: 'pix_auto', label: 'Pix automático', emoji: '🔄', auto: true },
   { key: 'debito', label: 'Débito', emoji: '💳' },
+  { key: 'debito_auto', label: 'Débito automático', emoji: '🔄', auto: true },
   { key: 'credito', label: 'Cartão de crédito', emoji: '💳' },
   { key: 'dinheiro', label: 'Dinheiro', emoji: '💵' },
   { key: 'boleto', label: 'Boleto', emoji: '🧾' },

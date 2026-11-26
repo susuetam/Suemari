@@ -59,6 +59,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
   let k = base.kind;
   let touchedCategory = !!tx;
   let touchedStatus = !!tx;
+  let touchedAutoDay = !!tx?.autoDay;
 
   const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
 
@@ -116,6 +117,19 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         </div>
       </div>
 
+      <div id="auto-box" class="card" style="background:var(--bg);box-shadow:none;display:grid;gap:.7rem">
+        <b>🔄 Desconto automático</b>
+        <div class="field">
+          <label for="f-autoday">Dia do desconto</label>
+          <select class="input" id="f-autoday" name="autoDay">
+            <option value="">Escolha o dia…</option>
+            ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${Number(base.autoDay) === d ? 'selected' : ''}>Todo dia ${d}</option>`).join('')}
+          </select>
+          <span class="hint">Se o mês for mais curto (ex.: dia 31 em fevereiro), desconta no último dia.</span>
+        </div>
+        <span class="hint" id="auto-preview"></span>
+      </div>
+
       <div id="credit-box" class="card" style="background:var(--bg);box-shadow:none;display:grid;gap:.9rem">
         <b>💳 Cartão de crédito</b>
         <div class="field">
@@ -146,18 +160,18 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
 
       <div class="grid-2">
         <div class="field">
-          <label for="f-date">${isExp ? 'Data do gasto' : 'Data do recebimento'}</label>
+          <label for="f-date" id="f-date-label">${isExp ? 'Data do gasto' : 'Data do recebimento'}</label>
           <input class="input" type="date" id="f-date" name="date" required value="${esc(base.date || state.today)}">
         </div>
         ${isExp ? `
-        <div class="field">
+        <div class="field" id="due-field">
           <label for="f-due">Vencimento da conta <span class="opt">(opcional)</span></label>
           <input class="input" type="date" id="f-due" name="dueDate" value="${esc(base.dueDate || '')}">
           <span class="hint" id="due-hint">Para boletos e contas: luz, aluguel, escola…</span>
         </div>` : '<div></div>'}
       </div>
 
-      ${isExp ? `<label class="switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>` : ''}
+      ${isExp ? `<label class="switch" id="paid-switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>` : ''}
 
       <div class="field">
         <span class="label">${isExp ? 'De quem é o gasto?' : 'Quem recebeu?'}</span>
@@ -202,6 +216,25 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
 
     const isCredit = val('paymentMethod') === 'credito';
     $('#credit-box', root).style.display = isCredit ? 'grid' : 'none';
+    const isAutoM = ['pix_auto', 'debito_auto'].includes(val('paymentMethod'));
+    $('#auto-box', root).style.display = isAutoM ? 'grid' : 'none';
+    $('#due-field', root).style.visibility = isAutoM ? 'hidden' : '';
+    $('#paid-switch', root).style.display = isAutoM ? 'none' : '';
+    $('#f-date-label', root).textContent = isAutoM ? 'Data de início (adesão)' : 'Data do gasto';
+    if (isAutoM) {
+      const fx = root.querySelector('input[name=type][value=fixo]'); if (fx && !fx.checked) fx.checked = true;
+      const sel = $('#f-autoday', root);
+      if (!sel.value && !touchedAutoDay) sel.value = String(dayNum(val('date') || state.today));
+      const d = Number(sel.value);
+      const amt = parseMoney(val('amount'));
+      const start = val('date') || state.today;
+      let first = d ? sameDayIn(`2000-01-${String(d).padStart(2, '0')}`, ymOf(start)) : null;
+      if (first && first < start) first = sameDayIn(`2000-01-${String(d).padStart(2, '0')}`, addMonths(ymOf(start), 1));
+      const mLabel = val('paymentMethod') === 'pix_auto' ? 'Pix automático' : 'débito automático';
+      $('#auto-preview', root).innerHTML = d && Number.isFinite(amt) && amt > 0
+        ? `🔄 <b>${money(amt)}</b> todo dia <b>${d}</b> no ${mLabel}, a partir de <b>${dateLabel(first)}</b>, até vocês encerrarem.`
+        : 'Informe o valor mensal e o dia do desconto.';
+    }
     const isSub = val('category') === 'assinaturas';
     $('#rec-box', root).style.display = isCredit && isSub ? 'grid' : 'none';
     const monthly = isCredit && isSub && val('recurrence') === 'mensal';
@@ -213,7 +246,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     if (isCredit && !card.value) card.value = defaultCardDue(date);
     const amount = parseMoney(val('amount'));
     const n = Math.max(1, Math.min(48, Number(val('installments')) || 1));
-    $('#f-amount-label', root).textContent = monthly ? 'Valor mensal' : isCredit && n > 1 ? 'Valor (total da compra)' : 'Valor';
+    $('#f-amount-label', root).textContent = monthly || isAutoM ? 'Valor mensal' : isCredit && n > 1 ? 'Valor (total da compra)' : 'Valor';
     const cardName = state.catalog.CARDS.find((c) => c.key === val('card'))?.label;
     if (monthly) {
       $('#inst-preview', root).innerHTML = Number.isFinite(amount) && amount > 0
@@ -257,6 +290,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       if (e.target.name === 'name') suggestCategory();
       if (e.target.name === 'category') touchedCategory = true;
       if (e.target.name === 'paid') touchedStatus = true;
+      if (e.target.name === 'autoDay') touchedAutoDay = true;
       e.target.classList?.remove('invalid');
       refresh();
     });
@@ -303,7 +337,9 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         installments: Number(val('installments')) || 1,
         cardDueDate: val('cardDueDate') || null,
         card: val('card') || null,
-        recurrence: val('paymentMethod') === 'credito' ? (val('category') === 'assinaturas' ? val('recurrence') || 'mensal' : 'parcelado') : null,
+        recurrence: ['pix_auto', 'debito_auto'].includes(val('paymentMethod')) ? 'mensal'
+          : val('paymentMethod') === 'credito' ? (val('category') === 'assinaturas' ? val('recurrence') || 'mensal' : 'parcelado') : null,
+        autoDay: Number(val('autoDay')) || null,
         endMonth: base.endMonth || null,
       });
       if (data.recurrence === 'mensal') data.installments = 1;
@@ -329,6 +365,11 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     if (!Number.isFinite(data.amount) || data.amount <= 0) return fail('Informe um valor maior que zero.', '#f-amount');
     if (!data.category) return fail('Escolha uma categoria.');
     if (!data.date) return fail('Informe a data.', '#f-date');
+    if (['pix_auto', 'debito_auto'].includes(data.paymentMethod)) {
+      if (!data.autoDay) return fail('Escolha o dia do desconto.', '#f-autoday');
+      data.status = 'pago';
+      data.dueDate = null;
+    }
     if (data.paymentMethod === 'credito') {
       if (!data.card) return fail('Escolha qual cartão: Itaú ou PicPay.');
       try { localStorage.setItem(`suemari:card:${state.me.email}`, data.card); } catch { /* ok */ }
@@ -349,6 +390,8 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         toast(
           saved.kind === 'income'
             ? `Receita de ${money(saved.amountCents)} registrada. Bora! 💪`
+            : saved.autoDay
+              ? `${saved.name}: ${money(saved.amountCents)} todo dia ${saved.autoDay} no ${m.label.toLowerCase()}. 🔄`
             : saved.recurrence === 'mensal'
               ? `${saved.name}: ${money(saved.amountCents)}/mês no cartão ${state.catalog.CARDS.find((c) => c.key === saved.card)?.label || ''}. 🔁`
               : `${saved.name}: ${money(saved.amountCents)}${saved.installments > 1 ? ` em ${saved.installments}x` : ''} no ${m.label.toLowerCase()}${saved.card ? ` ${state.catalog.CARDS.find((c) => c.key === saved.card)?.label || ''}` : ''}.`,

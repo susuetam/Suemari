@@ -43,7 +43,8 @@ function tx(o) {
   t.updatedAt = t.createdAt;
   if (t.kind === 'income') Object.assign(t, { paymentMethod: null, merchant: '' });
   if (t.paymentMethod === 'credito') { t.card ||= rnd() > 0.5 ? 'itau' : 'picpay'; t.recurrence ||= 'parcelado'; t.endMonth ??= null; }
-  else Object.assign(t, { card: null, recurrence: null, endMonth: null });
+  else if (!t.autoDay) Object.assign(t, { card: null, recurrence: null, endMonth: null, autoDay: null });
+  else Object.assign(t, { card: null, endMonth: t.endMonth ?? null, status: 'pago', dueDate: null });
   txs.push(t);
 }
 
@@ -74,6 +75,8 @@ for (let off = -3; off <= 0; off++) {
     // assinaturas mensais: cadastradas uma vez, entram sozinhas em toda fatura
     tx({ name: 'Netflix', category: 'assinaturas', type: 'fixo', owner: 'casal', date: day(m, 12), amountCents: 5990, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', cardDueDate: day(nextM, 10), merchant: 'Netflix' });
     tx({ name: 'Spotify Duo', category: 'assinaturas', type: 'fixo', owner: SUE, date: day(m, 3), amountCents: 2790, paymentMethod: 'credito', card: 'picpay', recurrence: 'mensal', cardDueDate: day(nextM, 15), merchant: 'Spotify' });
+    tx({ name: 'Plano de celular', category: 'contas', type: 'fixo', owner: 'casal', date: day(m, 2), amountCents: 8990, paymentMethod: 'debito_auto', recurrence: 'mensal', autoDay: Math.min(28, TD + 3) });
+    tx({ name: 'Academia', category: 'assinaturas', type: 'fixo', owner: MARI, date: day(m, 4), amountCents: 11990, paymentMethod: 'pix_auto', recurrence: 'mensal', autoDay: 5 });
     tx({ name: 'Academia app', category: 'assinaturas', type: 'fixo', owner: MARI, date: day(m, 5), amountCents: 4990, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', cardDueDate: day(nextM, 10), endMonth: ym(-1) });
   }
   tx({ name: 'Remédio contínuo', category: 'saude', type: 'fixo', owner: MARI, date: day(m, 8), amountCents: 8900, paymentMethod: 'debito', merchant: 'Farmácia' });

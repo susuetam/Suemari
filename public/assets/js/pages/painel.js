@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { state, partner, category, createTxBulk, currentMonth } from '../store.js';
-import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, upcomingBills, fixedToCopy, level } from '../domain.js';
+import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, upcomingBills, upcomingAuto, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
 import { txRow, bindTxActions, payBill } from '../txrow.js';
@@ -34,6 +34,7 @@ function render(el, { month }) {
   const myS = sb[me.email], otS = sb[other.email];
   const st = streak(state, me.email);
   const bills = upcomingBills(state, 15);
+  const autos = upcomingAuto(state, 15);
   const goals = state.goals.filter((g) => g.month === month);
   const isCurrent = month === ymOf(state.today);
   const toCopy = fixedToCopy(state, addMonths(month, -1), month);
@@ -74,7 +75,7 @@ function render(el, { month }) {
       </div>
 
       <div class="card">
-        <div class="card-head"><h3>⏰ Contas a vencer</h3><span class="tag">${bills.length ? `${bills.length} pendente(s)` : 'próximos 15 dias'}</span></div>
+        <div class="card-head"><h3>⏰ Contas a vencer</h3><span class="tag">${bills.length ? `${bills.length} pendente(s)` : 'próximos 15 dias'}${autos.length ? ` · ${autos.length} automático(s)` : ''}</span></div>
         ${bills.length ? bills.slice(0, 6).map((b) => {
           const late = b.dueDate < state.today;
           return `<div class="bill ${late ? 'late' : ''}">
@@ -82,7 +83,12 @@ function render(el, { month }) {
             <div><b>${esc(b.name)}</b><div class="small muted">${category('expense', b.category).emoji} ${money(b.amountCents)} · ${late ? '<span style="color:var(--bad);font-weight:700">venceu ' + esc(dateLabel(b.dueDate)) + '</span>' : b.dueDate === state.today ? '<b>vence hoje!</b>' : 'vence ' + esc(dateLabel(b.dueDate, { weekday: true }))}</div></div>
             <button class="btn btn-sm ${late ? 'btn-ghost' : 'btn-lime'}" data-pay="${esc(b.id)}">Paguei ✓</button>
           </div>`;
-        }).join('') : emptyState('🧘', 'Nada vencendo por agora', 'Lance contas com data de vencimento e marque “ainda vou pagar” para aparecerem aqui.')}
+        }).join('') : autos.length ? '' : emptyState('🧘', 'Nada vencendo por agora', 'Lance contas com data de vencimento e marque “ainda vou pagar” para aparecerem aqui.')}
+        ${autos.slice(0, 6).map((e) => `<div class="bill">
+            <div class="cal"><small>${monShort(e.date)}</small><b>${dayNum(e.date)}</b></div>
+            <div><b>${esc(e.tx.name)}</b><div class="small muted">${category('expense', e.tx.category).emoji} ${money(e.cents)} · ${e.date === state.today ? '<b>desconta hoje</b>' : 'desconta ' + esc(dateLabel(e.date, { weekday: true }))}</div></div>
+            <span class="tag income">🔄 ${e.tx.paymentMethod === 'pix_auto' ? 'Pix' : 'débito'} automático</span>
+          </div>`).join('')}
       </div>
 
       <div class="card">

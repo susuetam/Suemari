@@ -75,3 +75,18 @@ test('assinatura mensal entra em toda fatura até ser encerrada', async () => {
   // não é duplicada pelo "lançar fixos do mês passado"
   assert.equal(fixedToCopy({ transactions: [{ ...sub, date: '2026-10-12' }] }, '2026-10', '2026-11').length, 0);
 });
+
+test('débito/Pix automático desconta todo mês no dia escolhido', async () => {
+  const { entriesFor, monthlyActiveIn, upcomingAuto } = await load();
+  // aderiu dia 20: o dia 5 de novembro já passou, então começa em dezembro
+  const pix = base({ category: 'assinaturas', amountCents: 11990, paymentMethod: 'pix_auto', recurrence: 'mensal', autoDay: 5, date: '2026-11-20', type: 'fixo' });
+  const e = entriesFor(pix, '2027-02');
+  assert.deepEqual(e.map((x) => x.date), ['2026-12-05', '2027-01-05', '2027-02-05']);
+  // dia 31 em fevereiro cai no último dia
+  const deb = base({ paymentMethod: 'debito_auto', recurrence: 'mensal', autoDay: 31, date: '2027-01-02' });
+  assert.deepEqual(entriesFor(deb, '2027-03').map((x) => x.date), ['2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.equal(monthlyActiveIn(pix, '2026-11'), false);
+  assert.equal(monthlyActiveIn({ ...pix, endMonth: '2027-01' }, '2027-02'), false);
+  const up = upcomingAuto({ today: '2026-11-25', transactions: [{ ...pix, date: '2026-11-01', autoDay: 30 }] }, 15);
+  assert.deepEqual(up.map((x) => x.date), ['2026-11-30']);
+});

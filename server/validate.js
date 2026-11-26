@@ -20,6 +20,7 @@ const EXP = keys(EXPENSE_CATEGORIES);
 const INC = keys(INCOME_CATEGORIES);
 const PAY = keys(PAYMENT_METHODS);
 const CARD = keys(CARDS);
+const AUTO = new Set(PAYMENT_METHODS.filter((m) => m.auto).map((m) => m.key));
 
 function str(v, field, { min = 0, max = 200, required = false } = {}) {
   const s = v == null ? '' : String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
@@ -98,7 +99,22 @@ function transaction(input, existing = null) {
     t.paymentMethod = oneOf(b.paymentMethod, PAY, 'método de pagamento');
     t.dueDate = date(b.dueDate, 'vencimento');
     t.status = oneOf(b.status, new Set(['pago', 'pendente']), 'status', 'pago');
-    if (t.paymentMethod === 'credito') {
+    t.autoDay = null;
+    if (AUTO.has(t.paymentMethod)) {
+      // Pix/débito automático: desconta todo mês no dia escolhido, até ser encerrado
+      const d = Number(b.autoDay);
+      if (!Number.isInteger(d) || d < 1 || d > 31) throw new ValidationError('dia do desconto', 'Escolha o dia do desconto (1 a 31).');
+      t.autoDay = d;
+      t.recurrence = 'mensal';
+      t.type = 'fixo';
+      t.status = 'pago';
+      t.dueDate = null;
+      t.installments = 1;
+      t.cardDueDate = null;
+      t.card = null;
+      t.endMonth = b.endMonth ? month(b.endMonth, 'encerrada em') : null;
+      if (t.endMonth && t.endMonth < t.date.slice(0, 7)) throw new ValidationError('encerrada em', 'O débito automático não pode terminar antes de começar.');
+    } else if (t.paymentMethod === 'credito') {
       t.card = oneOf(b.card, CARD, 'qual cartão');
       t.recurrence = oneOf(b.recurrence, new Set(['parcelado', 'mensal']), 'cobrança', 'parcelado');
       if (t.recurrence === 'mensal' && t.category !== 'assinaturas') {
@@ -134,6 +150,7 @@ function transaction(input, existing = null) {
     t.card = null;
     t.recurrence = null;
     t.endMonth = null;
+    t.autoDay = null;
     t.merchant = '';
   }
   return t;

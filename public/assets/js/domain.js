@@ -9,7 +9,30 @@ import { ymOf, addMonths, sameDayIn, norm, localDate, addDays, daysBetween } fro
  * Compras no cartão de crédito entram no mês da fatura (vencimento do cartão),
  * divididas pelas parcelas. O resto (Pix, débito, receitas…) entra no mês da data.
  */
+const AUTO_METHODS = new Set(['pix_auto', 'debito_auto']);
+export const isAuto = (tx) => AUTO_METHODS.has(tx.paymentMethod);
+const dayIn = (ym, day) => sameDayIn(`2000-01-${String(day).padStart(2, '0')}`, ym);
+
+/** Mês da 1ª cobrança de algo mensal (débito/Pix automático ou assinatura no cartão). */
+export function monthlyStartYm(tx) {
+  if (isAuto(tx) && tx.autoDay) {
+    const ym = ymOf(tx.date);
+    return dayIn(ym, tx.autoDay) >= tx.date ? ym : addMonths(ym, 1);
+  }
+  return ymOf(tx.cardDueDate || tx.date);
+}
+
 export function entriesFor(tx, horizon = null) {
+  // Pix/débito automático: desconta todo mês no dia escolhido, da 1ª data até ser encerrado.
+  if (tx.kind === 'expense' && isAuto(tx) && tx.autoDay) {
+    const start = monthlyStartYm(tx);
+    const last = tx.endMonth || horizon || addMonths(start, 24);
+    const out = [];
+    for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
+      out.push({ tx, ym, date: dayIn(ym, tx.autoDay), cents: tx.amountCents, inst: i + 1, n: 1, monthly: true });
+    }
+    return out;
+  }
   // Assinatura mensal no cartão: o valor se repete em toda fatura, do 1º vencimento até ser encerrada
   // (sem data de fim, gera até o "horizonte": 12 meses à frente de hoje).
   if (tx.kind === 'expense' && tx.paymentMethod === 'credito' && tx.recurrence === 'mensal' && tx.cardDueDate) {
@@ -34,9 +57,17 @@ export function entriesFor(tx, horizon = null) {
   return [{ tx, ym: ymOf(tx.date), date: tx.date, cents: tx.amountCents, inst: 1, n: 1 }];
 }
 
-export const isMonthly = (tx) => tx.paymentMethod === 'credito' && tx.recurrence === 'mensal';
-/** Assinatura mensal ainda valendo no mês informado. */
-export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && ymOf(tx.cardDueDate) <= ym && (!tx.endMonth || tx.endMonth >= ym);
+export const isMonthly = (tx) => tx.recurrence === 'mensal' && (isAuto(tx) || tx.paymentMethod === 'credito');
+/** Cobrança mensal (assinatura no cartão ou automática) ainda valendo no mês informado. */
+export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && monthlyStartYm(tx) <= ym && (!tx.endMonth || tx.endMonth >= ym);
+
+/** Próximos descontos automáticos (Pix/débito) entre hoje e N dias. */
+export function upcomingAuto(state, days = 15) {
+  const limit = addDays(state.today, days);
+  return allEntries(state)
+    .filter((e) => e.tx.kind === 'expense' && isAuto(e.tx) && e.date >= state.today && e.date <= limit)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
 
 export function allEntries(state) {
   if (state._entriesCache?.src === state.transactions) return state._entriesCache.list;

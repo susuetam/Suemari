@@ -125,10 +125,12 @@ function render(el, { month }) {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>🔁 Assinaturas mensais</h3><span class="tag">${subs.length} ativa(s) · ${money(subsTotal)}/mês</span></div>
-      ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${esc(t.name)}</td><td class="muted">${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}</td><td class="r"><b>${money(t.amountCents)}</b></td></tr>`).join('')}</tbody></table>
+      <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ativa(s) · ${money(subsTotal)}/mês</span></div>
+      ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${esc(t.name)}</td><td class="muted">${t.autoDay
+        ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
+        : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(t.amountCents)}</b></td></tr>`).join('')}</tbody></table>
         <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use ⏹️ no Histórico.</p>`
-      : '<p class="muted small">Nenhuma assinatura mensal ativa neste mês. Cadastre uma: categoria Assinaturas + cartão de crédito + Mensal.</p>'}
+      : '<p class="muted small">Nenhuma cobrança mensal ativa neste mês. Cadastre com Pix automático, débito automático ou assinatura mensal no cartão.</p>'}
     </div>
 
     <div class="card">

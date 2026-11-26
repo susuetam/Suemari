@@ -103,6 +103,25 @@ test('cartão: exige Itaú ou PicPay e aceita assinatura mensal', async () => {
   assert.equal(u.data.transaction.recurrence, null);
 });
 
+test('Pix/débito automático: exige o dia e vira cobrança mensal', async () => {
+  const base = { kind: 'expense', name: 'Academia', category: 'assinaturas', amount: 119.9, date: '2026-11-20', owner: 'casal', paymentMethod: 'pix_auto' };
+  assert.equal((await call('/api/transactions', { method: 'POST', body: base })).status, 400, 'sem dia');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...base, autoDay: 32 } })).status, 400, 'dia 32');
+  const r = await call('/api/transactions', { method: 'POST', body: { ...base, autoDay: 5, dueDate: '2026-12-01', status: 'pendente', card: 'itau' } });
+  assert.equal(r.status, 200);
+  const t = r.data.transaction;
+  assert.equal(t.autoDay, 5);
+  assert.equal(t.recurrence, 'mensal');
+  assert.equal(t.status, 'pago', 'automático não fica pendente');
+  assert.equal(t.dueDate, null);
+  assert.equal(t.card, null);
+  const d = await call('/api/transactions', { method: 'POST', body: { ...base, category: 'contas', paymentMethod: 'debito_auto', autoDay: 31 } });
+  assert.equal(d.status, 200, 'débito automático vale para qualquer categoria');
+  const u = await call(`/api/transactions/${t.id}`, { method: 'PUT', body: { endMonth: '2027-01' } });
+  assert.equal(u.data.transaction.endMonth, '2027-01');
+  assert.equal(u.data.transaction.autoDay, 5);
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

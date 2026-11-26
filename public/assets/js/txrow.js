@@ -3,6 +3,7 @@ import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx
 import { esc, money, dateLabel, dayNum, monthShort, ymOf, addMonths } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti } from './ui.js';
 import { openTxForm } from './txform.js';
+import { monthlyStartYm } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 
 /** @param entry opcional: {cents, inst, n} quando a linha representa uma parcela */
@@ -13,8 +14,9 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const tags = [];
   tags.push(`<span class="tag">${esc(c.label)}</span>`);
   const cardInfo = tx.card && state.catalog.CARDS.find((x) => x.key === tx.card);
-  if (isExp && tx.paymentMethod) tags.push(`<span class="tag">${method(tx.paymentMethod).emoji} ${esc(cardInfo ? `${method(tx.paymentMethod).label} ${cardInfo.label}` : method(tx.paymentMethod).label)}</span>`);
-  const monthlySub = tx.paymentMethod === 'credito' && tx.recurrence === 'mensal';
+  const mLabel = cardInfo ? `${method(tx.paymentMethod).label} ${cardInfo.label}` : tx.autoDay ? `${method(tx.paymentMethod).label} · todo dia ${tx.autoDay}` : method(tx.paymentMethod).label;
+  if (isExp && tx.paymentMethod) tags.push(`<span class="tag ${tx.autoDay ? 'income' : ''}">${method(tx.paymentMethod).emoji} ${esc(mLabel)}</span>`);
+  const monthlySub = tx.recurrence === 'mensal' && (tx.paymentMethod === 'credito' || !!tx.autoDay);
   if (monthlySub) tags.push(tx.endMonth ? `<span class="tag">⏹️ encerrada · última em ${monthShort(tx.endMonth)}</span>` : '<span class="tag lime">🔁 mensal</span>');
   if (tx.type === 'fixo' && !monthlySub) tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
   if (tx.precision === 'estimado') tags.push('<span class="tag warn">≈ estimado</span>');
@@ -76,13 +78,15 @@ export function bindTxActions(container) {
     if (act === 'dup') return openTxForm({ tx, duplicate: true });
     if (act === 'pay') return payBill(tx, btn);
     if (act === 'end') {
-      const start = ymOf(tx.cardDueDate);
+      const start = monthlyStartYm(tx);
       const today = ymOf(state.today);
       const last = start > today ? start : today;
       const ok = await confirmDialog({
         title: `Encerrar “${tx.name}”?`,
-        message: `Ela continua na fatura de ${monthShort(last)} e some a partir de ${monthShort(addMonths(last, 1))}. Os meses anteriores ficam no histórico.`,
-        confirm: 'Encerrar assinatura',
+        message: tx.autoDay
+          ? `O desconto de ${monthShort(last)} continua valendo e ele some a partir de ${monthShort(addMonths(last, 1))}. Lembre de cancelar também no banco! Os meses anteriores ficam no histórico.`
+          : `Ela continua na fatura de ${monthShort(last)} e some a partir de ${monthShort(addMonths(last, 1))}. Os meses anteriores ficam no histórico.`,
+        confirm: tx.autoDay ? 'Encerrar desconto' : 'Encerrar assinatura',
         emoji: '⏹️',
       });
       if (!ok) return;
@@ -103,7 +107,7 @@ export function bindTxActions(container) {
       const ok = await confirmDialog({
         title: `Excluir “${tx.name}”?`,
         message: tx.recurrence === 'mensal'
-          ? 'A assinatura some de TODOS os meses, inclusive os passados. Para só parar de cobrar daqui para frente, use ⏹️ Encerrar.'
+          ? 'Some de TODOS os meses, inclusive os passados. Para só parar daqui para frente, use ⏹️ Encerrar.'
           : tx.installments > 1 ? `Todas as ${tx.installments} parcelas somem junto.` : 'Você pode desfazer logo em seguida.',
         confirm: 'Excluir',
         danger: true,

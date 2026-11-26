@@ -24,7 +24,7 @@ function filtersHtml() {
         <optgroup label="Receitas">${cats.filter((c) => c.g === 'Receitas').map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.category)).join('')}</optgroup></select>
       <select class="input" name="owner" aria-label="Pessoa">${opt('', 'Todo mundo', f.owner)}${state.users.map((u) => opt(u.email, `${avatarText(u.avatar)} ${u.name}`, f.owner)).join('')}${opt('casal', '💞 Casal', f.owner)}</select>
       <select class="input" name="method" aria-label="Pagamento">${opt('', 'Qualquer pagamento', f.method)}${state.catalog.PAYMENT_METHODS.map((m) => opt(m.key, `${m.emoji} ${m.label}`, f.method)).join('')}</select>
-      <select class="input" name="card" aria-label="Cartão">${opt('', 'Qualquer cartão', f.card)}${state.catalog.CARDS.map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.card)).join('')}${opt('mensal', '🔁 Assinaturas mensais', f.card)}</select>
+      <select class="input" name="card" aria-label="Cartão">${opt('', 'Qualquer cartão', f.card)}${state.catalog.CARDS.map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.card)).join('')}${opt('mensal', '🔁 Cobranças mensais', f.card)}</select>
       <select class="input" name="type" aria-label="Fixo ou variável">${opt('', 'Fixos e variáveis', f.type)}${opt('fixo', '📌 Fixos', f.type)}${opt('variavel', '🎲 Variáveis', f.type)}</select>
       <select class="input" name="status" aria-label="Status">${opt('', 'Qualquer status', f.status)}${opt('pendente', '⏳ A pagar', f.status)}${opt('pago', '✅ Pagos', f.status)}</select>
       <select class="input" name="precision" aria-label="Precisão">${opt('', 'Certos e estimados', f.precision)}${opt('exato', '✅ Valor certo', f.precision)}${opt('estimado', '≈ Estimados', f.precision)}</select>
