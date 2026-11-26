@@ -1,0 +1,142 @@
+import { mountPage } from '../shell.js';
+import { state, category, method, ownerInfo } from '../store.js';
+import { monthEntries, totals, sumBy, allEntries } from '../domain.js';
+import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
+import { hbars, splitBar, groupedBars } from '../charts.js';
+import { txRow } from '../txrow.js';
+import { emptyState } from '../ui.js';
+
+const PERSON_COLOR = { sue: 'var(--sue)', mari: 'var(--mari)', casal: 'var(--casal)' };
+
+function story(month, t, prev, cats, prevCats) {
+  if (!t.income && !t.expense) return `Ainda não há lançamentos em <b>${esc(monthLabel(month))}</b>. Que tal começar pelas receitas e contas fixas?`;
+  const parts = [];
+  parts.push(`Em ${esc(monthName(month))}, vocês receberam <b>${money(t.income)}</b> e gastaram <b>${money(t.expense)}</b>, ${t.balance >= 0 ? `sobrando <b>${money(t.balance)}</b> 💚` : `ficando <b>${money(-t.balance)}</b> no vermelho`}.`);
+  if (prev.expense) {
+    const d = (t.expense - prev.expense) / prev.expense;
+    parts.push(Math.abs(d) < 0.02 ? 'Os gastos ficaram praticamente iguais aos do mês anterior.' : `Os gastos ${d > 0 ? 'subiram' : 'caíram'} <b>${pct(Math.abs(d))}</b> em relação a ${esc(monthName(addMonths(month, -1)))}${d < 0 ? ' — mandaram bem!' : '.'}`);
+  }
+  if (cats[0]) parts.push(`A maior fatia foi <b>${esc(category('expense', cats[0].key).label)}</b> (${pct(cats[0].cents / t.expense)} das despesas).`);
+  const prevMap = Object.fromEntries(prevCats.map((c) => [c.key, c.cents]));
+  const jumps = cats.filter((c) => prevMap[c.key] && c.cents > prevMap[c.key] * 1.3 && c.cents - prevMap[c.key] > 5000).sort((a, b) => b.cents - prevMap[b.key] - (a.cents - prevMap[a.key]));
+  if (jumps[0]) parts.push(`De olho em <b>${esc(category('expense', jumps[0].key).label)}</b>: ${money(jumps[0].cents - prevMap[jumps[0].key])} a mais que no mês passado.`);
+  if (t.estimated) parts.push(`${money(t.estimated)} ainda são valores estimados.`);
+  return parts.join(' ');
+}
+
+function render(el, { month }) {
+  const entries = monthEntries(state, month);
+  const exp = entries.filter((e) => e.tx.kind === 'expense');
+  const inc = entries.filter((e) => e.tx.kind === 'income');
+  const t = totals(entries);
+  const prevEntries = monthEntries(state, addMonths(month, -1));
+  const prev = totals(prevEntries);
+  const cats = sumBy(exp, (e) => e.tx.category);
+  const prevCats = sumBy(prevEntries.filter((e) => e.tx.kind === 'expense'), (e) => e.tx.category);
+  const prevMap = Object.fromEntries(prevCats.map((c) => [c.key, c.cents]));
+
+  const months = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5));
+  const series = months.map((m) => totals(monthEntries(state, m)));
+
+  const byType = (list) => {
+    const s = Object.fromEntries(sumBy(list, (e) => e.tx.type).map((x) => [x.key, x.cents]));
+    return [{ label: '📌 Fixos', cents: s.fixo || 0, color: 'var(--ink)' }, { label: '🎲 Variáveis', cents: s.variavel || 0, color: '#8a8a86' }];
+  };
+  const byOwner = (list) => {
+    const s = Object.fromEntries(sumBy(list, (e) => e.tx.owner).map((x) => [x.key, x.cents]));
+    return [...state.users.map((u) => ({ label: `${u.avatar} ${u.name}`, cents: s[u.email] || 0, color: PERSON_COLOR[u.color] })), { label: '💞 Casal', cents: s.casal || 0, color: PERSON_COLOR.casal }];
+  };
+  const precision = (() => {
+    const s = Object.fromEntries(sumBy(exp, (e) => e.tx.precision).map((x) => [x.key, x.cents]));
+    return [{ label: '✅ Valor certo', cents: s.exato || 0, color: 'var(--ink)' }, { label: '≈ Estimado', cents: s.estimado || 0, color: '#e5a100' }];
+  })();
+  const methods = sumBy(exp, (e) => e.tx.paymentMethod).map((m) => ({ ...method(m.key), cents: m.cents }));
+  const top = [...exp].sort((a, b) => b.cents - a.cents).slice(0, 5);
+
+  const futureCredit = allEntries(state).filter((e) => e.tx.paymentMethod === 'credito' && e.ym > month);
+  const futureTotal = futureCredit.reduce((s, e) => s + e.cents, 0);
+  const futureByMonth = sumBy(futureCredit, (e) => e.ym).sort((a, b) => a.key.localeCompare(b.key)).slice(0, 6);
+  const creditThis = exp.filter((e) => e.tx.paymentMethod === 'credito').reduce((s, e) => s + e.cents, 0);
+
+  el.innerHTML = `
+  <div class="grid cols-4" style="margin-bottom:1.1rem">
+    <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas</span><span class="k-value num">${money(t.income)}</span><span class="k-foot">${inc.length} lançamento(s)</span></div>
+    <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas</span><span class="k-value num">${money(t.expense)}</span><span class="k-foot">${exp.length} lançamento(s)</span></div>
+    <div class="card kpi dark"><span class="k-label">Saldo</span><span class="k-value num">${money(t.balance)}</span><span class="k-foot">${t.income ? `${pct(Math.max(0, t.savingsRate))} da renda guardada` : '—'}</span></div>
+    <div class="card kpi"><span class="k-label">💳 Fatura(s) do mês</span><span class="k-value num">${money(creditThis)}</span><span class="k-foot">${money(futureTotal)} já comprometidos à frente</span></div>
+  </div>
+
+  <div class="card" style="margin-bottom:1.1rem"><div class="card-head"><h3>📖 Resumo do casal</h3></div><p class="story">${story(month, t, prev, cats, prevCats)}</p></div>
+
+  <div class="grid cols-2">
+    <div class="card span-2">
+      <div class="card-head"><h3>📅 Comparativo mensal</h3><span class="tag">últimos 6 meses</span></div>
+      <div id="monthly"></div>
+      <details class="table-view"><summary>Ver como tabela</summary>
+        <table class="tbl"><thead><tr><th>Mês</th><th class="r">Receitas</th><th class="r">Despesas</th><th class="r">Saldo</th></tr></thead>
+        <tbody>${months.map((m, i) => `<tr><td>${esc(monthLabel(m))}</td><td class="r">${money(series[i].income)}</td><td class="r">${money(series[i].expense)}</td><td class="r">${money(series[i].balance)}</td></tr>`).join('')}</tbody></table>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>🍰 Gastos por categoria</h3></div>
+      ${hbars(cats.map((c) => ({ ...category('expense', c.key), cents: c.cents })), { total: t.expense })}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>↕️ Categorias vs. mês passado</h3></div>
+      ${cats.length || prevCats.length ? `<table class="tbl"><thead><tr><th>Categoria</th><th class="r">${esc(monthShort(month))}</th><th class="r">${esc(monthShort(addMonths(month, -1)))}</th><th class="r">Variação</th></tr></thead><tbody>
+        ${[...new Set([...cats.map((c) => c.key), ...prevCats.map((c) => c.key)])].map((k) => {
+          const now = cats.find((c) => c.key === k)?.cents || 0;
+          const before = prevMap[k] || 0;
+          const d = before ? (now - before) / before : null;
+          return `<tr><td>${category('expense', k).emoji} ${esc(category('expense', k).label)}</td><td class="r">${money(now)}</td><td class="r muted">${money(before)}</td>
+            <td class="r">${d == null ? '<span class="tag">novo</span>' : `<span class="delta ${d > 0 ? 'up-bad' : 'down-good'}">${d > 0 ? '▲' : '▼'} ${pct(Math.abs(d))}</span>`}</td></tr>`;
+        }).join('')}</tbody></table>` : '<p class="muted small">Sem dados para comparar.</p>'}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>📌 Fixo vs. variável</h3></div>
+      <p class="small muted" style="margin-bottom:.5rem">Despesas</p>${splitBar(byType(exp))}
+      <p class="small muted" style="margin:1.1rem 0 .5rem">Receitas</p>${splitBar(byType(inc).map((p, i) => ({ ...p, color: i === 0 ? 'var(--income)' : '#b4a6f0' })))}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>👫 Quem gastou o quê</h3></div>
+      <p class="small muted" style="margin-bottom:.5rem">Despesas por pessoa</p>${splitBar(byOwner(exp))}
+      <p class="small muted" style="margin:1.1rem 0 .5rem">Receitas por pessoa</p>${splitBar(byOwner(inc))}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>💳 Métodos de pagamento</h3></div>
+      ${hbars(methods, { total: t.expense, color: '#3a3a3a' })}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>🎯 Certo vs. estimado</h3></div>
+      ${splitBar(precision)}
+      <p class="small muted" style="margin-top:.8rem">Valores estimados são previsões (ex.: conta de luz antes de chegar). Ajuste quando souber o valor certo.</p>
+      ${futureByMonth.length ? `<div class="card-head" style="margin-top:1.4rem;margin-bottom:.6rem"><h3>🔮 Parcelas futuras do cartão</h3></div>
+        ${hbars(futureByMonth.map((m) => ({ label: monthLabel(m.key), emoji: '🗓️', cents: m.cents })), { total: futureTotal, color: '#3a3a3a' })}` : ''}
+    </div>
+
+    <div class="card span-2">
+      <div class="card-head"><h3>🔥 Os 5 maiores gastos do mês</h3></div>
+      <div class="tx-list">${top.length ? top.map((e) => txRow(e.tx, e, { actions: false })).join('') : emptyState('🌵', 'Sem gastos neste mês')}</div>
+    </div>
+  </div>`;
+
+  groupedBars(el.querySelector('#monthly'), months.map(monthShort), [
+    { name: 'Receitas', color: 'var(--income)', values: series.map((s) => s.income) },
+    { name: 'Despesas', color: 'var(--expense)', values: series.map((s) => s.expense) },
+  ], { highlight: 5 });
+  void ownerInfo;
+}
+
+mountPage({
+  page: 'relatorios',
+  title: 'Relatórios',
+  monthPicker: true,
+  sub: ({ month }) => `Raio-X financeiro de ${monthLabel(month)}`,
+  render,
+});

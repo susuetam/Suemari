@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Suemari — servidor HTTP sem dependências (só Node.js >= 18).
+ *   node server.js        → http://localhost:3000
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const config = require('./server/config');
+const store = require('./server/db');
+const auth = require('./server/auth');
+const { authRoutes, privateRoutes, HttpError } = require('./server/api');
+const { ValidationError } = require('./server/validate');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; '),
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+// Rotas "bonitas" → arquivos em /public
+const PAGE_ALIASES = {
+  '/': '/index.html',
+  '/login': '/login.html',
+  '/app': '/app/painel.html',
+  '/app/': '/app/painel.html',
+};
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, { ...SECURITY_HEADERS, ...headers });
+  res.end(body);
+}
+function sendJson(res, status, obj) {
+  send(res, status, JSON.stringify(obj), { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
+}
+function redirect(res, to) {
+  send(res, 302, '', { Location: to, 'Cache-Control': 'no-store' });
+}
+
+function readBody(req) {
+  // Sem corpo: não espera nada do fluxo de dados
+  const len = req.headers['content-length'];
+  if (len === '0' || (len === undefined && !req.headers['transfer-encoding'])) return Promise.resolve({});
+  // Na Vercel o corpo costuma chegar já lido em req.body; se não vier, lemos o fluxo normalmente
+  if (process.env.VERCEL && req.body !== undefined && req.body !== null) {
+    let b = req.body;
+    if (Buffer.isBuffer(b)) b = b.toString('utf8');
+    if (typeof b === 'string') {
+      if (!b.trim()) return Promise.resolve({});
+      try { b = JSON.parse(b); } catch { return Promise.reject(new HttpError(400, 'JSON inválido.')); }
+    }
+    return Promise.resolve(b && typeof b === 'object' ? b : {});
+  }
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > 1_000_000) {
+        reject(new HttpError(413, 'Requisição grande demais.'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        resolve(parsed && typeof parsed === 'object' ? parsed : {});
+      } catch {
+        reject(new HttpError(400, 'JSON inválido.'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+/** Bloqueia requisições de escrita vindas de outro site (CSRF). */
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // navegadores sempre mandam Origin em POST/PUT/DELETE cross-site
+  try {
+    const o = new URL(origin).host;
+    // atrás do proxy da hospedagem o Host pode ser interno; o domínio público vem em X-Forwarded-Host
+    const fwd = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+    return o === req.headers.host || (!!fwd && o === fwd);
+  } catch {
+    return false;
+  }
+}
+
+async function handleApi(req, res, url) {
+  const method = req.method;
+  if (method !== 'GET' && method !== 'HEAD') {
+    if (!sameOrigin(req)) throw new HttpError(403, 'Origem não permitida.');
+    const ct = req.headers['content-type'] || '';
+    if (req.headers['content-length'] !== '0' && ct && !ct.includes('application/json')) {
+      throw new HttpError(415, 'Use application/json.');
+    }
+  }
+  const body = method === 'GET' ? {} : await readBody(req);
+  const ip = (config.HOSTED && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+
+  // No modo Supabase, se outra gravação acontecer ao mesmo tempo, refaz sobre os dados novos.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await store.exclusive(async () => {
+        await store.refresh();
+        return runApi(req, res, url, method, structuredClone(body), ip);
+      });
+    } catch (err) {
+      if (!err.conflict || attempt >= 8) throw err;
+      await new Promise((r) => setTimeout(r, 15 + Math.random() * 60 * (attempt + 1)));
+    }
+  }
+}
+
+async function runApi(req, res, url, method, body, ip) {
+  const ctx = { req, res, method, path: url.pathname.replace(/\/+$/, ''), body, ip };
+
+  if (ctx.path.startsWith('/api/auth/')) {
+    const out = await authRoutes(ctx);
+    if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
+    return sendJson(res, 200, out);
+  }
+
+  const session = auth.sessionFrom(req);
+  if (!session) throw new HttpError(401, 'Faça login para continuar.');
+  const out = await privateRoutes(ctx, session);
+  if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
+  return sendJson(res, 200, out);
+}
+
+function serveStatic(req, res, url) {
+  let pathname = decodeURIComponent(url.pathname);
+  pathname = PAGE_ALIASES[pathname] || pathname;
+  // /app/historico → /app/historico.html
+  if (!path.extname(pathname)) pathname += '.html';
+
+  const file = path.normalize(path.join(config.PUBLIC_DIR, pathname));
+  if (!file.startsWith(config.PUBLIC_DIR + path.sep)) return send(res, 403, 'Proibido');
+
+  const isAppPage = pathname.startsWith('/app/') && pathname.endsWith('.html');
+  const session = auth.sessionFrom(req);
+  // Páginas internas só com sessão
+  if (isAppPage && !session) return redirect(res, `/login?next=${encodeURIComponent(url.pathname)}`);
+  // Quem já está logado e abre o login vai direto para o painel
+  if (pathname === '/login.html' && session) return redirect(res, '/app/painel');
+
+  return sendFile(req, res, file);
+}
+
+async function sendFile(req, res, file) {
+  let data;
+  try {
+    data = await fs.promises.readFile(file);
+  } catch {
+    const html = await fs.promises.readFile(path.join(config.PUBLIC_DIR, '404.html')).catch(() => 'Não encontrado');
+    return send(res, 404, html, { 'Content-Type': MIME['.html'] });
+  }
+  const ext = path.extname(file).toLowerCase();
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=300',
+  });
+  res.end(req.method === 'HEAD' ? undefined : data);
+}
+
+/** Trata uma requisição (usado pelo servidor local e pela função da Vercel). */
+async function handler(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método não permitido');
+    // Páginas precisam saber se há sessão; arquivos de estilo/script/imagem não.
+    const ext = path.extname(url.pathname);
+    if (!ext || ext === '.html') {
+      return await store.exclusive(async () => {
+        await store.refresh();
+        return serveStatic(req, res, url);
+      });
+    }
+    return serveStatic(req, res, url);
+  } catch (err) {
+    const known = err instanceof HttpError || err instanceof ValidationError || err.conflict;
+    const status = known ? err.status : 500;
+    if (status === 500) console.error(err);
+    if (!res.headersSent) {
+      sendJson(res, status, { error: status === 500 ? 'Erro inesperado no servidor.' : err.message, field: err.field });
+    }
+  }
+}
+
+function createServer() {
+  return http.createServer(handler);
+}
+
+async function start() {
+  await store.load();
+  const server = createServer();
+  server.listen(config.PORT, config.HOST, () => {
+    const pending = config.USERS.filter((u) => !store.get().users[u.email].pass);
+    const line = '─'.repeat(58);
+    console.log(`\n${line}`);
+    console.log('  💚 Suemari no ar!');
+    console.log(config.HOSTED ? `  ➜  ${config.HOST}:${config.PORT} (hospedado${process.env.RAILWAY_PUBLIC_DOMAIN ? ` em https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : ''})` : `  ➜  http://localhost:${config.PORT}`);
+    console.log(`  📁 Dados: ${store.DB_FILE}`);
+    if (config.HOSTED && store.MODE === 'file' && store.DB_FILE.startsWith(config.ROOT)) {
+      console.log('\n  ⚠️  ATENÇÃO: nenhum volume persistente detectado. Os dados vão sumir a cada deploy!');
+      console.log('     Monte um volume em /data (ou defina SUEMARI_DATA_DIR) e faça o deploy de novo.');
+    }
+    console.log(`\n  🔑 Código de acesso (primeiro acesso / esqueci a senha): ${auth.setupCode}`);
+    if (pending.length) console.log(`     Ainda sem senha: ${pending.map((u) => u.email).join(', ')}`);
+    console.log(`${line}\n`);
+  });
+  return server;
+}
+
+if (require.main === module) {
+  start().catch((e) => {
+    console.error('\n  ❌ Não consegui iniciar o Suemari:', e.message, '\n');
+    process.exit(1);
+  });
+}
+
+module.exports = { createServer, start, handler };

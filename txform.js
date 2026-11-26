@@ -1,0 +1,339 @@
+// Formulário de gasto/receita (criar, editar, duplicar) em um modal.
+import { state, createTx, updateTx, ownerInfo, method as methodInfo } from './store.js';
+import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
+import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
+
+const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'Posto', 'Sympla', 'Ingresso.com'];
+
+// palavra no nome → categoria sugerida
+const HINTS = [
+  [/ifood|rappi|ze delivery|uber ?eats|delivery|aiqfome/, 'delivery'],
+  [/mercado|supermerc|assai|atacad|carrefour|pao de acucar|hortifruti|feira|sacolao/, 'mercado'],
+  [/uber|99|taxi|gasolina|combust|posto|onibus|metro|estacion|pedagio|ipva/, 'transporte'],
+  [/netflix|spotify|disney|prime|hbo|max|youtube|icloud|google one|assinatura|deezer|globoplay/, 'assinaturas'],
+  [/farmacia|remedio|drogaria|consulta|medic|dentista|exame|plano de saude|terapia/, 'saude'],
+  [/luz|energia|enel|agua|sabesp|internet|vivo|claro|tim|celular|gas\b|telefone/, 'contas'],
+  [/aluguel|condominio|iptu|faxina|diarista|reforma|movel|decor/, 'casa'],
+  [/restaurante|lanche|almoco|jantar|padaria|cafe|pizza|hamburg|bar\b/, 'alimentacao'],
+  [/cinema|show|ingresso|teatro|festa|passeio|sympla|parque/, 'lazer'],
+  [/roupa|tenis|sapato|shein|renner|zara|c&a|riachuelo|camisa|vestido/, 'roupas'],
+  [/salao|cabelo|unha|manicure|barbear|cosmet|perfume|maquiagem/, 'beleza'],
+  [/curso|faculdade|escola|livro|udemy|mensalidade/, 'educacao'],
+  [/pet|racao|veterin|petz|cobasi/, 'pets'],
+  [/presente|aniversario/, 'presentes'],
+  [/passagem|hotel|airbnb|viagem|hostel|voo/, 'viagem'],
+];
+const INCOME_HINTS = [
+  [/salario|pagamento|holerite/, 'salario'],
+  [/freela|job|projeto|extra|bico/, 'freela'],
+  [/vale|vr|va\b|beneficio|alelo|sodexo|ticket/, 'beneficio'],
+  [/rendimento|dividendo|cdb|tesouro|investimento/, 'investimentos'],
+  [/reembolso|estorno|devolu/, 'reembolso'],
+];
+
+const radio = (name, value, label, checked, extra = '') =>
+  `<input type="radio" id="${name}-${value}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''} ${extra}><label for="${name}-${value}">${label}</label>`;
+
+function defaultCardDue(purchaseDate) {
+  let day = 10;
+  try { day = Number(localStorage.getItem(`suemari:cardDay:${state.me.email}`)) || 10; } catch { /* ok */ }
+  let ym = ymOf(purchaseDate);
+  let d = sameDayIn(`2000-01-${String(day).padStart(2, '0')}`, ym);
+  if (d <= purchaseDate) { ym = addMonths(ym, 1); d = sameDayIn(`2000-01-${String(day).padStart(2, '0')}`, ym); }
+  return d;
+}
+
+/**
+ * @param {{kind?:'expense'|'income', tx?:object, duplicate?:boolean, onSaved?:Function}} opts
+ */
+export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onSaved } = {}) {
+  const editing = !!tx && !duplicate;
+  const base = tx
+    ? { ...tx, ...(duplicate ? { date: state.today, status: tx.kind === 'expense' && tx.dueDate ? 'pendente' : 'pago' } : {}) }
+    : { kind, owner: state.me.email, date: state.today, precision: 'exato', type: 'variavel', status: 'pago', installments: 1 };
+  let k = base.kind;
+  let touchedCategory = !!tx;
+  let touchedStatus = !!tx;
+
+  const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
+
+  const body = () => {
+    const isExp = k === 'expense';
+    const cats = isExp ? state.catalog.EXPENSE_CATEGORIES : state.catalog.INCOME_CATEGORIES;
+    const cat = base.category && cats.some((c) => c.key === base.category) ? base.category : null;
+    return `
+    <form id="txf" novalidate class="stack" style="gap:1.1rem">
+      ${editing ? '' : `<div class="seg lime" role="radiogroup" aria-label="Tipo de lançamento">
+        ${radio('kind', 'expense', '💸 Gasto', isExp)}${radio('kind', 'income', '💰 Receita', !isExp)}
+      </div>`}
+
+      <div class="field">
+        <label for="f-name">${isExp ? 'Nome do gasto' : 'Nome da receita'}</label>
+        <input class="input" id="f-name" name="name" maxlength="80" required autocomplete="off" list="merchants"
+          placeholder="${isExp ? 'Ex.: iFood sexta à noite, Conta de luz…' : 'Ex.: Salário, Freela do site…'}" value="${esc(base.name || '')}" autofocus>
+        <datalist id="merchants">${MERCHANTS.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="f-amount">Valor ${isExp && base.installments > 1 ? '(total da compra)' : ''}</label>
+          <div class="money-input"><span>R$</span><input class="input num" id="f-amount" name="amount" inputmode="decimal" placeholder="0,00" required value="${base.amountCents ? centsToInput(base.amountCents) : ''}"></div>
+        </div>
+        <div class="field">
+          <span class="label">O valor é…</span>
+          <div class="seg" role="radiogroup" aria-label="Valor certo ou estimado">
+            ${radio('precision', 'exato', '✅ Certo', base.precision !== 'estimado')}${radio('precision', 'estimado', '≈ Estimado', base.precision === 'estimado')}
+          </div>
+          <span class="hint" id="precision-hint"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">Categoria</span>
+        <div class="chips" role="radiogroup" aria-label="Categoria">
+          ${cats.map((c) => radio('category', c.key, `${c.emoji} ${esc(c.label)}`, c.key === cat)).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">${isExp ? 'Tipo de gasto' : 'Tipo de receita'}</span>
+        <div class="seg" role="radiogroup" aria-label="Fixo ou variável">
+          ${radio('type', 'fixo', isExp ? '📌 Fixo' : '📌 Fixa', base.type === 'fixo')}${radio('type', 'variavel', isExp ? '🎲 Variável' : '🎲 Variável', base.type !== 'fixo')}
+        </div>
+        <span class="hint" id="type-hint"></span>
+      </div>
+
+      ${isExp ? `
+      <div class="field">
+        <span class="label">Método de pagamento</span>
+        <div class="chips" role="radiogroup" aria-label="Método de pagamento">
+          ${state.catalog.PAYMENT_METHODS.map((m) => radio('paymentMethod', m.key, `${m.emoji} ${esc(m.label)}`, m.key === (base.paymentMethod || 'pix'))).join('')}
+        </div>
+      </div>
+
+      <div id="credit-box" class="card" style="background:var(--bg);box-shadow:none;display:grid;gap:.9rem">
+        <b>💳 Parcelamento no cartão</b>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-inst">Número de parcelas</label>
+            <input class="input num" type="number" id="f-inst" name="installments" min="1" max="48" value="${base.installments || 1}">
+          </div>
+          <div class="field">
+            <label for="f-card">Vencimento do cartão (1ª fatura)</label>
+            <input class="input" type="date" id="f-card" name="cardDueDate" value="${esc(base.cardDueDate || '')}">
+          </div>
+        </div>
+        <span class="hint" id="inst-preview"></span>
+      </div>` : ''}
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="f-date">${isExp ? 'Data do gasto' : 'Data do recebimento'}</label>
+          <input class="input" type="date" id="f-date" name="date" required value="${esc(base.date || state.today)}">
+        </div>
+        ${isExp ? `
+        <div class="field">
+          <label for="f-due">Vencimento da conta <span class="opt">(opcional)</span></label>
+          <input class="input" type="date" id="f-due" name="dueDate" value="${esc(base.dueDate || '')}">
+          <span class="hint" id="due-hint">Para boletos e contas: luz, aluguel, escola…</span>
+        </div>` : '<div></div>'}
+      </div>
+
+      ${isExp ? `<label class="switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>` : ''}
+
+      <div class="field">
+        <span class="label">${isExp ? 'De quem é o gasto?' : 'Quem recebeu?'}</span>
+        <div class="seg" role="radiogroup" aria-label="Dono">
+          ${owners.map((o) => radio('owner', o.key, `${o.avatar} ${esc(o.name)}`, o.key === base.owner)).join('')}
+        </div>
+        <span class="hint">Gastos individuais contam no placar e nos duelos; os do casal não.</span>
+      </div>
+
+      ${isExp ? `
+      <div class="field">
+        <label for="f-merchant">Estabelecimento <span class="opt">(opcional — usado nos duelos)</span></label>
+        <input class="input" id="f-merchant" name="merchant" maxlength="60" list="merchants" placeholder="Ex.: iFood, Assaí, Shein" value="${esc(base.merchant || '')}">
+      </div>` : ''}
+
+      <div class="field">
+        <label for="f-desc">Descrição <span class="opt">(opcional)</span></label>
+        <textarea class="input" id="f-desc" name="description" maxlength="500" placeholder="Alguma observação? Ex.: dividimos com os amigos, era aniversário da Mari…">${esc(base.description || '')}</textarea>
+      </div>
+      <p class="hint" id="form-error" role="alert" style="color:var(--bad);font-weight:700"></p>
+    </form>`;
+  };
+
+  const title = editing ? 'Editar lançamento' : duplicate ? 'Duplicar lançamento' : 'Novo lançamento';
+  const foot = `<button class="btn btn-soft" data-close type="button">Cancelar</button>
+    ${editing ? '' : '<button class="btn btn-ghost" type="button" data-save="again">Salvar e novo</button>'}
+    <button class="btn btn-primary" type="button" data-save="close">${editing ? 'Salvar alterações' : 'Salvar'}</button>`;
+
+  const { root, close } = modal({ title, body: body(), foot });
+
+  const form = () => $('#txf', root);
+  const val = (name) => form().elements[name]?.value;
+
+  function refresh() {
+    const isExp = k === 'expense';
+    const type = val('type');
+    $('#type-hint', root).textContent = isExp
+      ? (type === 'fixo' ? 'Contas de casa, assinaturas, remédios contínuos… se repetem todo mês.' : 'Mercado, iFood, ingressos, roupas… mudam de mês a mês.')
+      : (type === 'fixo' ? 'Entra todo mês: salário, aluguel recebido, benefício…' : 'Entradas pontuais: freela, venda, presente…');
+    $('#precision-hint', root).textContent = val('precision') === 'estimado' ? 'Ainda pode mudar — dá para ajustar depois.' : 'Valor exato, sem surpresas.';
+    if (!isExp) return;
+
+    const isCredit = val('paymentMethod') === 'credito';
+    $('#credit-box', root).style.display = isCredit ? 'grid' : 'none';
+    const date = val('date') || state.today;
+    const card = $('#f-card', root);
+    if (isCredit && !card.value) card.value = defaultCardDue(date);
+    const amount = parseMoney(val('amount'));
+    const n = Math.max(1, Math.min(48, Number(val('installments')) || 1));
+    if (isCredit) {
+      const first = card.value ? monthShort(ymOf(card.value)) : '—';
+      $('#inst-preview', root).innerHTML = Number.isFinite(amount) && amount > 0
+        ? `${n}x de <b>${money(Math.floor(amount / n))}</b> · 1ª parcela na fatura de <b>${first}</b>${n > 1 ? ` · última em <b>${card.value ? monthShort(addMonths(ymOf(card.value), n - 1)) : '—'}</b>` : ''}. As parcelas entram no mês de cada fatura.`
+        : 'Informe o valor total para ver as parcelas.';
+    }
+    const due = val('dueDate');
+    $('#due-hint', root).textContent = due
+      ? (val('type') === 'fixo' ? `📅 Todo dia ${dayNum(due)} — próxima: ${dateLabel(due)}` : `📅 Vence em ${dateLabel(due, { weekday: true })}`)
+      : 'Para boletos e contas: luz, aluguel, escola…';
+    if (!touchedStatus && due) {
+      const pending = due >= state.today;
+      $('#f-paid', root).checked = !pending;
+    }
+    $('#paid-label', root).textContent = $('#f-paid', root).checked ? 'Já está pago ✅' : 'Ainda vou pagar ⏳ (vai aparecer em “Contas a vencer”)';
+  }
+
+  function suggestCategory() {
+    if (touchedCategory) return;
+    const n = norm(val('name'));
+    const list = k === 'expense' ? HINTS : INCOME_HINTS;
+    const hit = list.find(([re]) => re.test(n));
+    if (hit) {
+      const r = root.querySelector(`input[name=category][value="${hit[1]}"]`);
+      if (r && !r.checked) { r.checked = true; r.nextElementSibling.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
+    }
+    if (k === 'expense') {
+      const m = MERCHANTS.find((x) => norm(x) === n);
+      if (m && !val('merchant')) $('#f-merchant', root).value = m;
+    }
+  }
+
+  function bind() {
+    const f = form();
+    f.addEventListener('input', (e) => {
+      if (e.target.name === 'name') suggestCategory();
+      if (e.target.name === 'category') touchedCategory = true;
+      if (e.target.name === 'paid') touchedStatus = true;
+      e.target.classList?.remove('invalid');
+      refresh();
+    });
+    f.addEventListener('change', (e) => {
+      if (e.target.name === 'kind') {
+        Object.assign(base, collect(true));
+        k = e.target.value;
+        base.kind = k;
+        base.category = null;
+        touchedCategory = false;
+        $('.modal-body', root).innerHTML = body();
+        bind();
+        $('#f-name', root).focus();
+      }
+      refresh();
+    });
+    f.addEventListener('submit', (e) => { e.preventDefault(); save('close'); });
+    f.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'radio') { e.preventDefault(); save('close'); }
+    });
+    refresh();
+  }
+
+  function collect(loose = false) {
+    const f = form();
+    const isExp = k === 'expense';
+    const data = {
+      kind: k,
+      name: val('name'),
+      amount: loose ? val('amount') : parseMoney(val('amount')) / 100,
+      precision: val('precision'),
+      category: val('category') || null,
+      type: val('type'),
+      date: val('date'),
+      owner: val('owner'),
+      description: val('description'),
+    };
+    if (isExp) {
+      Object.assign(data, {
+        paymentMethod: val('paymentMethod'),
+        dueDate: val('dueDate') || null,
+        status: f.elements.paid.checked ? 'pago' : 'pendente',
+        merchant: val('merchant'),
+        installments: Number(val('installments')) || 1,
+        cardDueDate: val('cardDueDate') || null,
+      });
+    }
+    if (loose) {
+      data.amountCents = parseMoney(val('amount')) || 0;
+      delete data.amount;
+    }
+    return data;
+  }
+
+  function fail(msg, sel) {
+    $('#form-error', root).textContent = msg;
+    if (sel) { const el = $(sel, root); el?.classList.add('invalid'); el?.focus(); }
+    root.querySelector('.modal').animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+  }
+
+  let busy = false;
+  async function save(mode) {
+    if (busy) return;
+    const data = collect();
+    if (!data.name.trim()) return fail('Dê um nome ao lançamento.', '#f-name');
+    if (!Number.isFinite(data.amount) || data.amount <= 0) return fail('Informe um valor maior que zero.', '#f-amount');
+    if (!data.category) return fail('Escolha uma categoria.');
+    if (!data.date) return fail('Informe a data.', '#f-date');
+    if (data.paymentMethod === 'credito') {
+      if (!data.cardDueDate) return fail('Informe o vencimento do cartão.', '#f-card');
+      if (data.cardDueDate < data.date) return fail('O vencimento da fatura não pode ser antes da compra.', '#f-card');
+      if (data.installments < 1 || data.installments > 48) return fail('Parcelas: de 1 a 48.', '#f-inst');
+      try { localStorage.setItem(`suemari:cardDay:${state.me.email}`, String(dayNum(data.cardDueDate))); } catch { /* ok */ }
+    }
+    busy = true;
+    $$('[data-save]', root).forEach((b) => (b.disabled = true));
+    const anchor = root.querySelector(`[data-save="${mode}"]`);
+    try {
+      const saved = editing ? await updateTx(tx.id, data) : await createTx(data);
+      if (editing) toast('Lançamento atualizado!', { emoji: '✏️' });
+      else {
+        pointsPop('+2 pts', anchor);
+        const m = methodInfo(saved.paymentMethod);
+        toast(
+          saved.kind === 'income'
+            ? `Receita de ${money(saved.amountCents)} registrada. Bora! 💪`
+            : `${saved.name}: ${money(saved.amountCents)}${saved.installments > 1 ? ` em ${saved.installments}x` : ''} no ${m.label.toLowerCase()}.`,
+          { emoji: saved.kind === 'income' ? '💰' : '📝' },
+        );
+      }
+      onSaved?.(saved);
+      if (mode === 'again') {
+        close();
+        openTxForm({ kind: k });
+      } else close();
+    } catch (err) {
+      fail(err.message);
+      toastError(err);
+    } finally {
+      busy = false;
+      $$('[data-save]', root).forEach((b) => (b.disabled = false));
+    }
+  }
+
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-save]');
+    if (b) save(b.dataset.save);
+  });
+  bind();
+}

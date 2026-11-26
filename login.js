@@ -1,0 +1,78 @@
+import { api } from '../api.js';
+import { confetti } from '../ui.js';
+
+const $ = (s) => document.querySelector(s);
+const steps = ['step-email', 'step-login', 'step-setup'];
+let email = '';
+
+function show(id) {
+  steps.forEach((s) => $(`#${s}`).classList.toggle('hidden', s !== id));
+  $('#err').textContent = '';
+  document.querySelectorAll('input[name=email][type=email].hidden').forEach((i) => (i.value = email));
+  setTimeout(() => $(`#${id} input:not(.hidden)`)?.focus(), 30);
+}
+function error(msg) {
+  $('#err').textContent = msg;
+  $('.auth-card').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 280 });
+}
+async function busy(form, fn) {
+  const btn = form.querySelector('[type=submit]');
+  btn.disabled = true;
+  try { await fn(); } catch (e) { error(e.message); } finally { btn.disabled = false; }
+}
+function goIn() {
+  confetti({ count: 90 });
+  const next = new URLSearchParams(location.search).get('next');
+  const safe = next && next.startsWith('/app/') && !next.startsWith('//') ? next : '/app/painel';
+  setTimeout(() => (location.href = safe), 650);
+}
+
+$('#f-email').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy(e.target, async () => {
+    email = $('#email').value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return error('Digite um e-mail válido.');
+    const r = await api('/api/auth/check', { method: 'POST', body: { email } });
+    if (!r.allowed) return error('Este e-mail não tem acesso. O Suemari é exclusivo do casal. 💛');
+    $('#hello-login').textContent = `Oi, ${r.name}! 👋`;
+    $('#hello-setup').textContent = `Oi, ${r.name}! Primeiro acesso 🎉`;
+    show(r.hasPassword ? 'step-login' : 'step-setup');
+  });
+});
+
+$('#f-login').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy(e.target, async () => {
+    const password = $('#password').value;
+    if (!password) return error('Digite sua senha.');
+    await api('/api/auth/login', { method: 'POST', body: { email, password } });
+    goIn();
+  });
+});
+
+$('#f-setup').addEventListener('submit', (e) => {
+  e.preventDefault();
+  busy(e.target, async () => {
+    const code = $('#code').value.trim();
+    const password = $('#new-password').value;
+    if (!code) return error('Informe o código de acesso.');
+    if (password.length < 6) return error('A senha precisa ter pelo menos 6 caracteres.');
+    if (password !== $('#confirm').value) return error('As senhas não conferem.');
+    await api('/api/auth/setup', { method: 'POST', body: { email, code, password } });
+    goIn();
+  });
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-back]')) show('step-email');
+  if (e.target.closest('[data-forgot]')) {
+    $('#hello-setup').textContent = 'Redefinir senha 🔑';
+    show('step-setup');
+  }
+  const eye = e.target.closest('[data-eye]');
+  if (eye) {
+    const input = eye.previousElementSibling;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    eye.textContent = input.type === 'password' ? '👁️' : '🙈';
+  }
+});

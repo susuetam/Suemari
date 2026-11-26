@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * Gera um banco de DEMONSTRAÇÃO em ./data-demo (nunca mexe em ./data).
+ *   npm run demo   → cria os dados e sobe o servidor com eles
+ * Senha dos dois usuários na demo: demo123
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const ROOT = path.resolve(__dirname, '..');
+const DIR = process.env.SUEMARI_DATA_DIR ? path.resolve(process.env.SUEMARI_DATA_DIR) : path.join(ROOT, 'data-demo');
+const { USERS } = require('../server/config');
+const [SUE, MARI] = USERS.map((u) => u.email);
+
+const pad = (n) => String(n).padStart(2, '0');
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const [TY, TM, TD] = today.split('-').map(Number);
+const ym = (offset) => { const t = TY * 12 + TM - 1 + offset; return `${Math.floor(t / 12)}-${pad((t % 12) + 1)}`; };
+const dim = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(Date.UTC(y, mo, 0)).getUTCDate(); };
+const day = (m, d) => `${m}-${pad(Math.min(d, dim(m)))}`;
+const iso = (date, h = 12) => new Date(`${date}T${pad(h)}:00:00-03:00`).toISOString();
+const rid = (p) => `${p}_${crypto.randomBytes(8).toString('hex')}`;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+function hash(pw) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
+}
+
+const txs = [];
+function tx(o) {
+  const date = o.date;
+  const createdBy = o.createdBy || (o.owner === 'casal' ? (rnd() > 0.5 ? SUE : MARI) : o.owner);
+  const created = date > today ? today : date;
+  const t = {
+    id: rid('tx'), kind: 'expense', precision: 'exato', type: 'variavel', description: '', merchant: '',
+    paymentMethod: 'pix', dueDate: null, status: 'pago', installments: 1, cardDueDate: null,
+    paidAt: null, paidBy: null, paidOnTime: false, createdBy, createdAt: iso(created, 9 + Math.floor(rnd() * 12)), ...o,
+  };
+  t.updatedAt = t.createdAt;
+  if (t.kind === 'income') Object.assign(t, { paymentMethod: null, merchant: '' });
+  txs.push(t);
+}
+
+for (let off = -3; off <= 0; off++) {
+  const m = ym(off);
+  const cur = off === 0;
+  const upto = cur ? TD : dim(m);
+  const nextM = ym(off + 1);
+  // receitas
+  tx({ kind: 'income', name: 'Salário', category: 'salario', type: 'fixo', owner: SUE, date: day(m, 5), amountCents: 540000 });
+  tx({ kind: 'income', name: 'Salário', category: 'salario', type: 'fixo', owner: MARI, date: day(m, 5), amountCents: 610000 });
+  tx({ kind: 'income', name: 'Vale-alimentação', category: 'beneficio', type: 'fixo', owner: MARI, date: day(m, 1), amountCents: 90000 });
+  if (off % 2 === 0) tx({ kind: 'income', name: 'Freela de design', category: 'freela', owner: SUE, date: day(m, 18), amountCents: 120000 + Math.round(rnd() * 80000), precision: off === 0 ? 'estimado' : 'exato' });
+
+  // fixos
+  const fixedPaid = (name, category, cents, dueDay, owner = 'casal', extra = {}) => {
+    const due = day(m, dueDay);
+    const paid = !cur || due < today || dueDay <= TD - 2;
+    tx({ name, category, type: 'fixo', owner, date: day(m, Math.max(1, dueDay - 3)), dueDate: due, amountCents: cents, paymentMethod: 'boleto',
+      status: paid ? 'pago' : 'pendente', paidAt: paid ? (due < today ? day(m, dueDay - 1) : null) : null, paidBy: paid ? (rnd() > .5 ? SUE : MARI) : null, paidOnTime: paid, ...extra });
+  };
+  fixedPaid('Aluguel', 'casa', 220000, 10);
+  fixedPaid('Condomínio', 'casa', 48000, 10);
+  fixedPaid('Conta de luz', 'contas', 18000 + Math.round(rnd() * 8000), 15, 'casal', { precision: cur ? 'estimado' : 'exato' });
+  fixedPaid('Internet fibra', 'contas', 11990, 20);
+  fixedPaid('Plano de saúde', 'saude', 68000, 25);
+  tx({ name: 'Netflix', category: 'assinaturas', type: 'fixo', owner: 'casal', date: day(m, 12), amountCents: 5990, paymentMethod: 'credito', cardDueDate: day(nextM, 10), merchant: 'Netflix' });
+  tx({ name: 'Spotify Duo', category: 'assinaturas', type: 'fixo', owner: SUE, date: day(m, 3), amountCents: 2790, paymentMethod: 'credito', cardDueDate: day(nextM, 10), merchant: 'Spotify' });
+  tx({ name: 'Remédio contínuo', category: 'saude', type: 'fixo', owner: MARI, date: day(m, 8), amountCents: 8900, paymentMethod: 'debito', merchant: 'Farmácia' });
+
+  // variáveis
+  const v = (n, f) => { for (let i = 0; i < n; i++) f(i); };
+  v(cur ? 2 : 3, (i) => tx({ name: 'Mercado do mês', category: 'mercado', owner: 'casal', date: day(m, 4 + i * 9), amountCents: 38000 + Math.round(rnd() * 30000), merchant: 'Assaí', paymentMethod: i % 2 ? 'vale' : 'pix' }));
+  v(Math.round(3 + rnd() * 5), () => tx({ name: 'iFood', category: 'delivery', owner: SUE, date: day(m, 1 + Math.floor(rnd() * (upto - 1))), amountCents: 3500 + Math.round(rnd() * 5000), merchant: 'iFood', paymentMethod: 'credito', cardDueDate: day(nextM, 10) }));
+  v(Math.round(2 + rnd() * 4), () => tx({ name: 'iFood', category: 'delivery', owner: MARI, date: day(m, 1 + Math.floor(rnd() * (upto - 1))), amountCents: 3000 + Math.round(rnd() * 4500), merchant: 'iFood', paymentMethod: 'pix' }));
+  v(3, () => tx({ name: 'Uber', category: 'transporte', owner: rnd() > .5 ? SUE : MARI, date: day(m, 1 + Math.floor(rnd() * (upto - 1))), amountCents: 1800 + Math.round(rnd() * 3000), merchant: 'Uber' }));
+  tx({ name: 'Cinema + pipoca', category: 'lazer', owner: 'casal', date: day(m, Math.min(upto, 14)), amountCents: 9800, paymentMethod: 'debito' });
+  tx({ name: 'Blusinha nova', category: 'roupas', owner: MARI, date: day(m, Math.min(upto, 16)), amountCents: 8900 + Math.round(rnd() * 9000), merchant: 'Shein', paymentMethod: 'credito', cardDueDate: day(nextM, 10) });
+  if (off === -2) tx({ name: 'Tênis de corrida', category: 'roupas', owner: SUE, date: day(m, 20), amountCents: 59990, installments: 5, merchant: 'Centauro', paymentMethod: 'credito', cardDueDate: day(nextM, 10) });
+  if (off === -1) tx({ name: 'Geladeira nova', category: 'casa', owner: 'casal', date: day(m, 22), amountCents: 389900, installments: 10, paymentMethod: 'credito', cardDueDate: day(nextM, 10), description: 'A antiga pifou 😭' });
+  tx({ name: 'Ração da Pipoca', category: 'pets', owner: 'casal', date: day(m, Math.min(upto, 7)), amountCents: 15900, merchant: 'Petz', paymentMethod: 'debito' });
+}
+// registros dos últimos dias para dar ofensiva
+for (let i = 0; i < 6; i++) {
+  const t = txs.filter((x) => x.createdBy === SUE).slice(-1 - i)[0];
+  if (t) {
+    const d = new Date(Date.UTC(TY, TM - 1, TD - i));
+    t.createdAt = iso(d.toISOString().slice(0, 10), 20);
+  }
+}
+
+const goals = [];
+for (let off = -2; off <= 0; off++) {
+  const m = ym(off);
+  const g = (o) => goals.push({ id: rid('goal'), month: m, category: null, keyword: '', owner: 'casal', limitCents: null, targetCents: null, createdBy: SUE, createdAt: iso(day(m, 1)), ...o });
+  g({ kind: 'duelo', title: 'Duelo do iFood', emoji: '🛵', keyword: 'ifood' });
+  g({ kind: 'teto', title: 'Teto do mercado', emoji: '🛒', category: 'mercado', limitCents: 110000 });
+  g({ kind: 'economia', title: 'Guardar R$ 2.500', emoji: '🐷', targetCents: 250000 });
+  g({ kind: 'teto', title: 'Meu delivery', emoji: '🍕', category: 'delivery', owner: MARI, limitCents: 25000, createdBy: MARI });
+  if (off === 0) g({ kind: 'duelo', title: 'Duelo das comprinhas', emoji: '👗', category: 'roupas', createdBy: MARI });
+}
+
+const users = {};
+for (const u of USERS) users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: hash('demo123'), createdAt: new Date().toISOString() };
+
+fs.mkdirSync(DIR, { recursive: true });
+fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals }, null, 2));
+console.log(`✔ Demo criada em ${DIR}: ${txs.length} lançamentos, ${goals.length} metas. Senha dos dois: demo123`);

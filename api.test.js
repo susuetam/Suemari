@@ -1,0 +1,137 @@
+'use strict';
+// Testes de ponta a ponta da API: node --test tests/
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'suemari-test-'));
+process.env.SUEMARI_DATA_DIR = dir;
+process.env.SUEMARI_SETUP_CODE = '424242';
+const store = require('../server/db');
+const { createServer } = require('../server');
+
+let server, base, cookie = '';
+const SUE = 'susuetamcrvg@gmail.com';
+const MARI = 'mariduque0481@gmail.com';
+
+async function call(p, { method = 'GET', body, headers = {}, auth = true } = {}) {
+  const res = await fetch(base + p, {
+    method,
+    redirect: 'manual',
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(auth && cookie ? { Cookie: cookie } : {}), ...headers },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const setC = res.headers.get('set-cookie');
+  if (setC) cookie = setC.split(';')[0];
+  let data = null;
+  try { data = await res.json(); } catch { /* html */ }
+  return { status: res.status, data, res };
+}
+
+before(async () => {
+  await store.load();
+  server = createServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+
+test('só os dois e-mails do casal podem entrar', async () => {
+  const r = await call('/api/auth/setup', { method: 'POST', body: { email: 'outra@gmail.com', code: '424242', password: 'abcdef' } });
+  assert.equal(r.status, 403);
+  const c = await call('/api/auth/check', { method: 'POST', body: { email: 'Outra@Gmail.com' } });
+  assert.equal(c.data.allowed, false);
+});
+
+test('primeiro acesso exige o código e cria a senha', async () => {
+  let r = await call('/api/auth/setup', { method: 'POST', body: { email: SUE, code: '000000', password: 'segredo1' } });
+  assert.equal(r.status, 401);
+  r = await call('/api/auth/setup', { method: 'POST', body: { email: SUE, code: '424242', password: 'segredo1' } });
+  assert.equal(r.status, 200);
+  assert.ok(cookie.startsWith('suemari_sid='));
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
+  assert.ok(raw.users[SUE].pass.hash && !JSON.stringify(raw).includes('segredo1'), 'senha não fica em texto puro');
+});
+
+test('páginas e API internas exigem login', async () => {
+  const saved = cookie; cookie = '';
+  assert.equal((await call('/api/bootstrap')).status, 401);
+  const page = await call('/app/painel');
+  assert.equal(page.status, 302);
+  assert.match(page.res.headers.get('location'), /^\/login/);
+  cookie = saved;
+  assert.equal((await call('/api/bootstrap')).status, 200);
+});
+
+test('cadastra gasto completo com parcelamento no cartão', async () => {
+  const r = await call('/api/transactions', { method: 'POST', body: {
+    kind: 'expense', name: 'Geladeira', category: 'casa', amount: '3.899,00', precision: 'exato', type: 'variavel',
+    paymentMethod: 'credito', installments: 10, cardDueDate: '2026-12-10', date: '2026-11-20', dueDate: null,
+    owner: 'casal', merchant: 'Magalu', description: 'pifou', hacker: 'ignorado',
+  } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.transaction.amountCents, 389900);
+  assert.equal(r.data.transaction.installments, 10);
+  assert.equal(r.data.transaction.createdBy, SUE);
+  assert.equal(r.data.transaction.hacker, undefined);
+});
+
+test('rejeita dados inválidos', async () => {
+  const bad = [
+    { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },
+    { kind: 'expense', name: 'x', amount: -5, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },
+    { kind: 'expense', name: 'x', amount: 5, date: '2026-02-30', owner: 'casal', paymentMethod: 'pix' },
+    { kind: 'expense', name: 'x', amount: 5, date: '2026-11-01', owner: 'vizinho@x.com', paymentMethod: 'pix' },
+    { kind: 'expense', name: 'x', amount: 5, date: '2026-11-01', owner: 'casal', paymentMethod: 'credito' },
+    { kind: 'expense', name: 'x', amount: 5, date: '2026-11-01', owner: 'casal', paymentMethod: 'bitcoin' },
+  ];
+  for (const body of bad) assert.equal((await call('/api/transactions', { method: 'POST', body })).status, 400, JSON.stringify(body));
+});
+
+test('editar, pagar e excluir', async () => {
+  const { data } = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Luz', category: 'contas', amount: 150, precision: 'estimado', type: 'fixo', paymentMethod: 'boleto', date: '2026-11-01', dueDate: '2099-12-10', status: 'pendente', owner: 'casal' } });
+  const id = data.transaction.id;
+  let r = await call(`/api/transactions/${id}`, { method: 'PUT', body: { amount: 163.4, precision: 'exato' } });
+  assert.equal(r.data.transaction.amountCents, 16340);
+  assert.equal(r.data.transaction.name, 'Luz');
+  r = await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: true } });
+  assert.equal(r.data.transaction.status, 'pago');
+  assert.equal(r.data.transaction.paidOnTime, true);
+  r = await call(`/api/transactions/${id}`, { method: 'DELETE' });
+  assert.equal(r.status, 200);
+  assert.equal((await call(`/api/transactions/${id}`, { method: 'DELETE' })).status, 404);
+});
+
+test('metas: teto, economia e duelo', async () => {
+  assert.equal((await call('/api/goals', { method: 'POST', body: { kind: 'duelo', month: '2026-11', title: 'iFood' } })).status, 400);
+  for (const body of [
+    { kind: 'duelo', month: '2026-11', title: 'Duelo do iFood', keyword: 'ifood' },
+    { kind: 'teto', month: '2026-11', title: 'Mercado', category: 'mercado', limit: 1200, owner: 'casal' },
+    { kind: 'economia', month: '2026-11', title: 'Guardar', target: '1.000,00' },
+  ]) assert.equal((await call('/api/goals', { method: 'POST', body })).status, 200);
+  const r = await call('/api/goals/copy', { method: 'POST', body: { from: '2026-11', to: '2026-12' } });
+  assert.equal(r.data.goals.length, 3);
+  const again = await call('/api/goals/copy', { method: 'POST', body: { from: '2026-11', to: '2026-12' } });
+  assert.equal(again.data.goals.length, 0, 'não duplica');
+});
+
+test('bloqueia escrita vinda de outro site (CSRF)', async () => {
+  const r = await call('/api/transactions', { method: 'POST', headers: { Origin: 'https://site-malicioso.com' }, body: { kind: 'expense' } });
+  assert.equal(r.status, 403);
+});
+
+test('não serve arquivos fora de /public', async () => {
+  const r = await fetch(base + '/..%2fserver.js');
+  assert.notEqual(r.status, 200);
+  const r2 = await fetch(base + '/assets/../../data/db.json');
+  assert.notEqual(r2.status, 200);
+});
+
+test('logout encerra a sessão', async () => {
+  await call('/api/auth/logout', { method: 'POST' });
+  assert.equal((await call('/api/bootstrap')).status, 401);
+  const m = await call('/api/auth/check', { method: 'POST', body: { email: MARI } });
+  assert.equal(m.data.hasPassword, false);
+});

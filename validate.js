@@ -1,0 +1,157 @@
+'use strict';
+/**
+ * Validação e normalização de tudo que chega do navegador.
+ * O servidor nunca confia no cliente: campos desconhecidos são descartados,
+ * enums são conferidos e valores monetários viram centavos inteiros.
+ */
+const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } = require('./catalog');
+const { USERS } = require('./config');
+
+class ValidationError extends Error {
+  constructor(field, message) {
+    super(message);
+    this.field = field;
+    this.status = 400;
+  }
+}
+
+const keys = (list) => new Set(list.map((x) => x.key));
+const EXP = keys(EXPENSE_CATEGORIES);
+const INC = keys(INCOME_CATEGORIES);
+const PAY = keys(PAYMENT_METHODS);
+
+function str(v, field, { min = 0, max = 200, required = false } = {}) {
+  const s = v == null ? '' : String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+  if (required && s.length < Math.max(1, min)) throw new ValidationError(field, `Preencha o campo "${field}".`);
+  if (s.length > max) throw new ValidationError(field, `"${field}" pode ter no máximo ${max} caracteres.`);
+  return s;
+}
+
+function isRealDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d && y >= 2000 && y <= 2100;
+}
+
+function date(v, field, { required = false } = {}) {
+  if (v == null || v === '') {
+    if (required) throw new ValidationError(field, `Informe a data (${field}).`);
+    return null;
+  }
+  const s = String(v);
+  if (!isRealDate(s)) throw new ValidationError(field, `Data inválida em "${field}".`);
+  return s;
+}
+
+function month(v, field = 'mês') {
+  const s = String(v || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) throw new ValidationError(field, 'Mês inválido (use AAAA-MM).');
+  return s;
+}
+
+/** Aceita número (12.5) ou texto brasileiro ("1.234,56") e devolve centavos. */
+function cents(v, field, { allowZero = false } = {}) {
+  let n;
+  if (typeof v === 'number') n = v;
+  else {
+    const s = String(v ?? '').trim().replace(/[R$\s]/g, '');
+    const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+    n = Number(norm);
+  }
+  if (!Number.isFinite(n)) throw new ValidationError(field, 'Valor inválido.');
+  const c = Math.round(n * 100);
+  if (c < 0 || (!allowZero && c === 0)) throw new ValidationError(field, 'O valor precisa ser maior que zero.');
+  if (c > 10_000_000_000) throw new ValidationError(field, 'Valor alto demais.');
+  return c;
+}
+
+function oneOf(v, set, field, fallback) {
+  if ((v == null || v === '') && fallback !== undefined) return fallback;
+  const s = String(v);
+  if (!set.has(s)) throw new ValidationError(field, `Opção inválida em "${field}".`);
+  return s;
+}
+
+const OWNERS = () => new Set([...USERS.map((u) => u.email), 'casal']);
+
+function transaction(input, existing = null) {
+  const b = { ...(existing || {}), ...(input || {}) };
+  const kind = oneOf(b.kind, new Set(['expense', 'income']), 'tipo de lançamento');
+  const isExp = kind === 'expense';
+
+  const t = {
+    kind,
+    name: str(b.name, 'nome', { required: true, max: 80 }),
+    category: oneOf(b.category, isExp ? EXP : INC, 'categoria', isExp ? 'outros' : 'outras'),
+    amountCents: cents(b.amountCents != null && b.amount == null ? b.amountCents / 100 : b.amount, 'valor'),
+    precision: oneOf(b.precision, new Set(['exato', 'estimado']), 'valor certo/estimado', 'exato'),
+    type: oneOf(b.type, new Set(['fixo', 'variavel']), 'fixo/variável', 'variavel'),
+    date: date(b.date, 'data', { required: true }),
+    owner: oneOf(b.owner, OWNERS(), 'de quem é'),
+    description: str(b.description, 'descrição', { max: 500 }),
+    merchant: str(b.merchant, 'estabelecimento', { max: 60 }),
+  };
+
+  if (isExp) {
+    t.paymentMethod = oneOf(b.paymentMethod, PAY, 'método de pagamento');
+    t.dueDate = date(b.dueDate, 'vencimento');
+    t.status = oneOf(b.status, new Set(['pago', 'pendente']), 'status', 'pago');
+    if (t.paymentMethod === 'credito') {
+      const n = Number(b.installments ?? 1);
+      if (!Number.isInteger(n) || n < 1 || n > 48) throw new ValidationError('parcelas', 'Parcelas: de 1 a 48.');
+      t.installments = n;
+      t.cardDueDate = date(b.cardDueDate, 'vencimento do cartão', { required: true });
+      if (t.cardDueDate < t.date) throw new ValidationError('vencimento do cartão', 'O vencimento da fatura não pode ser antes da compra.');
+    } else {
+      t.installments = 1;
+      t.cardDueDate = null;
+    }
+  } else {
+    t.paymentMethod = null;
+    t.dueDate = null;
+    t.status = 'pago';
+    t.installments = 1;
+    t.cardDueDate = null;
+    t.merchant = '';
+  }
+  return t;
+}
+
+function goal(input) {
+  const b = input || {};
+  const kind = oneOf(b.kind, new Set(['teto', 'economia', 'duelo']), 'tipo de meta');
+  const g = {
+    kind,
+    month: month(b.month),
+    title: str(b.title, 'título', { required: true, max: 60 }),
+    emoji: str(b.emoji, 'emoji', { max: 8 }) || { teto: '🎯', economia: '🐷', duelo: '⚔️' }[kind],
+    category: null,
+    keyword: '',
+    owner: 'casal',
+    limitCents: null,
+    targetCents: null,
+  };
+  if (kind === 'teto') {
+    g.category = oneOf(b.category, EXP, 'categoria', null);
+    g.owner = oneOf(b.owner, OWNERS(), 'de quem é', 'casal');
+    g.limitCents = cents(b.limit, 'teto');
+  } else if (kind === 'economia') {
+    g.targetCents = cents(b.target, 'meta de economia');
+  } else {
+    g.category = b.category ? oneOf(b.category, EXP, 'categoria') : null;
+    g.keyword = str(b.keyword, 'palavra-chave', { max: 40 });
+    if (!g.category && !g.keyword) throw new ValidationError('categoria', 'O duelo precisa de uma categoria ou de um estabelecimento (ex.: iFood).');
+  }
+  return g;
+}
+
+function profile(input) {
+  const b = input || {};
+  return {
+    name: str(b.name, 'nome', { required: true, max: 24 }),
+    avatar: str(b.avatar, 'avatar', { max: 8 }) || '🙂',
+  };
+}
+
+module.exports = { ValidationError, transaction, goal, profile, month, date, str };

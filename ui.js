@@ -1,0 +1,164 @@
+// Microinterações: toasts, modais, confete, "+pontos", conquistas.
+import { esc } from './fmt.js';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+export { $ };
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// ---------- toast ----------
+export function toast(message, { emoji = '✨', type = '', action, onAction, duration = 3800 } = {}) {
+  let box = $('#toasts');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'toasts';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    document.body.append(box);
+  }
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="t-emoji">${esc(emoji)}</span><span class="t-body">${esc(message)}</span>${action ? `<button class="t-action">${esc(action)}</button>` : ''}`;
+  box.append(el);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 250); };
+  if (action) el.querySelector('.t-action').onclick = () => { close(); onAction?.(); };
+  setTimeout(close, duration);
+  return close;
+}
+export const toastError = (err) => toast(err?.message || String(err), { emoji: '⚠️', type: 'error', duration: 5000 });
+
+// ---------- modal ----------
+export function modal({ title, body, foot = '', size = '', onMount } = {}) {
+  const back = document.createElement('div');
+  back.className = 'modal-backdrop';
+  back.innerHTML = `
+    <div class="modal ${size}" role="dialog" aria-modal="true" aria-label="${esc(title || 'Janela')}">
+      ${title ? `<div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Fechar">✕</button></div>` : ''}
+      <div class="modal-body">${body}</div>
+      ${foot ? `<div class="modal-foot">${foot}</div>` : ''}
+    </div>`;
+  const prevFocus = document.activeElement;
+  const close = () => {
+    back.remove();
+    document.removeEventListener('keydown', onKey);
+    document.body.style.overflow = '';
+    prevFocus?.focus?.();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') {
+      const f = $$('button, [href], input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])', back).filter((x) => !x.disabled && x.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  };
+  back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+  back.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.append(back);
+  document.body.style.overflow = 'hidden';
+  const root = back.querySelector('.modal');
+  onMount?.(root, close);
+  setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus(), 30);
+  return { root, close };
+}
+
+export function confirmDialog({ title = 'Tem certeza?', message = '', confirm = 'Confirmar', danger = false, emoji = '🤔' } = {}) {
+  return new Promise((resolve) => {
+    let answered = false;
+    const { close } = modal({
+      size: 'sm',
+      body: `<div class="unlock"><div style="font-size:2.6rem">${esc(emoji)}</div><h2>${esc(title)}</h2><p class="muted">${esc(message)}</p></div>`,
+      foot: `<button class="btn btn-soft" data-no>Cancelar</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(confirm)}</button>`,
+      onMount(root, closeFn) {
+        root.querySelector('[data-no]').onclick = () => { answered = true; closeFn(); resolve(false); };
+        root.querySelector('[data-yes]').onclick = () => { answered = true; closeFn(); resolve(true); };
+        const obs = new MutationObserver(() => { if (!root.isConnected) { obs.disconnect(); if (!answered) resolve(false); } });
+        obs.observe(document.body, { childList: true });
+      },
+    });
+    void close;
+  });
+}
+
+// ---------- confete ----------
+export function confetti({ count = 140, colors = ['#c6f432', '#0a0a0a', '#257de0', '#f47230', '#00b894', '#ffffff'] } = {}) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas');
+  c.id = 'confetti';
+  document.body.append(c);
+  const ctx = c.getContext('2d');
+  const dpr = devicePixelRatio || 1;
+  c.width = innerWidth * dpr;
+  c.height = innerHeight * dpr;
+  ctx.scale(dpr, dpr);
+  const parts = Array.from({ length: count }, () => ({
+    x: innerWidth / 2 + (Math.random() - 0.5) * 200,
+    y: innerHeight * 0.55,
+    vx: (Math.random() - 0.5) * 16,
+    vy: -Math.random() * 18 - 6,
+    r: Math.random() * 6 + 4,
+    rot: Math.random() * Math.PI,
+    vr: (Math.random() - 0.5) * 0.3,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    shape: Math.random() > 0.5 ? 'rect' : 'circle',
+  }));
+  let frame = 0;
+  (function tick() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += 0.5; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color;
+      if (p.shape === 'rect') ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      else { ctx.beginPath(); ctx.arc(0, 0, p.r / 2.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    if (++frame < 150) requestAnimationFrame(tick); else c.remove();
+  })();
+}
+
+/** "+2 pts" que sobe a partir de um elemento (ou do centro). */
+export function pointsPop(text, anchor) {
+  const el = document.createElement('div');
+  el.className = 'points-pop';
+  el.textContent = text;
+  const r = anchor?.getBoundingClientRect?.();
+  el.style.left = `${r ? r.left + r.width / 2 : innerWidth / 2}px`;
+  el.style.top = `${r ? r.top - 10 : innerHeight * 0.6}px`;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+export function celebrateUnlock(list) {
+  confetti();
+  const a = list[0];
+  modal({
+    size: 'sm',
+    body: `<div class="unlock">
+      <div class="medal">${esc(a.emoji)}</div>
+      <span class="tag dark">Conquista desbloqueada!</span>
+      <h2>${esc(a.title)}</h2>
+      <p class="muted">${esc(a.desc)}</p>
+      ${list.length > 1 ? `<p class="small">E mais ${list.length - 1}: ${list.slice(1).map((x) => esc(x.emoji + ' ' + x.title)).join(', ')}</p>` : ''}
+    </div>`,
+    foot: `<a class="btn btn-ghost" href="/app/placar">Ver medalhas</a><button class="btn btn-lime" data-close>Uhul! 🎉</button>`,
+  });
+}
+
+export const emptyState = (emoji, title, text = '', action = '') =>
+  `<div class="empty"><div class="e-emoji">${esc(emoji)}</div><b>${esc(title)}</b>${text ? `<p class="small">${esc(text)}</p>` : ''}${action}</div>`;
+
+/** Contador animado de números (para KPIs). */
+export function countUp(el, to, format) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = format(to); return; }
+  const from = Number(el.dataset.v || 0);
+  el.dataset.v = to;
+  const start = performance.now();
+  const dur = 650;
+  (function step(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    el.textContent = format(Math.round(from + (to - from) * e));
+    if (t < 1) requestAnimationFrame(step);
+  })(start);
+}

@@ -1,0 +1,63 @@
+'use strict';
+// Regras puras (parcelas, metas, pontos): node --test tests/
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const load = () => import(pathToFileURL(path.join(__dirname, '../public/assets/js/domain.js')).href);
+const A = 'a@x.com', B = 'b@x.com';
+const base = (o) => ({ id: Math.random().toString(36), kind: 'expense', name: 'x', category: 'outros', amountCents: 1000, precision: 'exato', type: 'variavel', date: '2026-10-05', owner: A, description: '', merchant: '', paymentMethod: 'pix', dueDate: null, status: 'pago', installments: 1, cardDueDate: null, paidOnTime: false, createdBy: A, createdAt: '2026-10-05T15:00:00Z', ...o });
+
+test('parcelas entram no mês de cada fatura e somam o total', async () => {
+  const { entriesFor } = await load();
+  const e = entriesFor(base({ amountCents: 1000, paymentMethod: 'credito', installments: 3, cardDueDate: '2026-11-10' }));
+  assert.deepEqual(e.map((x) => x.ym), ['2026-11', '2026-12', '2027-01']);
+  assert.equal(e.reduce((s, x) => s + x.cents, 0), 1000);
+  assert.deepEqual(e.map((x) => x.cents), [334, 333, 333]);
+});
+
+test('duelo: vence quem gasta menos; meses fechados dão pontos', async () => {
+  const { goalStatus, pointEvents } = await load();
+  const state = {
+    today: '2026-11-25',
+    users: [{ email: A }, { email: B }],
+    transactions: [
+      base({ name: 'iFood', amountCents: 5000, owner: A }),
+      base({ name: 'iFood', amountCents: 9000, owner: B, createdBy: B }),
+      base({ name: 'iFood', amountCents: 99999, owner: 'casal' }),
+    ],
+    goals: [{ id: 'g', kind: 'duelo', month: '2026-10', title: 'iFood', keyword: 'IFOOD', category: null, owner: 'casal' }],
+  };
+  const s = goalStatus(state, state.goals[0]);
+  assert.equal(s.leader, A);
+  assert.equal(s.sums[B], 9000);
+  const ev = pointEvents(state);
+  assert.ok(ev.some((e) => e.email === A && e.type === 'duelo' && e.pts === 50));
+  assert.equal(ev.filter((e) => e.type === 'registro' && e.email === A).length, 2, 'gasto do casal criado por A pontua para A');
+});
+
+test('teto do casal estourado não pontua; economia batida pontua os dois', async () => {
+  const { pointEvents } = await load();
+  const state = {
+    today: '2026-11-25', users: [{ email: A }, { email: B }],
+    transactions: [base({ amountCents: 200000, category: 'mercado', owner: 'casal' }), base({ kind: 'income', category: 'salario', amountCents: 600000 })],
+    goals: [
+      { id: 't', kind: 'teto', month: '2026-10', title: 'Mercado', category: 'mercado', owner: 'casal', limitCents: 150000 },
+      { id: 'e', kind: 'economia', month: '2026-10', title: 'Guardar', targetCents: 300000 },
+    ],
+  };
+  const ev = pointEvents(state);
+  assert.equal(ev.filter((e) => e.type.startsWith('teto')).length, 0);
+  assert.equal(ev.filter((e) => e.type === 'economia').length, 2);
+});
+
+test('níveis e ofensiva', async () => {
+  const { level, streak } = await load();
+  assert.equal(level(0).n, 1);
+  assert.equal(level(130).name, 'Caça-ofertas');
+  const mk = (d) => base({ createdAt: `${d}T15:00:00Z` });
+  const s = streak({ today: '2026-11-25', transactions: [mk('2026-11-25'), mk('2026-11-24'), mk('2026-11-23'), mk('2026-11-20')] }, A);
+  assert.equal(s.current, 3);
+  assert.equal(s.best, 3);
+});

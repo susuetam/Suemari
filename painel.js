@@ -1,0 +1,182 @@
+import { mountPage } from '../shell.js';
+import { state, partner, category, createTxBulk, currentMonth } from '../store.js';
+import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, upcomingBills, fixedToCopy, level } from '../domain.js';
+import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
+import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
+import { txRow, bindTxActions, payBill } from '../txrow.js';
+import { openTxForm } from '../txform.js';
+import { hbars } from '../charts.js';
+
+const TIPS = [
+  ['🍳', 'Que tal um duelo “quem pede menos iFood” este mês? Crie em Metas.'],
+  ['📌', 'Cadastre os gastos fixos uma vez e repita todo mês com um clique.'],
+  ['≈', 'Não sabe o valor exato da conta de luz? Lance como estimado e ajuste depois.'],
+  ['⏰', 'Marcar contas como pagas até o vencimento vale +5 pontos.'],
+  ['💳', 'Parcelou no cartão? As parcelas aparecem certinhas no mês de cada fatura.'],
+  ['🔥', 'Registre algo todo dia e mantenha sua ofensiva acesa.'],
+  ['🐷', 'Uma meta de economia do mês dá +40 pontos para cada um quando batida.'],
+  ['⌨️', 'Atalhos: N abre um novo gasto, R uma nova receita.'],
+];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+function render(el, { month }) {
+  const entries = monthEntries(state, month);
+  const t = totals(entries);
+  const prev = totals(monthEntries(state, addMonths(month, -1)));
+  const me = state.me;
+  const other = partner();
+  const sb = scoreboard(state, month);
+  const myS = sb[me.email], otS = sb[other.email];
+  const st = streak(state, me.email);
+  const bills = upcomingBills(state, 15);
+  const goals = state.goals.filter((g) => g.month === month);
+  const isCurrent = month === ymOf(state.today);
+  const toCopy = fixedToCopy(state, addMonths(month, -1), month);
+  const hasAny = state.transactions.length > 0;
+
+  const expDelta = prev.expense ? (t.expense - prev.expense) / prev.expense : null;
+  const lead = myS.month === otS.month ? null : myS.month > otS.month ? me : other;
+  const totalPts = myS.month + otS.month;
+  const lvl = level(myS.total);
+
+  const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt)).slice(0, 7);
+  const cats = sumBy(entries.filter((e) => e.tx.kind === 'expense'), (e) => e.tx.category).slice(0, 5)
+    .map((c) => ({ ...category('expense', c.key), cents: c.cents }));
+  const tip = TIPS[(Number(state.today.slice(8)) + state.transactions.length) % TIPS.length];
+
+  el.innerHTML = `
+  ${!hasAny ? `<div class="card" style="margin-bottom:1.1rem;display:grid;gap:1rem;grid-template-columns:auto 1fr;align-items:center">
+      <div style="font-size:3rem">👋</div>
+      <div class="stack" style="gap:.6rem">
+        <h2 style="font-size:1.3rem">Boas-vindas ao Suemari, ${esc(me.name)}!</h2>
+        <p class="muted">Comece cadastrando as receitas e os gastos fixos do mês (aluguel, contas, assinaturas). Depois é só ir lançando o dia a dia — cada registro vale pontos no placar.</p>
+        <div class="row" style="flex-wrap:wrap"><button class="btn btn-lime" data-new="income">💰 Cadastrar uma receita</button><button class="btn btn-primary" data-new="expense">💸 Cadastrar um gasto</button></div>
+      </div></div>` : ''}
+
+  ${toCopy.length ? `<div class="banner" style="margin-bottom:1.1rem">
+      <p>📌 Você tem <b>${toCopy.length} lançamento(s) fixo(s)</b> de ${esc(monthName(addMonths(month, -1)))} que ainda não estão em ${esc(monthName(month))}.</p>
+      <button class="btn btn-primary btn-sm" data-copy-fixed>Lançar fixos em ${esc(monthName(month))}</button>
+    </div>` : ''}
+
+  <div class="grid main-side">
+    <div class="stack">
+      <div class="grid cols-4 kpis">
+        <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas</span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></div>
+        <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas</span><span class="k-value num" data-count="${t.expense}">${money(t.expense)}</span>
+          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span></div>
+        <div class="card kpi dark"><span class="k-label">Saldo do mês</span><span class="k-value num" data-count="${t.balance}">${money(t.balance)}</span><span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></div>
+        <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>⏰ Contas a vencer</h3><span class="tag">${bills.length ? `${bills.length} pendente(s)` : 'próximos 15 dias'}</span></div>
+        ${bills.length ? bills.slice(0, 6).map((b) => {
+          const late = b.dueDate < state.today;
+          return `<div class="bill ${late ? 'late' : ''}">
+            <div class="cal"><small>${monShort(b.dueDate)}</small><b>${dayNum(b.dueDate)}</b></div>
+            <div><b>${esc(b.name)}</b><div class="small muted">${category('expense', b.category).emoji} ${money(b.amountCents)} · ${late ? '<span style="color:var(--bad);font-weight:700">venceu ' + esc(dateLabel(b.dueDate)) + '</span>' : b.dueDate === state.today ? '<b>vence hoje!</b>' : 'vence ' + esc(dateLabel(b.dueDate, { weekday: true }))}</div></div>
+            <button class="btn btn-sm ${late ? 'btn-ghost' : 'btn-lime'}" data-pay="${esc(b.id)}">Paguei ✓</button>
+          </div>`;
+        }).join('') : emptyState('🧘', 'Nada vencendo por agora', 'Lance contas com data de vencimento e marque “ainda vou pagar” para aparecerem aqui.')}
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🧾 Últimos lançamentos de ${esc(monthName(month))}</h3><a href="/app/historico?m=${month}">Ver histórico →</a></div>
+        <div class="tx-list" id="recent">${recent.length ? recent.map((e) => txRow(e.tx, e)).join('') : emptyState('🌵', 'Nenhum lançamento neste mês', 'Toque no + para registrar o primeiro.')}</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card card-dark">
+        <div class="card-head"><h3>🏆 Placar de ${esc(monthName(month))}</h3><a href="/app/placar?m=${month}" style="color:#b8b8b3">Detalhes →</a></div>
+        <div class="versus">
+          ${[me, other].map((u, i) => `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="player">
+            ${lead && lead.email === u.email ? '<span class="crown" aria-label="liderando">👑</span>' : ''}
+            <span class="avatar lg ${u.color}">${esc(u.avatar)}</span><b>${esc(u.name)}</b>
+            <span class="pts num">${sb[u.email].month}<small> pts</small></span></div>`).join('')}
+        </div>
+        <div class="tug" role="img" aria-label="${esc(me.name)} ${myS.month} pontos, ${esc(other.name)} ${otS.month} pontos">
+          <i class="${me.color}" style="width:${totalPts ? (myS.month / totalPts) * 100 : 50}%"></i><i class="${other.color}" style="width:${totalPts ? (otS.month / totalPts) * 100 : 50}%"></i>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:1rem;flex-wrap:wrap">
+          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} dia(s) seguidos${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
+          <span class="small" style="color:#b8b8b3">${lvl.emoji} ${esc(lvl.name)}</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🎯 Metas do mês</h3><a href="/app/metas?m=${month}">Gerenciar →</a></div>
+        ${goals.length ? goals.slice(0, 4).map((g) => miniGoal(g)).join('') : emptyState('🎯', 'Sem metas neste mês', '', `<a class="btn btn-sm btn-primary" href="/app/metas?m=${month}">Criar meta ou duelo</a>`)}
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>🍰 Para onde foi o dinheiro</h3><a href="/app/relatorios?m=${month}">Relatórios →</a></div>
+        ${hbars(cats, { total: t.expense, empty: 'Sem gastos neste mês.' })}
+      </div>
+
+      <div class="card tip"><span class="t-emoji">${esc(tip[0])}</span><div><b class="small">Dica do Suemari</b><p class="small muted">${esc(tip[1])}</p></div></div>
+    </div>
+  </div>`;
+
+  el.querySelectorAll('[data-count]').forEach((k) => countUp(k, Number(k.dataset.count), money));
+  void isCurrent;
+}
+
+function miniGoal(g) {
+  const s = goalStatus(state, g);
+  if (g.kind === 'duelo') {
+    const leader = s.leader === 'empate' ? 'Empate técnico 🤝' : `${state.users.find((u) => u.email === s.leader).name} na frente`;
+    return `<div class="goal"><div class="g-top"><span class="g-emoji">${esc(g.emoji)}</span><span class="g-title">${esc(g.title)}<small>${esc(leader)}</small></span><span class="tag dark">duelo</span></div></div>`;
+  }
+  const ratio = Math.min(1, s.ratio);
+  const cls = g.kind === 'teto' ? (s.status === 'ok' ? 'good' : s.status === 'atencao' ? 'warn' : 'bad') : s.ratio >= 1 ? 'good' : 'lime';
+  const label = g.kind === 'teto' ? `${money(s.spent)} de ${money(s.limit)}` : `${money(Math.max(0, s.saved))} de ${money(s.target)}`;
+  return `<div class="goal"><div class="g-top"><span class="g-emoji">${esc(g.emoji)}</span><span class="g-title">${esc(g.title)}<small>${label}</small></span><b class="small">${pct(s.ratio)}</b></div>
+    <div class="progress ${cls}"><i style="width:${ratio * 100}%"></i></div></div>`;
+}
+
+async function copyFixed(month) {
+  const from = addMonths(month, -1);
+  const list = fixedToCopy(state, from, month);
+  const items = list.map((t) => ({
+    kind: t.kind, name: t.name, category: t.category, amount: t.amountCents / 100, precision: t.precision,
+    type: 'fixo', date: sameDayIn(t.date, month), owner: t.owner, description: t.description, merchant: t.merchant,
+    paymentMethod: t.paymentMethod, installments: 1,
+    cardDueDate: t.paymentMethod === 'credito' && t.cardDueDate ? sameDayIn(t.cardDueDate, addMonths(ymOf(t.cardDueDate), 1)) : null,
+    dueDate: t.dueDate ? sameDayIn(t.dueDate, addMonths(ymOf(t.dueDate), 1)) : null,
+    status: t.kind === 'expense' && t.dueDate ? 'pendente' : 'pago',
+  }));
+  try {
+    const created = await createTxBulk(items);
+    confetti({ count: 80 });
+    toast(`${created.length} lançamento(s) fixo(s) adicionados em ${monthName(month)}. Confira os valores estimados!`, { emoji: '📌' });
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+mountPage({
+  page: 'painel',
+  title: 'Painel',
+  monthPicker: true,
+  sub: () => `${greeting()}, ${state.me.name}! ${state.me.avatar}`,
+  render(el, ctx) {
+    render(el, ctx);
+    if (!el.dataset.bound) {
+      el.dataset.bound = '1';
+      bindTxActions(el);
+      el.addEventListener('click', (e) => {
+        const n = e.target.closest('[data-new]');
+        if (n) openTxForm({ kind: n.dataset.new });
+        const p = e.target.closest('[data-pay]');
+        if (p) { const tx = state.transactions.find((t) => t.id === p.dataset.pay); if (tx) payBill(tx, p); }
+        if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
+      });
+    }
+  },
+});
+void $;

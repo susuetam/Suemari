@@ -1,0 +1,228 @@
+'use strict';
+/** Rotas da API REST (/api/*). Todas, exceto /api/auth/*, exigem sessão. */
+const store = require('./db');
+const auth = require('./auth');
+const v = require('./validate');
+const catalog = require('./catalog');
+const { USERS, SESSION_DAYS, TIMEZONE } = require('./config');
+
+const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const publicUser = (u) => ({ email: u.email, name: u.name, avatar: u.avatar, color: u.color, hasPassword: !!u.pass });
+const users = () => USERS.map((u) => publicUser(store.get().users[u.email]));
+
+function findTx(id) {
+  const tx = store.get().transactions.find((t) => t.id === id);
+  if (!tx) throw new HttpError(404, 'Lançamento não encontrado.');
+  return tx;
+}
+function findGoal(id) {
+  const g = store.get().goals.find((x) => x.id === id);
+  if (!g) throw new HttpError(404, 'Meta não encontrada.');
+  return g;
+}
+
+function newTransaction(body, email) {
+  const t = v.transaction(body);
+  const now = new Date().toISOString();
+  return {
+    id: store.id('tx'),
+    ...t,
+    paidAt: null,
+    paidBy: null,
+    paidOnTime: false,
+    createdBy: email,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Rotas públicas de autenticação
+// ---------------------------------------------------------------------------
+async function authRoutes(ctx) {
+  const { method, path, body, ip, res } = ctx;
+  const db = store.get();
+
+  if (method === 'POST' && path === '/api/auth/check') {
+    const email = auth.normalizeEmail(body.email);
+    if (!auth.isAllowed(email)) return { allowed: false };
+    return { allowed: true, hasPassword: !!db.users[email].pass, name: db.users[email].name };
+  }
+
+  if (method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {
+    const email = auth.normalizeEmail(body.email);
+    const key = `${ip}|${email}`;
+    if (auth.limited(key)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    if (!auth.isAllowed(email)) {
+      auth.fail(key);
+      throw new HttpError(403, 'Este e-mail não tem acesso ao Suemari. O app é exclusivo do casal. 💛');
+    }
+    const user = db.users[email];
+    const password = String(body.password || '');
+
+    if (path === '/api/auth/setup') {
+      if (!auth.setupCode) throw new HttpError(503, 'Defina a variável SUEMARI_SETUP_CODE na hospedagem e publique de novo.');
+      if (!auth.safeEqual(String(body.code || '').trim(), auth.setupCode)) {
+        auth.fail(key);
+        throw new HttpError(401, 'Código de acesso incorreto. Ele aparece no terminal onde o servidor está rodando.');
+      }
+      if (password.length < 6) throw new HttpError(400, 'A senha precisa ter pelo menos 6 caracteres.');
+      if (password.length > 200) throw new HttpError(400, 'Senha longa demais.');
+      user.pass = auth.hashPassword(password);
+      // redefinir a senha derruba as sessões antigas dessa pessoa
+      for (const [k, s] of Object.entries(db.sessions)) if (s.email === email) delete db.sessions[k];
+    } else {
+      if (!user.pass) throw new HttpError(409, 'Primeiro acesso: crie sua senha.');
+      if (!auth.verifyPassword(password, user.pass)) {
+        auth.fail(key);
+        throw new HttpError(401, 'E-mail ou senha incorretos.');
+      }
+    }
+    auth.clearFails(key);
+    const token = auth.createSession(email);
+    await store.save();
+    res.setHeader('Set-Cookie', auth.cookieHeader(token, SESSION_DAYS * 86400));
+    return { ok: true, me: publicUser(user) };
+  }
+
+  if (method === 'POST' && path === '/api/auth/logout') {
+    const s = auth.sessionFrom(ctx.req);
+    if (s) {
+      auth.destroySession(s.token);
+      await store.save();
+    }
+    res.setHeader('Set-Cookie', auth.cookieHeader('', 0));
+    return { ok: true };
+  }
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Rotas autenticadas
+// ---------------------------------------------------------------------------
+async function privateRoutes(ctx, session) {
+  const { method, path, body } = ctx;
+  const db = store.get();
+  const email = session.email;
+  let m;
+
+  if (method === 'GET' && path === '/api/me') return { me: publicUser(session.user) };
+
+  if (method === 'GET' && path === '/api/bootstrap') {
+    return {
+      me: publicUser(session.user),
+      users: users(),
+      catalog,
+      today: todayISO(),
+      transactions: db.transactions,
+      goals: db.goals,
+    };
+  }
+
+  if (method === 'PUT' && path === '/api/profile') {
+    Object.assign(db.users[email], v.profile(body));
+    await store.save();
+    return { me: publicUser(db.users[email]), users: users() };
+  }
+
+  // ---- lançamentos ----
+  if (method === 'POST' && path === '/api/transactions') {
+    const tx = newTransaction(body, email);
+    db.transactions.push(tx);
+    await store.save();
+    return { transaction: tx };
+  }
+
+  if (method === 'POST' && path === '/api/transactions/bulk') {
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length || items.length > 300) throw new HttpError(400, 'Envie de 1 a 300 lançamentos.');
+    const created = items.map((it) => newTransaction(it, email));
+    db.transactions.push(...created);
+    await store.save();
+    return { transactions: created };
+  }
+
+  if ((m = path.match(/^\/api\/transactions\/([\w-]+)$/))) {
+    const tx = findTx(m[1]);
+    if (method === 'PUT') {
+      const clean = v.transaction(body, { ...tx, amount: undefined });
+      Object.assign(tx, clean, { updatedAt: new Date().toISOString() });
+      if (tx.status === 'pendente') Object.assign(tx, { paidAt: null, paidBy: null, paidOnTime: false });
+      await store.save();
+      return { transaction: tx };
+    }
+    if (method === 'DELETE') {
+      db.transactions = db.transactions.filter((t) => t.id !== tx.id);
+      await store.save();
+      return { ok: true, deleted: tx };
+    }
+  }
+
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/pay$/))) {
+    const tx = findTx(m[1]);
+    if (tx.kind !== 'expense') throw new HttpError(400, 'Só despesas têm status de pagamento.');
+    if (body.paid === false) {
+      Object.assign(tx, { status: 'pendente', paidAt: null, paidBy: null, paidOnTime: false });
+    } else {
+      const today = todayISO();
+      Object.assign(tx, { status: 'pago', paidAt: today, paidBy: email, paidOnTime: !!tx.dueDate && today <= tx.dueDate });
+    }
+    tx.updatedAt = new Date().toISOString();
+    await store.save();
+    return { transaction: tx };
+  }
+
+  // ---- metas ----
+  if (method === 'POST' && path === '/api/goals') {
+    const g = { id: store.id('goal'), ...v.goal(body), createdBy: email, createdAt: new Date().toISOString() };
+    db.goals.push(g);
+    await store.save();
+    return { goal: g };
+  }
+
+  if (method === 'POST' && path === '/api/goals/copy') {
+    const from = v.month(body.from, 'de');
+    const to = v.month(body.to, 'para');
+    const src = db.goals.filter((g) => g.month === from);
+    const existing = new Set(db.goals.filter((g) => g.month === to).map((g) => `${g.kind}|${g.title}`));
+    const created = src
+      .filter((g) => !existing.has(`${g.kind}|${g.title}`))
+      .map((g) => ({ ...g, id: store.id('goal'), month: to, createdBy: email, createdAt: new Date().toISOString() }));
+    db.goals.push(...created);
+    await store.save();
+    return { goals: created };
+  }
+
+  if ((m = path.match(/^\/api\/goals\/([\w-]+)$/))) {
+    const g = findGoal(m[1]);
+    if (method === 'PUT') {
+      const merged = { ...g, ...body, limit: body.limit ?? (g.limitCents ?? 0) / 100, target: body.target ?? (g.targetCents ?? 0) / 100 };
+      Object.assign(g, v.goal(merged), { updatedAt: new Date().toISOString() });
+      await store.save();
+      return { goal: g };
+    }
+    if (method === 'DELETE') {
+      db.goals = db.goals.filter((x) => x.id !== g.id);
+      await store.save();
+      return { ok: true, deleted: g };
+    }
+  }
+
+  // ---- backup ----
+  if (method === 'GET' && path === '/api/export') {
+    ctx.res.setHeader('Content-Disposition', `attachment; filename="suemari-backup-${todayISO()}.json"`);
+    return { exportedAt: new Date().toISOString(), users: users(), transactions: db.transactions, goals: db.goals };
+  }
+
+  return undefined;
+}
+
+module.exports = { authRoutes, privateRoutes, HttpError, todayISO };
