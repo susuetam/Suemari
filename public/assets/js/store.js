@@ -101,8 +101,8 @@ export async function deleteTx(id) {
   commit();
   return deleted;
 }
-export async function payTx(id, paid = true) {
-  const { transaction } = await api(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid } });
+export async function payTx(id, paid = true, month) {
+  const { transaction } = await api(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid, ...(month ? { month } : {}) } });
   state.transactions = state.transactions.map((t) => (t.id === id ? transaction : t));
   commit();
   return transaction;

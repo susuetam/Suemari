@@ -6,6 +6,16 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { USERS, SESSION_DAYS, TIMEZONE } = require('./config');
 
+// --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
+const pad2 = (n) => String(n).padStart(2, '0');
+const addMonthsYm = (ym, n) => { const [y, mo] = ym.split('-').map(Number); const t = y * 12 + mo - 1 + n; return `${Math.floor(t / 12)}-${pad2((t % 12) + 1)}`; };
+const dayInYm = (ym, day) => { const [y, mo] = ym.split('-').map(Number); const last = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return `${ym}-${pad2(Math.min(day, last))}`; };
+function monthlyStartYm(tx) {
+  if (tx.autoDay) { const ym = tx.date.slice(0, 7); return dayInYm(ym, tx.autoDay) >= tx.date ? ym : addMonthsYm(ym, 1); }
+  return (tx.cardDueDate || tx.date).slice(0, 7);
+}
+const monthlyDueDate = (tx, ym) => dayInYm(ym, tx.autoDay || Number((tx.cardDueDate || tx.date).slice(8, 10)));
+
 const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
 
 class HttpError extends Error {
@@ -169,10 +179,20 @@ async function privateRoutes(ctx, session) {
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/pay$/))) {
     const tx = findTx(m[1]);
     if (tx.kind !== 'expense') throw new HttpError(400, 'Só despesas têm status de pagamento.');
-    if (body.paid === false) {
+    const today = todayISO();
+
+    // Contas que se repetem todo mês (Pix/débito automático, assinatura mensal no cartão):
+    // o "paguei" é guardado mês a mês.
+    if (tx.recurrence === 'mensal') {
+      const ym = v.month(body.month, 'mês da conta');
+      const start = monthlyStartYm(tx);
+      if (ym < start || (tx.endMonth && ym > tx.endMonth)) throw new HttpError(400, 'Essa conta não tem cobrança nesse mês.');
+      tx.paidMonths ||= {};
+      if (body.paid === false) delete tx.paidMonths[ym];
+      else tx.paidMonths[ym] = { paidAt: today, paidBy: email, onTime: today <= monthlyDueDate(tx, ym) };
+    } else if (body.paid === false) {
       Object.assign(tx, { status: 'pendente', paidAt: null, paidBy: null, paidOnTime: false });
     } else {
-      const today = todayISO();
       Object.assign(tx, { status: 'pago', paidAt: today, paidBy: email, paidOnTime: !!tx.dueDate && today <= tx.dueDate });
     }
     tx.updatedAt = new Date().toISOString();

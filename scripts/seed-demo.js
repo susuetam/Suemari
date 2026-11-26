@@ -64,7 +64,7 @@ for (let off = -3; off <= 0; off++) {
     const due = day(m, dueDay);
     const paid = !cur || due < today || dueDay <= TD - 2;
     tx({ name, category, type: 'fixo', owner, date: day(m, Math.max(1, dueDay - 3)), dueDate: due, amountCents: cents, paymentMethod: 'boleto',
-      status: paid ? 'pago' : 'pendente', paidAt: paid ? (due < today ? day(m, dueDay - 1) : null) : null, paidBy: paid ? (rnd() > .5 ? SUE : MARI) : null, paidOnTime: paid, ...extra });
+      status: paid ? 'pago' : 'pendente', paidAt: paid ? (due < today ? day(m, name === 'Aluguel' ? dueDay - 4 : dueDay) : null) : null, paidBy: paid ? (rnd() > .5 ? SUE : MARI) : null, paidOnTime: paid, ...extra });
   };
   fixedPaid('Aluguel', 'casa', 220000, 10);
   fixedPaid('Condomínio', 'casa', 48000, 10);

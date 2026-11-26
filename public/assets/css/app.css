@@ -269,3 +269,36 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .emoji-pick button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--paper); cursor: pointer; font-size: 1.35rem; transition: transform .15s var(--ease-pop); }
 .emoji-pick button:hover { transform: scale(1.1); }
 .emoji-pick button.on { background: var(--lime); border-color: var(--ink); }
+
+/* "Paguei" — caixinha de pagamento das contas */
+.paycheck {
+  border: 1.5px solid var(--border); background: var(--paper); border-radius: 999px; padding: .32rem .7rem;
+  font-weight: 800; font-size: .78rem; cursor: pointer; white-space: nowrap; color: var(--muted);
+  transition: all .2s var(--ease-pop);
+}
+.paycheck:hover { border-color: var(--ink); color: var(--ink); }
+.paycheck.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.paycheck:active { transform: scale(.92); }
+.tx .t-actions .paycheck { margin-right: .3rem; }
+.tx .t-actions:has(.paycheck) { opacity: 1; }
+
+/* lista "Contas do mês" no painel */
+.checklist { display: grid; }
+.check-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .6rem .2rem; border-bottom: 1px dashed var(--border); }
+.check-row:last-child { border-bottom: 0; }
+.check-row .box {
+  width: 30px; height: 30px; border-radius: 10px; border: 2px solid #cfcfca; background: var(--paper); cursor: pointer;
+  display: grid; place-items: center; font-size: 1rem; font-weight: 900; color: transparent; transition: all .2s var(--ease-pop);
+}
+.check-row .box:hover { border-color: var(--ink); transform: scale(1.06); }
+.check-row.paid .box { background: var(--lime); border-color: var(--ink); color: var(--ink); animation: tick .35s var(--ease-pop); }
+@keyframes tick { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } }
+.check-row .c-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-row.paid .c-name { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
+.check-row .c-meta { font-size: .78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-top: .15rem; }
+.check-row .c-amt { font-weight: 800; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.check-row .c-amt small { display: block; font-size: .7rem; font-weight: 700; }
+.check-row.late .c-amt small { color: var(--bad); }
+.bills-progress { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); margin: .2rem 0 .5rem; }
+.bills-progress b { color: var(--ink); }
+.all-paid { text-align: center; padding: .6rem; border-radius: 14px; background: var(--lime-soft); font-weight: 800; margin-bottom: .6rem; }

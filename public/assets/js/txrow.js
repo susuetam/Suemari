@@ -3,7 +3,7 @@ import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx
 import { esc, money, dateLabel, dayNum, monthShort, ymOf, addMonths } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti } from './ui.js';
 import { openTxForm } from './txform.js';
-import { monthlyStartYm } from './domain.js';
+import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 
 /** @param entry opcional: {cents, inst, n} quando a linha representa uma parcela */
@@ -22,11 +22,14 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   if (tx.precision === 'estimado') tags.push('<span class="tag warn">≈ estimado</span>');
   if (monthlySub) { /* já marcada como mensal */ } else if (entry && entry.n > 1) tags.push(`<span class="tag lime">parcela ${entry.inst}/${entry.n}</span>`);
   else if (tx.installments > 1) tags.push(`<span class="tag lime">${tx.installments}x</span>`);
-  if (isExp && tx.dueDate) {
-    if (tx.status === 'pendente') {
-      const late = tx.dueDate < state.today;
-      tags.push(`<span class="tag ${late ? 'bad' : 'warn'}">${late ? '⚠️ venceu' : '⏳ vence'} ${tx.type === 'fixo' ? `dia ${dayNum(tx.dueDate)}` : dateLabel(tx.dueDate)}</span>`);
-    } else tags.push(`<span class="tag good">✓ pago${tx.paidOnTime ? ' em dia' : ''}</span>`);
+  // situação de pagamento (contas fixas de qualquer forma de pagamento e contas com vencimento)
+  const isBill = isExp && (tx.type === 'fixo' || tx.dueDate) && (!isMonthly(tx) || entry);
+  const oc = isBill ? occurrence(tx, entry, state.today) : null;
+  if (oc) {
+    const dueWord = tx.autoDay ? 'desconta' : isMonthly(tx) ? 'fatura' : 'vence';
+    if (oc.paid) tags.push(`<span class="tag good">✓ paga${oc.early ? ` · ⚡ adiantada ${oc.early} dia${oc.early > 1 ? 's' : ''}` : oc.onTime ? ' em dia' : ''}</span>`);
+    else if (oc.confirm) tags.push(`<span class="tag warn">🔄 descontou dia ${dayNum(oc.due)} · confirme</span>`);
+    else if (oc.due) tags.push(`<span class="tag ${oc.late ? 'bad' : 'warn'}">${oc.late ? `⚠️ atrasada · venceu ${dateLabel(oc.due)}` : `⏳ ${dueWord} ${tx.type === 'fixo' ? `dia ${dayNum(oc.due)}` : dateLabel(oc.due)}`}</span>`);
   }
   if (tx.merchant) tags.push(`<span class="tag">🏪 ${esc(tx.merchant)}</span>`);
 
@@ -41,7 +44,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
     ${actions ? `<div class="t-actions">
-      ${isExp && tx.status === 'pendente' ? `<button class="icon-btn" data-act="pay" title="Marcar como pago" aria-label="Marcar ${esc(tx.name)} como pago">✅</button>` : ''}
+      ${oc ? `<button class="paycheck ${oc.paid ? 'on' : ''}" data-act="toggle-pay" data-ym="${esc(entry?.ym || '')}" aria-pressed="${oc.paid}" title="${oc.paid ? 'Desmarcar pagamento' : 'Marcar como paga'}">${oc.paid ? '✓ Paga' : '☐ Paguei'}</button>` : ''}
       ${monthlySub ? (tx.endMonth
         ? `<button class="icon-btn" data-act="resume" title="Reativar assinatura" aria-label="Reativar ${esc(tx.name)}">▶️</button>`
         : `<button class="icon-btn" data-act="end" title="Encerrar assinatura" aria-label="Encerrar ${esc(tx.name)}">⏹️</button>`) : ''}
@@ -52,18 +55,27 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   </div>`;
 }
 
-export async function payBill(tx, anchor) {
+/** Marca/desmarca "paguei" (no mês da ocorrência, quando a conta é mensal). */
+export async function togglePay(tx, entry, anchor) {
+  const before = occurrence(tx, entry, state.today);
+  const month = isMonthly(tx) ? entry?.ym : undefined;
   try {
-    const t = await payTx(tx.id, true);
-    if (t.paidOnTime) {
+    const t = await payTx(tx.id, !before.paid, month);
+    if (before.paid) return toast(`${t.name}: pagamento desmarcado.`, { emoji: '↩️' });
+    const now = occurrence(t, entry, state.today);
+    const undo = { action: 'Desfazer', onAction: () => payTx(t.id, false, month).catch(toastError) };
+    if (now.onTime) {
       pointsPop('+5 pts', anchor);
-      confetti({ count: 60 });
-      toast(`${t.name} paga em dia! Pontualidade é tudo.`, { emoji: '⏰' });
-    } else toast(`${t.name} marcada como paga.`, { emoji: '✅', action: 'Desfazer', onAction: () => payTx(t.id, false).catch(toastError) });
+      if (now.early) {
+        confetti({ count: 70 });
+        toast(`${t.name} adiantada ${now.early} dia${now.early > 1 ? 's' : ''}! ⚡ Organização nível máximo.`, { emoji: '⚡', ...undo });
+      } else toast(`${t.name} paga em dia! Pontualidade é tudo.`, { emoji: '⏰', ...undo });
+    } else toast(`${t.name} marcada como paga.`, { emoji: '✅', ...undo });
   } catch (err) {
     toastError(err);
   }
 }
+export const payBill = (tx, anchor) => togglePay(tx, null, anchor);
 
 /** Delegação de eventos para listas de lançamentos. */
 export function bindTxActions(container) {
@@ -77,6 +89,11 @@ export function bindTxActions(container) {
     if (act === 'edit') return openTxForm({ tx });
     if (act === 'dup') return openTxForm({ tx, duplicate: true });
     if (act === 'pay') return payBill(tx, btn);
+    if (act === 'toggle-pay') {
+      const ym = btn.dataset.ym;
+      const entry = ym ? entriesFor(tx, ym).find((x) => x.ym === ym) || null : null;
+      return togglePay(tx, entry, btn);
+    }
     if (act === 'end') {
       const start = monthlyStartYm(tx);
       const today = ymOf(state.today);

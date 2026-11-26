@@ -171,7 +171,8 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
         </div>` : '<div></div>'}
       </div>
 
-      ${isExp ? `<label class="switch" id="paid-switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>` : ''}
+      ${isExp ? `<label class="switch" id="paid-switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>
+      <p class="hint" id="paid-hint" style="margin-top:-.5rem"></p>` : ''}
 
       <div class="field">
         <span class="label">${isExp ? 'De quem é o gasto?' : 'Quem recebeu?'}</span>
@@ -219,7 +220,11 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
     const isAutoM = ['pix_auto', 'debito_auto'].includes(val('paymentMethod'));
     $('#auto-box', root).style.display = isAutoM ? 'grid' : 'none';
     $('#due-field', root).style.visibility = isAutoM ? 'hidden' : '';
-    $('#paid-switch', root).style.display = isAutoM ? 'none' : '';
+    const monthlyAny = isAutoM || (isCredit && val('category') === 'assinaturas' && val('recurrence') === 'mensal');
+    $('#paid-switch', root).style.display = monthlyAny ? 'none' : '';
+    $('#paid-hint', root).textContent = monthlyAny
+      ? '✅ Como se repete todo mês, o “Paguei” é marcado mês a mês no painel, em 📌 Contas do mês.'
+      : val('type') === 'fixo' ? 'Conta fixa: ela também aparece no painel, em 📌 Contas do mês, com o “Paguei”.' : '';
     $('#f-date-label', root).textContent = isAutoM ? 'Data de início (adesão)' : 'Data do gasto';
     if (isAutoM) {
       const fx = root.querySelector('input[name=type][value=fixo]'); if (fx && !fx.checked) fx.checked = true;

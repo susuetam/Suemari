@@ -176,10 +176,15 @@ export function pointEvents(state) {
     count[k] = (count[k] || 0) + 1;
     if (count[k] <= 50) events.push({ email: tx.createdBy, ym, pts: 2, emoji: '📝', label: 'Lançamentos registrados', type: 'registro' });
   }
-  // contas pagas em dia (+5)
+  // contas pagas em dia ou adiantadas (+5) — inclusive as mensais, mês a mês
   for (const tx of state.transactions) {
     if (tx.paidOnTime && tx.paidAt && emails.includes(tx.paidBy)) {
       events.push({ email: tx.paidBy, ym: ymOf(tx.paidAt), pts: 5, emoji: '⏰', label: 'Contas pagas em dia', type: 'pontual' });
+    }
+    for (const info of Object.values(tx.paidMonths || {})) {
+      if (info.onTime && info.paidAt && emails.includes(info.paidBy)) {
+        events.push({ email: info.paidBy, ym: ymOf(info.paidAt), pts: 5, emoji: '⏰', label: 'Contas pagas em dia', type: 'pontual' });
+      }
     }
   }
   // metas de meses fechados
@@ -282,7 +287,8 @@ export function streak(state, email) {
 export function achievements(state, email) {
   const txs = state.transactions;
   const mineCreated = txs.filter((t) => t.createdBy === email);
-  const paidOnTime = txs.filter((t) => t.paidOnTime && t.paidBy === email).length;
+  const paidOnTime = txs.filter((t) => t.paidOnTime && t.paidBy === email).length
+    + txs.reduce((n, t) => n + Object.values(t.paidMonths || {}).filter((i) => i.onTime && i.paidBy === email).length, 0);
   const exactExpenses = mineCreated.filter((t) => t.kind === 'expense' && t.precision === 'exato').length;
   const ev = pointEvents(state).filter((e) => e.email === email);
   const duelWins = ev.filter((e) => e.type === 'duelo').length;
@@ -337,4 +343,51 @@ export function fixedToCopy(state, from, to) {
   return state.transactions.filter(
     (t) => t.type === 'fixo' && ymOf(t.date) === from && !(t.paymentMethod === 'credito' && t.installments > 1) && !isMonthly(t) && !inTarget.has(key(t)),
   );
+}
+
+// ---------------------------------------------------------------------------
+// "Paguei": situação de cada conta no mês
+// ---------------------------------------------------------------------------
+/** Situação de uma ocorrência (mensal: por mês; avulsa: pelo status do lançamento). */
+export function occurrence(tx, entry, today) {
+  const monthly = isMonthly(tx);
+  const due = monthly ? entry?.date || null : tx.dueDate || null;
+  const info = monthly
+    ? (entry ? tx.paidMonths?.[entry.ym] : null) || null
+    : tx.status === 'pago' ? { paidAt: tx.paidAt, paidBy: tx.paidBy, onTime: tx.paidOnTime } : null;
+  const paid = !!info;
+  const early = paid && info.paidAt && due && info.paidAt < due ? daysBetween(info.paidAt, due) : 0;
+  return {
+    monthly, due, paid,
+    paidAt: info?.paidAt || null, paidBy: info?.paidBy || null, onTime: !!info?.onTime, early,
+    // automático com data passada: o dinheiro já saiu sozinho — só falta confirmar (não é atraso)
+    late: !paid && !!due && due < today && !isAuto(tx),
+    confirm: !paid && !!due && due <= today && isAuto(tx),
+    dueToday: !paid && due === today && !isAuto(tx),
+  };
+}
+
+/** Lista de contas do mês: todas as fixas (qualquer forma de pagamento) + contas com vencimento. */
+export function monthBills(state, ym) {
+  const seen = new Set();
+  const out = [];
+  for (const e of monthEntries(state, ym, 'expense')) {
+    const tx = e.tx;
+    if (tx.type !== 'fixo' && !tx.dueDate) continue;
+    // parcelas de compra fixa no crédito: uma linha por lançamento no mês
+    if (!isMonthly(tx)) { if (seen.has(tx.id)) continue; seen.add(tx.id); }
+    out.push({ tx, entry: e, cents: e.cents, ...occurrence(tx, e, state.today) });
+  }
+  // no mês atual, traz também contas avulsas atrasadas de meses anteriores
+  if (ym === ymOf(state.today)) {
+    for (const tx of state.transactions) {
+      if (tx.kind !== 'expense' || isMonthly(tx) || seen.has(tx.id)) continue;
+      if (tx.status === 'pendente' && tx.dueDate && tx.dueDate < `${ym}-01`) {
+        seen.add(tx.id);
+        out.push({ tx, entry: null, cents: tx.amountCents, ...occurrence(tx, null, state.today), carried: true });
+      }
+    }
+  }
+  const rank = (b) => (b.paid ? 2 : b.late ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b) || (a.due || '9999').localeCompare(b.due || '9999') || a.tx.name.localeCompare(b.tx.name));
 }

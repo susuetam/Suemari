@@ -1,9 +1,9 @@
 import { mountPage } from '../shell.js';
 import { state, partner, category, createTxBulk, currentMonth } from '../store.js';
-import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, upcomingBills, upcomingAuto, fixedToCopy, level } from '../domain.js';
+import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
-import { txRow, bindTxActions, payBill } from '../txrow.js';
+import { txRow, bindTxActions, togglePay } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
@@ -33,8 +33,12 @@ function render(el, { month }) {
   const sb = scoreboard(state, month);
   const myS = sb[me.email], otS = sb[other.email];
   const st = streak(state, me.email);
-  const bills = upcomingBills(state, 15);
-  const autos = upcomingAuto(state, 15);
+  const bills = monthBills(state, month);
+  const paidCount = bills.filter((b) => b.paid).length;
+  const lateCount = bills.filter((b) => b.late).length;
+  const billsCents = bills.reduce((x, b) => x + b.cents, 0);
+  const paidCents = bills.filter((b) => b.paid).reduce((x, b) => x + b.cents, 0);
+  lastBills = bills;
   const goals = state.goals.filter((g) => g.month === month);
   const isCurrent = month === ymOf(state.today);
   const toCopy = fixedToCopy(state, addMonths(month, -1), month);
@@ -74,21 +78,15 @@ function render(el, { month }) {
         <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h3>⏰ Contas a vencer</h3><span class="tag">${bills.length ? `${bills.length} pendente(s)` : 'próximos 15 dias'}${autos.length ? ` · ${autos.length} automático(s)` : ''}</span></div>
-        ${bills.length ? bills.slice(0, 6).map((b) => {
-          const late = b.dueDate < state.today;
-          return `<div class="bill ${late ? 'late' : ''}">
-            <div class="cal"><small>${monShort(b.dueDate)}</small><b>${dayNum(b.dueDate)}</b></div>
-            <div><b>${esc(b.name)}</b><div class="small muted">${category('expense', b.category).emoji} ${money(b.amountCents)} · ${late ? '<span style="color:var(--bad);font-weight:700">venceu ' + esc(dateLabel(b.dueDate)) + '</span>' : b.dueDate === state.today ? '<b>vence hoje!</b>' : 'vence ' + esc(dateLabel(b.dueDate, { weekday: true }))}</div></div>
-            <button class="btn btn-sm ${late ? 'btn-ghost' : 'btn-lime'}" data-pay="${esc(b.id)}">Paguei ✓</button>
-          </div>`;
-        }).join('') : autos.length ? '' : emptyState('🧘', 'Nada vencendo por agora', 'Lance contas com data de vencimento e marque “ainda vou pagar” para aparecerem aqui.')}
-        ${autos.slice(0, 6).map((e) => `<div class="bill">
-            <div class="cal"><small>${monShort(e.date)}</small><b>${dayNum(e.date)}</b></div>
-            <div><b>${esc(e.tx.name)}</b><div class="small muted">${category('expense', e.tx.category).emoji} ${money(e.cents)} · ${e.date === state.today ? '<b>desconta hoje</b>' : 'desconta ' + esc(dateLabel(e.date, { weekday: true }))}</div></div>
-            <span class="tag income">🔄 ${e.tx.paymentMethod === 'pix_auto' ? 'Pix' : 'débito'} automático</span>
-          </div>`).join('')}
+      <div class="card" id="bills-card">
+        <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span></div>
+        ${bills.length ? `
+          ${paidCount === bills.length ? '<div class="all-paid">🎉 Todas as contas do mês pagas! Vocês arrasam.</div>' : `
+          <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada(s)</b>` : 'tudo em dia ✨'}</span></div>`}
+          <div class="progress lime" style="margin-bottom:.6rem"><i style="width:${billsCents ? (paidCents / billsCents) * 100 : 0}%"></i></div>
+          <div class="checklist">${bills.map((b, i) => billRow(b, i)).join('')}</div>
+          <p class="tiny muted" style="margin-top:.6rem">Pagou antes do vencimento? Marque na hora: conta adiantada também vale +5 pts. Dá para avançar o mês ali em cima e já marcar as do mês que vem.</p>`
+        : emptyState('🧘', 'Nenhuma conta fixa neste mês', 'Contas marcadas como “Fixo” (luz, aluguel, assinaturas, débitos automáticos…) aparecem aqui com o “Paguei”.')}
       </div>
 
       <div class="card">
@@ -130,7 +128,32 @@ function render(el, { month }) {
   </div>`;
 
   el.querySelectorAll('[data-count]').forEach((k) => countUp(k, Number(k.dataset.count), money));
+  const allPaid = bills.length > 0 && paidCount === bills.length;
+  if (lastMonth === month && wasAllPaid === false && allPaid) { confetti({ count: 160 }); toast('Todas as contas do mês pagas! 🎉', { emoji: '🏆' }); }
+  wasAllPaid = allPaid;
+  lastMonth = month;
   void isCurrent;
+}
+
+let lastBills = [];
+let wasAllPaid = null;
+let lastMonth = null;
+
+function billRow(b, i) {
+  const t = b.tx;
+  const how = t.autoDay ? `🔄 ${t.paymentMethod === 'pix_auto' ? 'Pix' : 'débito'} automático`
+    : t.paymentMethod === 'credito' ? `💳 ${(state.catalog.CARDS.find((c) => c.key === t.card) || {}).label || 'cartão'}`
+    : (state.catalog.PAYMENT_METHODS.find((m) => m.key === t.paymentMethod) || {}).label || '';
+  const dueWord = t.autoDay ? 'desconta' : t.recurrence === 'mensal' ? 'fatura' : 'vence';
+  const status = b.paid
+    ? `✓ paga ${b.paidAt ? dateLabel(b.paidAt) : ''}${b.early ? ` · ⚡ ${b.early} dia${b.early > 1 ? 's' : ''} adiantada` : ''}`
+    : b.confirm ? `descontou dia ${dayNum(b.due)} · confirme` : b.late ? `atrasada` : b.dueToday ? 'vence hoje!' : b.due ? `${dueWord} ${dateLabel(b.due)}` : 'sem vencimento';
+  return `<div class="check-row ${b.paid ? 'paid' : ''} ${b.late ? 'late' : ''}">
+    <button class="box" data-bill="${i}" role="checkbox" aria-checked="${b.paid}" aria-label="${b.paid ? 'Desmarcar' : 'Marcar'} ${esc(t.name)} como paga">✓</button>
+    <div style="min-width:0"><div class="c-name">${category('expense', t.category).emoji} ${esc(t.name)}${b.carried ? ' <span class="tag bad">mês passado</span>' : ''}</div>
+      <div class="c-meta"><span>${esc(how)}</span>${b.due ? `<span>· ${t.type === 'fixo' ? `todo dia ${dayNum(b.due)}` : dateLabel(b.due)}</span>` : ''}</div></div>
+    <div class="c-amt">${money(b.cents)}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
+  </div>`;
 }
 
 function miniGoal(g) {
@@ -179,8 +202,11 @@ mountPage({
       el.addEventListener('click', (e) => {
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });
-        const p = e.target.closest('[data-pay]');
-        if (p) { const tx = state.transactions.find((t) => t.id === p.dataset.pay); if (tx) payBill(tx, p); }
+        const box = e.target.closest('[data-bill]');
+        if (box) {
+          const b = lastBills[Number(box.dataset.bill)];
+          if (b) togglePay(b.tx, b.entry, box);
+        }
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
       });
     }

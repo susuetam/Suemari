@@ -90,3 +90,25 @@ test('débito/Pix automático desconta todo mês no dia escolhido', async () => 
   const up = upcomingAuto({ today: '2026-11-25', transactions: [{ ...pix, date: '2026-11-01', autoDay: 30 }] }, 15);
   assert.deepEqual(up.map((x) => x.date), ['2026-11-30']);
 });
+
+test('contas do mês: fixas de qualquer forma de pagamento, com adiantamento', async () => {
+  const { monthBills, pointEvents } = await load();
+  const state = {
+    today: '2026-11-25', users: [{ email: A }, { email: B }],
+    transactions: [
+      base({ id: 'luz', name: 'Luz', type: 'fixo', paymentMethod: 'boleto', dueDate: '2026-11-28', status: 'pago', paidAt: '2026-11-25', paidBy: A, paidOnTime: true, date: '2026-11-02' }),
+      base({ id: 'net', name: 'Net', type: 'fixo', paymentMethod: 'debito_auto', recurrence: 'mensal', autoDay: 30, date: '2026-10-01', paidMonths: { '2026-11': { paidAt: '2026-11-20', paidBy: B, onTime: true } } }),
+      base({ id: 'agua', name: 'Água', type: 'fixo', paymentMethod: 'pix', dueDate: '2026-11-10', status: 'pendente', date: '2026-11-01' }),
+      base({ id: 'ifood', name: 'iFood', type: 'variavel', date: '2026-11-03' }),
+    ],
+    goals: [],
+  };
+  const bills = monthBills(state, '2026-11');
+  assert.deepEqual(bills.map((b) => b.tx.id), ['agua', 'luz', 'net'], 'atrasada primeiro, variável fora');
+  assert.equal(bills[0].late, true);
+  assert.equal(bills[1].early, 3, 'luz adiantada 3 dias');
+  assert.equal(bills[2].early, 10, 'net adiantada 10 dias');
+  assert.equal(monthBills(state, '2026-12').find((b) => b.tx.id === 'net').paid, false, 'mês seguinte começa desmarcado');
+  const pts = pointEvents(state).filter((e) => e.type === 'pontual');
+  assert.deepEqual(pts.map((e) => e.email).sort(), [A, B]);
+});

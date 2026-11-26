@@ -122,6 +122,23 @@ test('Pix/débito automático: exige o dia e vira cobrança mensal', async () =>
   assert.equal(u.data.transaction.autoDay, 5);
 });
 
+test('"Paguei" mês a mês nas contas mensais', async () => {
+  const r = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Internet', category: 'contas', amount: 99.9, date: '2026-11-01', owner: 'casal', paymentMethod: 'debito_auto', autoDay: 28 } });
+  const id = r.data.transaction.id;
+  assert.equal((await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: true } })).status, 400, 'mensal exige o mês');
+  assert.equal((await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: true, month: '2026-10' } })).status, 400, 'antes de começar');
+  let p = await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: true, month: '2099-01' } });
+  assert.equal(p.status, 200);
+  assert.equal(p.data.transaction.paidMonths['2099-01'].onTime, true, 'adiantada conta como em dia');
+  assert.equal(p.data.transaction.paidMonths['2099-01'].paidBy, SUE);
+  p = await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: false, month: '2099-01' } });
+  assert.equal(p.data.transaction.paidMonths['2099-01'], undefined);
+  // conta fixa avulsa sem vencimento também pode ser marcada
+  const f = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Faxina', category: 'casa', amount: 150, date: '2026-11-03', owner: 'casal', paymentMethod: 'pix', type: 'fixo', status: 'pendente' } });
+  p = await call(`/api/transactions/${f.data.transaction.id}/pay`, { method: 'POST', body: { paid: true } });
+  assert.equal(p.data.transaction.status, 'pago');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },
