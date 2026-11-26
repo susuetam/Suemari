@@ -824,3 +824,16 @@ html[data-theme="dark"] .check-row .box { border-color: var(--box-border); }
   .filter-top select { min-width: 0; text-overflow: ellipsis; }
 }
 .date-time { grid-template-columns: minmax(0, 1.4fr) minmax(128px, 1fr) !important; }
+
+/* nada de arrastar a página para o lado no celular (cartões em leque, luzes do fundo…) */
+html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
+@supports not (overflow-x: clip) { body { overflow-x: hidden; } }
+.main { overflow-x: clip; }
+.card-stage { touch-action: pan-y; }
+.shell::before { inset: 0; }
+@keyframes glass-drift { to { transform: translate3d(1.5%, -2%, 0) scale(1.04); } }
+@media (max-width: 520px) {
+  .ccard.behind.b1 { transform: translate(4%, -12%) rotate(5deg) scale(.88); }
+  .ccard.behind.b2 { transform: translate(-4%, -10%) rotate(-5deg) scale(.86); }
+  .ccard.behind.b1:hover, .ccard.behind.b2:hover { transform: translate(0, -14%) rotate(0) scale(.9); }
+}
