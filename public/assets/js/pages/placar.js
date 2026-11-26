@@ -3,6 +3,7 @@ import { state, category, partner } from '../store.js';
 import { scoreboard, level, streak, achievements, champions, monthEntries, goalStatus, pointEvents, RULES, isClosed } from '../domain.js';
 import { esc, money, monthLabel, monthName, norm } from '../fmt.js';
 import { emptyState } from '../ui.js';
+import { avatarHtml, avatarText } from '../avatars.js';
 
 function render(el, { month }) {
   const me = state.me;
@@ -49,7 +50,7 @@ function render(el, { month }) {
         const st = streak(state, u.email);
         return `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="player">
           ${lead && lead.email === u.email ? '<span class="crown" style="top:-26px;font-size:2rem">👑</span>' : ''}
-          <span class="avatar xl ${u.color}">${esc(u.avatar)}</span>
+          <span class="avatar xl ${u.color}">${avatarHtml(u.avatar)}</span>
           <b style="font-size:1.2rem">${esc(u.name)}${u.email === me.email ? ' <span class="small" style="color:#b8b8b3">(você)</span>' : ''}</b>
           <span class="pts num">${sb[u.email].month}<small> pts</small></span>
           <span class="level">${lv.emoji} Nível ${lv.n} · ${esc(lv.name)}</span>
@@ -73,14 +74,14 @@ function render(el, { month }) {
         const what = [g.category ? category('expense', g.category).label : '', g.keyword ? `“${g.keyword}”` : ''].filter(Boolean).join(' · ');
         return `<div class="goal"><div class="g-top"><span class="g-emoji">${esc(g.emoji)}</span><span class="g-title">${esc(g.title)}<small>${esc(what)}</small></span>
           <span class="tag ${s.leader === 'empate' ? '' : 'lime'}">${s.leader === 'empate' ? '🤝 empate' : `👑 ${esc(users.find((u) => u.email === s.leader).name)}`}</span></div>
-          <div class="duel">${users.map((u, i) => `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="side ${i ? 'right' : ''} ${s.leader === u.email ? 'lead' : ''}"><span class="avatar ${u.color}">${esc(u.avatar)}</span><span class="num">${money(s.sums[u.email])}</span></div>`).join('')}</div></div>`;
+          <div class="duel">${users.map((u, i) => `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="side ${i ? 'right' : ''} ${s.leader === u.email ? 'lead' : ''}"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span class="num">${money(s.sums[u.email])}</span></div>`).join('')}</div></div>`;
       }).join('') : emptyState('⚔️', 'Nenhum duelo neste mês', 'Desafie seu amor: quem pede menos iFood? Quem gasta menos com roupas?', `<a class="btn btn-sm btn-lime" href="/app/metas?m=${month}">Lançar um duelo</a>`)}
     </div>
 
     <div class="card">
       <div class="card-head"><h3>✨ De onde vieram os pontos</h3><span class="tag">${esc(monthLabel(month))}</span></div>
       <div class="grid cols-2" style="gap:1.2rem">
-        ${users.map((u) => `<div><div class="row" style="margin-bottom:.6rem"><span class="avatar ${u.color}">${esc(u.avatar)}</span><b>${esc(u.name)}</b><b class="num" style="margin-left:auto">${sb[u.email].month} pts</b></div>
+        ${users.map((u) => `<div><div class="row" style="margin-bottom:.6rem"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><b>${esc(u.name)}</b><b class="num" style="margin-left:auto">${sb[u.email].month} pts</b></div>
           ${sb[u.email].breakdown.length ? `<div class="rules">${sb[u.email].breakdown.map((b) => `<div class="small"><span>${esc(b.emoji)}</span><span>${esc(b.label)}${b.n > 1 ? ` ×${b.n}` : ''}</span><b class="pts">+${b.pts}</b></div>`).join('')}</div>` : '<p class="small muted">Ainda sem pontos neste mês.</p>'}
         </div>`).join('')}
       </div>
@@ -89,7 +90,7 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>🔬 Raio-X: quem gastou menos?</h3><span class="tag">por categoria</span></div>
-      ${catRows.length ? `<table class="tbl"><thead><tr><th>Categoria</th>${users.map((u) => `<th class="r">${esc(u.avatar)} ${esc(u.name)}</th>`).join('')}</tr></thead>
+      ${catRows.length ? `<table class="tbl"><thead><tr><th>Categoria</th>${users.map((u) => `<th class="r">${avatarHtml(u.avatar)} ${esc(u.name)}</th>`).join('')}</tr></thead>
         <tbody>${catRows.map(([k, row]) => `<tr><td>${category('expense', k).emoji} ${esc(category('expense', k).label)}</td>${users.map((u) => cell(row, u)).join('')}</tr>`).join('')}</tbody></table>
         <p class="tiny muted" style="margin-top:.6rem">👑 = gastou menos. Só entram gastos marcados como de cada um (não os do casal).</p>`
       : emptyState('🔬', 'Sem gastos individuais neste mês', 'Ao lançar, escolha de quem é o gasto para ele entrar na disputa.')}
@@ -97,7 +98,7 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>🏪 Por estabelecimento</h3><span class="tag">top 6</span></div>
-      ${shopRows.length ? `<table class="tbl"><thead><tr><th>Onde</th>${users.map((u) => `<th class="r">${esc(u.avatar)} ${esc(u.name)}</th>`).join('')}</tr></thead>
+      ${shopRows.length ? `<table class="tbl"><thead><tr><th>Onde</th>${users.map((u) => `<th class="r">${avatarHtml(u.avatar)} ${esc(u.name)}</th>`).join('')}</tr></thead>
         <tbody>${shopRows.map((row) => `<tr><td>${esc(row.label)}</td>${users.map((u) => cell(row, u)).join('')}</tr>`).join('')}</tbody></table>`
       : emptyState('🏪', 'Nenhum estabelecimento informado', 'Preencha “Estabelecimento” (iFood, Assaí, Shein…) para comparar aqui.')}
     </div>
@@ -109,7 +110,7 @@ function render(el, { month }) {
           const o = ach[other.email][i];
           const owners = users.filter((u) => ach[u.email][i].unlocked);
           return `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}">
-            ${owners.length ? `<span class="b-owner">${owners.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)} tem">${esc(u.avatar)}</span>`).join('')}</span>` : ''}
+            ${owners.length ? `<span class="b-owner">${owners.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)} tem">${avatarHtml(u.avatar)}</span>`).join('')}</span>` : ''}
             <span class="b-ico">${esc(a.emoji)}</span><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
             ${a.unlocked ? '' : `<span class="b-prog" title="${a.value}/${a.goal}"><i style="width:${a.ratio * 100}%"></i></span><small>${a.value}/${a.goal}${o.unlocked ? ` · ${esc(other.name)} já tem!` : ''}</small>`}
           </div>`;
@@ -120,7 +121,7 @@ function render(el, { month }) {
     <div class="card">
       <div class="card-head"><h3>🏆 Campeões dos meses</h3></div>
       ${champs.length ? champs.slice(0, 8).map((c) => `<div class="champ"><span class="m">${esc(monthLabel(c.ym))}</span>
-        ${c.winner === 'empate' ? '<span>🤝 Empate</span>' : (() => { const u = users.find((x) => x.email === c.winner); return `<span class="avatar ${u.color}">${esc(u.avatar)}</span><b>${esc(u.name)}</b>`; })()}
+        ${c.winner === 'empate' ? '<span>🤝 Empate</span>' : (() => { const u = users.find((x) => x.email === c.winner); return `<span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><b>${esc(u.name)}</b>`; })()}
         <span class="num small muted" style="margin-left:auto">${users.map((u) => `${c.scores[u.email]}`).join(' × ')}</span></div>`).join('')
       : emptyState('🗓️', 'Nenhum mês fechado ainda', 'Quando o mês virar, o campeão aparece aqui.')}
     </div>

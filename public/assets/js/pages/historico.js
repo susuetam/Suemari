@@ -4,6 +4,7 @@ import { monthEntries, entriesFor } from '../domain.js';
 import { esc, money, norm, dateLabel, monthLabel } from '../fmt.js';
 import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions } from '../txrow.js';
+import { avatarHtml, avatarText } from '../avatars.js';
 
 const f = { q: '', kind: '', category: '', owner: '', method: '', type: '', status: '', precision: '', period: 'mes', sort: 'date-desc' };
 let limit = 60;
@@ -21,7 +22,7 @@ function filtersHtml() {
       <select class="input" name="category" aria-label="Categoria">${opt('', 'Todas as categorias', f.category)}
         <optgroup label="Gastos">${cats.filter((c) => c.g === 'Gastos').map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.category)).join('')}</optgroup>
         <optgroup label="Receitas">${cats.filter((c) => c.g === 'Receitas').map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.category)).join('')}</optgroup></select>
-      <select class="input" name="owner" aria-label="Pessoa">${opt('', 'Todo mundo', f.owner)}${state.users.map((u) => opt(u.email, `${u.avatar} ${u.name}`, f.owner)).join('')}${opt('casal', '💞 Casal', f.owner)}</select>
+      <select class="input" name="owner" aria-label="Pessoa">${opt('', 'Todo mundo', f.owner)}${state.users.map((u) => opt(u.email, `${avatarText(u.avatar)} ${u.name}`, f.owner)).join('')}${opt('casal', '💞 Casal', f.owner)}</select>
       <select class="input" name="method" aria-label="Pagamento">${opt('', 'Qualquer pagamento', f.method)}${state.catalog.PAYMENT_METHODS.map((m) => opt(m.key, `${m.emoji} ${m.label}`, f.method)).join('')}</select>
       <select class="input" name="type" aria-label="Fixo ou variável">${opt('', 'Fixos e variáveis', f.type)}${opt('fixo', '📌 Fixos', f.type)}${opt('variavel', '🎲 Variáveis', f.type)}</select>
       <select class="input" name="status" aria-label="Status">${opt('', 'Qualquer status', f.status)}${opt('pendente', '⏳ A pagar', f.status)}${opt('pago', '✅ Pagos', f.status)}</select>

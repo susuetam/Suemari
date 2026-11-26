@@ -3,6 +3,7 @@ import { state, category, ownerInfo, createGoal, updateGoal, deleteGoal, copyGoa
 import { goalStatus, isClosed } from '../domain.js';
 import { esc, money, pct, monthName, monthLabel, addMonths, parseMoney, centsToInput, ymOf, daysInMonth } from '../fmt.js';
 import { $, modal, toast, toastError, confirmDialog, emptyState, confetti, pointsPop } from '../ui.js';
+import { avatarHtml, avatarText } from '../avatars.js';
 
 const TEMPLATES = [
   { kind: 'duelo', title: 'Duelo do iFood', emoji: '🛵', keyword: 'ifood', category: '', desc: 'Quem pede menos delivery no iFood' },
@@ -32,7 +33,7 @@ function openGoalForm(goal = null, preset = {}) {
         <div class="field"><label for="g-cat">Categoria</label><select class="input" id="g-cat" name="category">${catOptions(g.category, 'Todas as despesas')}</select></div>
         <div class="field"><label for="g-limit">Teto (máximo a gastar)</label><div class="money-input"><span>R$</span><input class="input num" id="g-limit" name="limit" inputmode="decimal" value="${g.limit ? centsToInput(Math.round(g.limit * 100)) : ''}" placeholder="0,00"></div></div>
       </div>
-      <div class="field"><span class="label">Vale para</span><div class="seg">${owners.map((o) => r('owner', o.key, `${o.avatar} ${esc(o.name)}`, o.key === g.owner)).join('')}</div>
+      <div class="field"><span class="label">Vale para</span><div class="seg">${owners.map((o) => r('owner', o.key, `${avatarHtml(o.avatar)} ${esc(o.name)}`, o.key === g.owner)).join('')}</div>
       <span class="hint">Teto individual cumprido: +30 pts para a pessoa. Teto do casal: +20 pts para cada.</span></div>`;
     if (kind === 'economia') return `
       <div class="field"><label for="g-target">Quanto querem que sobre no fim do mês?</label><div class="money-input"><span>R$</span><input class="input num" id="g-target" name="target" inputmode="decimal" value="${g.target ? centsToInput(Math.round(g.target * 100)) : ''}" placeholder="0,00"></div>
@@ -113,7 +114,7 @@ function goalCard(g, month) {
   if (g.kind === 'duelo') {
     const what = [g.category ? category('expense', g.category).label : '', g.keyword ? `“${g.keyword}”` : ''].filter(Boolean).join(' · ');
     const [a, b] = state.users;
-    const side = (u, right) => `<div class="side ${right ? 'right' : ''} ${s.leader === u.email ? 'lead' : ''}"><span class="avatar ${u.color}">${esc(u.avatar)}</span><span>${esc(u.name)}<br><span class="num">${money(s.sums[u.email])}</span></span>${s.leader === u.email ? '<span>👑</span>' : ''}</div>`;
+    const side = (u, right) => `<div class="side ${right ? 'right' : ''} ${s.leader === u.email ? 'lead' : ''}"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span>${esc(u.name)}<br><span class="num">${money(s.sums[u.email])}</span></span>${s.leader === u.email ? '<span>👑</span>' : ''}</div>`;
     return `<div class="goal">${head(`Quem gasta menos em ${esc(what)}`)}<div class="duel">${side(a)}<span class="vs">VS</span>${side(b, true)}</div></div>`;
   }
   if (g.kind === 'teto') {

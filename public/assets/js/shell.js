@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';
 import { $, toastError, celebrateUnlock } from './ui.js';
 import { openTxForm } from './txform.js';
+import { avatarHtml, avatarText } from './avatars.js';
 
 const NAV = [
   { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
@@ -20,7 +21,7 @@ const withMonth = (href) => {
 };
 
 function frame(page, title) {
-  const avatars = state.users.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)}">${esc(u.avatar)}</span>`).join('');
+  const avatars = state.users.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)}">${avatarHtml(u.avatar)}</span>`).join('');
   return `
   <div class="shell">
     <aside class="sidebar" aria-label="Menu principal">
@@ -36,7 +37,7 @@ function frame(page, title) {
     <main class="main" id="main">
       <div class="mobile-head">
         <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
-        <a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${esc(state.me.avatar)}</a>
+        <a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a>
       </div>
       <header class="topbar">
         <div><h1>${esc(title)}</h1><p class="sub" id="page-sub"></p></div>

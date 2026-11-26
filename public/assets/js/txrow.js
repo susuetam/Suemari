@@ -3,6 +3,7 @@ import { state, category, method, ownerInfo, deleteTx, createTx, payTx } from '.
 import { esc, money, dateLabel, dayNum } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti } from './ui.js';
 import { openTxForm } from './txform.js';
+import { avatarHtml, avatarText } from './avatars.js';
 
 /** @param entry opcional: {cents, inst, n} quando a linha representa uma parcela */
 export function txRow(tx, entry = null, { actions = true } = {}) {
@@ -28,7 +29,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const sub = entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
   return `
   <div class="tx" data-tx="${esc(tx.id)}">
-    <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${esc(o.avatar)}</span></div>
+    <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-main">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
       <div class="t-meta">${tags.join('')}</div>

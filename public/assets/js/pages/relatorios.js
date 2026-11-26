@@ -5,6 +5,7 @@ import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '.
 import { hbars, splitBar, groupedBars } from '../charts.js';
 import { txRow } from '../txrow.js';
 import { emptyState } from '../ui.js';
+import { avatarHtml, avatarText } from '../avatars.js';
 
 const PERSON_COLOR = { sue: 'var(--sue)', mari: 'var(--mari)', casal: 'var(--casal)' };
 
@@ -44,7 +45,7 @@ function render(el, { month }) {
   };
   const byOwner = (list) => {
     const s = Object.fromEntries(sumBy(list, (e) => e.tx.owner).map((x) => [x.key, x.cents]));
-    return [...state.users.map((u) => ({ label: `${u.avatar} ${u.name}`, cents: s[u.email] || 0, color: PERSON_COLOR[u.color] })), { label: '💞 Casal', cents: s.casal || 0, color: PERSON_COLOR.casal }];
+    return [...state.users.map((u) => ({ label: `${avatarText(u.avatar)} ${u.name}`, cents: s[u.email] || 0, color: PERSON_COLOR[u.color] })), { label: '💞 Casal', cents: s.casal || 0, color: PERSON_COLOR.casal }];
   };
   const precision = (() => {
     const s = Object.fromEntries(sumBy(exp, (e) => e.tx.precision).map((x) => [x.key, x.cents]));

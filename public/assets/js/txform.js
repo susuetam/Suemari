@@ -2,6 +2,7 @@
 import { state, createTx, updateTx, ownerInfo, method as methodInfo } from './store.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
 import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
+import { avatarHtml, avatarText } from './avatars.js';
 
 const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'Posto', 'Sympla', 'Ingresso.com'];
 
@@ -144,7 +145,7 @@ export function openTxForm({ kind = 'expense', tx = null, duplicate = false, onS
       <div class="field">
         <span class="label">${isExp ? 'De quem é o gasto?' : 'Quem recebeu?'}</span>
         <div class="seg" role="radiogroup" aria-label="Dono">
-          ${owners.map((o) => radio('owner', o.key, `${o.avatar} ${esc(o.name)}`, o.key === base.owner)).join('')}
+          ${owners.map((o) => radio('owner', o.key, `${avatarHtml(o.avatar)} ${esc(o.name)}`, o.key === base.owner)).join('')}
         </div>
         <span class="hint">Gastos individuais contam no placar e nos duelos; os do casal não.</span>
       </div>

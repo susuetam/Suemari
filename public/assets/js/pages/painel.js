@@ -6,6 +6,7 @@ import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
 import { txRow, bindTxActions, payBill } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
+import { avatarHtml, avatarText } from '../avatars.js';
 
 const TIPS = [
   ['🍳', 'Que tal um duelo “quem pede menos iFood” este mês? Crie em Metas.'],
@@ -96,7 +97,7 @@ function render(el, { month }) {
         <div class="versus">
           ${[me, other].map((u, i) => `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="player">
             ${lead && lead.email === u.email ? '<span class="crown" aria-label="liderando">👑</span>' : ''}
-            <span class="avatar lg ${u.color}">${esc(u.avatar)}</span><b>${esc(u.name)}</b>
+            <span class="avatar lg ${u.color}">${avatarHtml(u.avatar)}</span><b>${esc(u.name)}</b>
             <span class="pts num">${sb[u.email].month}<small> pts</small></span></div>`).join('')}
         </div>
         <div class="tug" role="img" aria-label="${esc(me.name)} ${myS.month} pontos, ${esc(other.name)} ${otS.month} pontos">
@@ -163,7 +164,7 @@ mountPage({
   page: 'painel',
   title: 'Painel',
   monthPicker: true,
-  sub: () => `${greeting()}, ${state.me.name}! ${state.me.avatar}`,
+  sub: () => `${greeting()}, ${state.me.name}! ${avatarText(state.me.avatar)}`,
   render(el, ctx) {
     render(el, ctx);
     if (!el.dataset.bound) {

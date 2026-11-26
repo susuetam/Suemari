@@ -264,7 +264,7 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .tip { display: flex; gap: .8rem; align-items: flex-start; }
 .tip .t-emoji { font-size: 1.6rem; }
 
-.settings-section { display: grid; gap: 1rem; }
+.settings-section { display: grid; gap: 1rem; align-content: start; }
 .emoji-pick { display: flex; flex-wrap: wrap; gap: .35rem; }
 .emoji-pick button { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--paper); cursor: pointer; font-size: 1.35rem; transition: transform .15s var(--ease-pop); }
 .emoji-pick button:hover { transform: scale(1.1); }
