@@ -212,6 +212,22 @@ async function privateRoutes(ctx, session) {
     }
   }
 
+  // pular (excluir) só um mês de uma conta mensal
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/skip$/))) {
+    const tx = findTx(m[1]);
+    if (tx.recurrence !== 'mensal') throw new HttpError(400, 'Só contas mensais podem pular um mês.');
+    const ym = v.month(body.month, 'mês');
+    tx.skipMonths = (tx.skipMonths || []).filter((x) => x !== ym);
+    if (body.skip !== false) {
+      tx.skipMonths.push(ym);
+      tx.skipMonths.sort();
+      if (tx.paidMonths) delete tx.paidMonths[ym];
+    }
+    tx.updatedAt = new Date().toISOString();
+    await store.save();
+    return { transaction: tx };
+  }
+
   // valor diferente só num mês (contas mensais: assinatura no cartão, Pix/débito automático)
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/month$/))) {
     const tx = findTx(m[1]);

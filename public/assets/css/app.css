@@ -745,3 +745,13 @@ html.side-animating .main { will-change: contents; }
   .card-switch .tab-av .avatar { width: 20px; height: 20px; }
 }
 html.side-collapsed .sidebar .n-label { transition: opacity .16s ease, transform .3s ease; }
+.check-row .c-acts { display: flex; gap: 0; }
+.del-opts { display: grid; gap: .5rem; margin-top: .6rem; }
+.del-opt { display: flex; gap: .8rem; align-items: center; text-align: left; padding: .8rem .9rem; border-radius: 16px; border: 1.5px solid var(--border); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; transition: transform .2s var(--ease-pop), border-color .2s, background .2s; }
+.del-opt > span { font-size: 1.4rem; }
+.del-opt b { display: block; }
+.del-opt small { color: var(--muted); font-size: .8rem; }
+.del-opt:hover { transform: translateY(-2px); border-color: var(--lime-deep); background: var(--lime-soft); }
+.del-opt.danger:hover { border-color: var(--bad); background: var(--bad-soft); }
+.del-opt.danger b { color: var(--bad); }
+@media (max-width: 520px) { .check-row .c-acts { flex-direction: column; } .check-row .c-acts .icon-btn { width: 30px; height: 30px; } }

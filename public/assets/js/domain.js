@@ -32,6 +32,7 @@ export function entriesFor(tx, horizon = null) {
     const last = tx.endMonth || horizon || addMonths(start, 24);
     const out = [];
     for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
+      if (tx.skipMonths?.includes(ym)) continue;
       out.push({ tx, ym, date: dayIn(ym, tx.autoDay), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
     }
     return out;
@@ -43,6 +44,7 @@ export function entriesFor(tx, horizon = null) {
     const last = tx.endMonth || horizon || addMonths(start, 24);
     const out = [];
     for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
+      if (tx.skipMonths?.includes(ym)) continue;
       out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
     }
     return out;
@@ -62,7 +64,7 @@ export function entriesFor(tx, horizon = null) {
 
 export const isMonthly = (tx) => tx.recurrence === 'mensal' && (isAuto(tx) || tx.paymentMethod === 'credito');
 /** Cobrança mensal (assinatura no cartão ou automática) ainda valendo no mês informado. */
-export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && monthlyStartYm(tx) <= ym && (!tx.endMonth || tx.endMonth >= ym);
+export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && monthlyStartYm(tx) <= ym && (!tx.endMonth || tx.endMonth >= ym) && !tx.skipMonths?.includes(ym);
 
 /** Próximos descontos automáticos (Pix/débito) entre hoje e N dias. */
 export function upcomingAuto(state, days = 15) {

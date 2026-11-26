@@ -1,7 +1,7 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
-import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx } from './store.js';
-import { esc, money, dateLabel, dayNum, monthShort, ymOf, addMonths } from './fmt.js';
-import { toast, toastError, confirmDialog, pointsPop, confetti } from './ui.js';
+import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth } from './store.js';
+import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths } from './fmt.js';
+import { toast, toastError, confirmDialog, pointsPop, confetti, modal } from './ui.js';
 import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
@@ -133,6 +133,7 @@ export function bindTxActions(container) {
       } catch (err) { toastError(err); }
       return;
     }
+    if (act === 'del' && isMonthly(tx) && row.dataset.ym) return deleteMonthly(tx, row.dataset.ym, row);
     if (act === 'del') {
       const ok = await confirmDialog({
         title: `Excluir “${tx.name}”?`,
@@ -158,5 +159,41 @@ export function bindTxActions(container) {
         toastError(err);
       }
     }
+  });
+}
+
+/** Excluir uma conta mensal a partir de um mês: só aquele mês, dali em diante ou tudo. */
+function deleteMonthly(tx, ym, row) {
+  const start = monthlyStartYm(tx);
+  const opts = [
+    { key: 'mes', emoji: '📅', title: `Só ${monthLabel(ym)}`, text: 'Some só desse mês. Os outros continuam.' },
+    ...(ym > start ? [{ key: 'diante', emoji: '⏭️', title: `De ${monthShort(ym)} em diante`, text: `Para de cobrar a partir de ${monthShort(ym)}. Os meses anteriores ficam no histórico.` }] : []),
+    { key: 'tudo', emoji: '🗑️', title: 'Todos os meses', text: 'Apaga a conta inteira, inclusive os meses passados.', danger: true },
+  ];
+  const { root, close } = modal({
+    title: `🗑️ Excluir “${esc(tx.name)}”`,
+    size: 'sm',
+    body: `<p class="small muted">Essa conta se repete todo mês. O que você quer excluir?</p>
+      <div class="del-opts">${opts.map((o) => `<button type="button" class="del-opt ${o.danger ? 'danger' : ''}" data-del="${o.key}"><span>${o.emoji}</span><div><b>${esc(o.title)}</b><small>${esc(o.text)}</small></div></button>`).join('')}</div>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button>',
+  });
+  root.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    close();
+    row?.classList.add('removing');
+    try {
+      if (b.dataset.del === 'mes') {
+        await skipMonth(tx.id, ym, true);
+        toast(`“${tx.name}” excluído só de ${monthLabel(ym)}.`, { emoji: '📅', action: 'Desfazer', duration: 6000, onAction: () => skipMonth(tx.id, ym, false).then(() => toast('Mês restaurado!', { emoji: '↩️' })).catch(toastError) });
+      } else if (b.dataset.del === 'diante') {
+        const prevEnd = tx.endMonth || null;
+        await updateTx(tx.id, { endMonth: addMonths(ym, -1) });
+        toast(`“${tx.name}” para de cobrar a partir de ${monthShort(ym)}.`, { emoji: '⏭️', action: 'Desfazer', duration: 6000, onAction: () => updateTx(tx.id, { endMonth: prevEnd }).then(() => toast('Restaurado!', { emoji: '↩️' })).catch(toastError) });
+      } else {
+        const deleted = await deleteTx(tx.id);
+        toast(`“${deleted.name}” excluído de todos os meses.`, { emoji: '🗑️', action: 'Desfazer', duration: 6000, onAction: () => createTx(deleted).then(() => toast('Lançamento restaurado!', { emoji: '↩️' })).catch(toastError) });
+      }
+    } catch (err) { row?.classList.remove('removing'); toastError(err); }
   });
 }

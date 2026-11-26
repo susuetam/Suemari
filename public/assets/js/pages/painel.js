@@ -153,7 +153,7 @@ function billRow(b, i) {
     <div style="min-width:0" class="c-main" data-act="edit" role="button" tabindex="0" title="Editar ${esc(t.name)}"><div class="c-name">${category('expense', t.category).emoji} ${esc(t.name)}${b.carried ? ' <span class="tag bad">mês passado</span>' : ''}</div>
       <div class="c-meta"><span>${esc(how)}</span>${b.due ? `<span>· ${t.type === 'fixo' ? `todo dia ${dayNum(b.due)}` : dateLabel(b.due)}</span>` : ''}</div></div>
     <div class="c-amt">${money(b.cents)}${b.entry?.custom ? ' <span class="tag warn" title="Valor ajustado só neste mês">✏️</span>' : ''}<small style="color:${b.paid ? 'var(--good)' : b.late ? 'var(--bad)' : b.confirm ? 'var(--warn)' : 'var(--muted)'}">${esc(status)}</small></div>
-    <button class="icon-btn c-edit" data-act="edit" title="Editar" aria-label="Editar ${esc(t.name)}">✏️</button>
+    <div class="c-acts"><button class="icon-btn c-edit" data-act="edit" title="Editar" aria-label="Editar ${esc(t.name)}">✏️</button><button class="icon-btn c-edit" data-act="del" title="Excluir" aria-label="Excluir ${esc(t.name)}">🗑️</button></div>
   </div>`;
 }
 
