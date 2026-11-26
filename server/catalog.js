@@ -25,6 +25,8 @@ const INCOME_CATEGORIES = [
   { key: 'salario', label: 'Salário', emoji: '💼' },
   { key: 'freela', label: 'Freela / extra', emoji: '💻' },
   { key: 'beneficio', label: 'Vale / benefício', emoji: '🎟️' },
+  { key: 'pensao', label: 'Pensão / aposentadoria', emoji: '🏛️' },
+  { key: 'aluguel', label: 'Aluguel recebido', emoji: '🔑' },
   { key: 'investimentos', label: 'Investimentos', emoji: '📈' },
   { key: 'reembolso', label: 'Reembolso', emoji: '↩️' },
   { key: 'presente', label: 'Presente', emoji: '🎁' },

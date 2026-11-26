@@ -11,7 +11,8 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const addMonthsYm = (ym, n) => { const [y, mo] = ym.split('-').map(Number); const t = y * 12 + mo - 1 + n; return `${Math.floor(t / 12)}-${pad2((t % 12) + 1)}`; };
 const dayInYm = (ym, day) => { const [y, mo] = ym.split('-').map(Number); const last = new Date(Date.UTC(y, mo, 0)).getUTCDate(); return `${ym}-${pad2(Math.min(day, last))}`; };
 function monthlyStartYm(tx) {
-  if (tx.autoDay) { const ym = tx.date.slice(0, 7); return dayInYm(ym, tx.autoDay) >= tx.date ? ym : addMonthsYm(ym, 1); }
+  const day = tx.autoDay || (tx.kind === 'income' ? tx.payDay : null);
+  if (day) { const ym = tx.date.slice(0, 7); return dayInYm(ym, day) >= tx.date ? ym : addMonthsYm(ym, 1); }
   return (tx.cardDueDate || tx.date).slice(0, 7);
 }
 const monthlyDueDate = (tx, ym) => dayInYm(ym, tx.autoDay || Number((tx.cardDueDate || tx.date).slice(8, 10)));

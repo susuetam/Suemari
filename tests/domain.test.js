@@ -135,3 +135,17 @@ test('adiantamento de fatura libera limite e pode quitar a fatura', async () => 
   assert.equal(inv.remaining, 0);
   assert.equal(cardUsage(state, 'itau').used, 0, 'adiantar além da fatura não cria limite extra');
 });
+
+test('receita todo dia X entra em todos os meses', async () => {
+  const { monthEntries, totals } = await load();
+  const sal = base({ id: 's', kind: 'income', category: 'salario', type: 'fixo', payDay: 5, recurrence: 'mensal', amountCents: 300000, date: '2026-10-05', paymentMethod: null, monthAmounts: { '2026-12': 350000 }, skipMonths: ['2027-02'] });
+  const state = { today: '2026-11-26', goals: [], transactions: [sal] };
+  const inc = (ym) => monthEntries(state, ym, 'income').reduce((s, e) => s + e.cents, 0);
+  assert.equal(inc('2026-10'), 300000);
+  assert.equal(inc('2026-11'), 300000);
+  assert.equal(inc('2026-12'), 350000, 'valor ajustado só em dezembro');
+  assert.equal(inc('2027-01'), 300000);
+  assert.equal(inc('2027-02'), 0, 'mês pulado');
+  assert.equal(monthEntries(state, '2026-12', 'income')[0].date, '2026-12-05');
+  void totals;
+});

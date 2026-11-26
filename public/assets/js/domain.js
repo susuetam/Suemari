@@ -14,10 +14,14 @@ export const isAuto = (tx) => AUTO_METHODS.has(tx.paymentMethod);
 const dayIn = (ym, day) => sameDayIn(`2000-01-${String(day).padStart(2, '0')}`, ym);
 
 /** Mês da 1ª cobrança de algo mensal (débito/Pix automático ou assinatura no cartão). */
+/** Receita fixa que cai todo mês num dia (salário, pensão…). */
+export const isRecurringIncome = (tx) => tx.kind === 'income' && tx.recurrence === 'mensal' && !!tx.payDay;
+
 export function monthlyStartYm(tx) {
-  if (isAuto(tx) && tx.autoDay) {
+  const day = isAuto(tx) && tx.autoDay ? tx.autoDay : isRecurringIncome(tx) ? tx.payDay : null;
+  if (day) {
     const ym = ymOf(tx.date);
-    return dayIn(ym, tx.autoDay) >= tx.date ? ym : addMonths(ym, 1);
+    return dayIn(ym, day) >= tx.date ? ym : addMonths(ym, 1);
   }
   return ymOf(tx.cardDueDate || tx.date);
 }
@@ -26,6 +30,17 @@ export function monthlyStartYm(tx) {
 export const monthCents = (tx, ym) => (tx.monthAmounts && tx.monthAmounts[ym] != null ? tx.monthAmounts[ym] : tx.amountCents);
 
 export function entriesFor(tx, horizon = null) {
+  // Receita fixa "todo dia X": entra todo mês sozinha, da 1ª data até ser encerrada.
+  if (isRecurringIncome(tx)) {
+    const start = monthlyStartYm(tx);
+    const last = tx.endMonth || horizon || addMonths(start, 24);
+    const out = [];
+    for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
+      if (tx.skipMonths?.includes(ym)) continue;
+      out.push({ tx, ym, date: dayIn(ym, tx.payDay), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
+    }
+    return out;
+  }
   // Pix/débito automático: desconta todo mês no dia escolhido, da 1ª data até ser encerrado.
   if (tx.kind === 'expense' && isAuto(tx) && tx.autoDay) {
     const start = monthlyStartYm(tx);
@@ -62,7 +77,7 @@ export function entriesFor(tx, horizon = null) {
   return [{ tx, ym: ymOf(tx.date), date: tx.date, cents: tx.amountCents, inst: 1, n: 1 }];
 }
 
-export const isMonthly = (tx) => tx.recurrence === 'mensal' && (isAuto(tx) || tx.paymentMethod === 'credito');
+export const isMonthly = (tx) => tx.recurrence === 'mensal' && (isAuto(tx) || tx.paymentMethod === 'credito' || isRecurringIncome(tx));
 /** Cobrança mensal (assinatura no cartão ou automática) ainda valendo no mês informado. */
 export const monthlyActiveIn = (tx, ym) => isMonthly(tx) && monthlyStartYm(tx) <= ym && (!tx.endMonth || tx.endMonth >= ym) && !tx.skipMonths?.includes(ym);
 

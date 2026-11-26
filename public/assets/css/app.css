@@ -823,3 +823,4 @@ html[data-theme="dark"] .check-row .box { border-color: var(--box-border); }
   .filter-top .filter-toggle { white-space: nowrap; }
   .filter-top select { min-width: 0; text-overflow: ellipsis; }
 }
+.date-time { grid-template-columns: minmax(0, 1.4fr) minmax(128px, 1fr) !important; }

@@ -162,11 +162,17 @@ function transaction(input, existing = null) {
     t.installments = 1;
     t.cardDueDate = null;
     t.card = null;
-    t.recurrence = null;
-    t.endMonth = null;
     t.autoDay = null;
     t.merchant = '';
+    // receita fixa que cai "todo dia X": se repete sozinha todo mês até ser encerrada
+    const pd = b.payDay == null || b.payDay === '' ? null : Number(b.payDay);
+    if (pd !== null && (!Number.isInteger(pd) || pd < 1 || pd > 31)) throw new ValidationError('recebe todo dia', 'Dia de recebimento inválido (1 a 31).');
+    t.payDay = t.type === 'fixo' ? pd : null;
+    t.recurrence = t.payDay ? 'mensal' : null;
+    t.endMonth = t.payDay && b.endMonth ? month(b.endMonth, 'encerrada em') : null;
+    if (t.endMonth && t.endMonth < t.date.slice(0, 7)) throw new ValidationError('encerrada em', 'O recebimento não pode terminar antes de começar.');
   }
+  if (isExp) t.payDay = null;
   return t;
 }
 

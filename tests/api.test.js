@@ -182,6 +182,21 @@ test('conta mensal: valor diferente só num mês', async () => {
   assert.equal((await call('/api/cards/bb', { method: 'PUT', body: { closingDay: 5, dueDay: 12, owner: 'casal' } })).status, 200, 'Banco do Brasil existe');
 });
 
+test('receita fixa "todo dia X" se repete todo mês', async () => {
+  const body = { kind: 'income', name: 'Salário', category: 'salario', amount: 3000, date: '2026-11-20', owner: 'casal', type: 'fixo', payDay: 5 };
+  let r = await call('/api/transactions', { method: 'POST', body });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.transaction.payDay, 5);
+  assert.equal(r.data.transaction.recurrence, 'mensal');
+  r = await call(`/api/transactions/${r.data.transaction.id}/month`, { method: 'POST', body: { month: '2026-12', amount: 3500 } });
+  assert.equal(r.status, 200, 'dia 5 já passou em novembro: começa em dezembro');
+  r = await call('/api/transactions', { method: 'POST', body: { ...body, type: 'variavel' } });
+  assert.equal(r.data.transaction.payDay, null, 'variável não repete');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...body, payDay: 40 } })).status, 400);
+  r = await call('/api/transactions', { method: 'POST', body: { ...body, category: 'pensao' } });
+  assert.equal(r.data.transaction.category, 'pensao');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

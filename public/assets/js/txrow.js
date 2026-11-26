@@ -24,8 +24,8 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const cardInfo = tx.card && state.catalog.CARDS.find((x) => x.key === tx.card);
   const mLabel = cardInfo ? `${method(tx.paymentMethod).label} ${cardInfo.label}` : tx.autoDay ? `${method(tx.paymentMethod).label} · todo dia ${tx.autoDay}` : method(tx.paymentMethod).label;
   if (isExp && tx.paymentMethod) tags.push(`<span class="tag ${tx.autoDay ? 'income' : ''}">${method(tx.paymentMethod).emoji} ${esc(mLabel)}</span>`);
-  const monthlySub = tx.recurrence === 'mensal' && (tx.paymentMethod === 'credito' || !!tx.autoDay);
-  if (monthlySub) tags.push(tx.endMonth ? `<span class="tag">⏹️ encerrada · última em ${monthShort(tx.endMonth)}</span>` : '<span class="tag lime">🔁 mensal</span>');
+  const monthlySub = isMonthly(tx);
+  if (monthlySub) tags.push(tx.endMonth ? `<span class="tag">⏹️ encerrada · última em ${monthShort(tx.endMonth)}</span>` : `<span class="tag lime">🔁 ${tx.kind === 'income' && tx.payDay ? `todo dia ${tx.payDay}` : 'mensal'}</span>`);
   if (tx.type === 'fixo' && !monthlySub) tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
   if (tx.precision === 'estimado') tags.push('<span class="tag warn">≈ estimado</span>');
   if (monthlySub) { /* já marcada como mensal */ } else if (entry && entry.n > 1) tags.push(`<span class="tag lime">parcela ${entry.inst}/${entry.n}</span>`);
@@ -49,15 +49,15 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     <div class="t-ico" aria-hidden="true">${c.emoji}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-main">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
-      <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · 🕒 ${esc(txTime(tx))}` : ` · <span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>`}</div>
+      <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · 🕒 ${esc(txTime(tx))}` : ` · ${isExp ? `<span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>
       <div class="t-meta">${tags.join('')}</div>
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
     ${actions ? `<div class="t-actions">
       ${oc ? `<button class="paybox ${oc.paid ? 'on' : ''}" data-act="toggle-pay" data-ym="${esc(entry?.ym || '')}" role="checkbox" aria-checked="${oc.paid}" aria-label="${oc.paid ? `Desmarcar pagamento de ${esc(tx.name)}` : `Marcar ${esc(tx.name)} como paga`}" title="${oc.paid ? 'Paga · toque para desmarcar' : 'Marcar como paga'}">${checkBox(oc.paid)}</button>` : ''}
       ${monthlySub ? (tx.endMonth
-        ? `<button class="icon-btn" data-act="resume" title="Reativar assinatura" aria-label="Reativar ${esc(tx.name)}">${ICON.play}</button>`
-        : `<button class="icon-btn" data-act="end" title="Encerrar assinatura" aria-label="Encerrar ${esc(tx.name)}">${ICON.stop}</button>`) : ''}
+        ? `<button class="icon-btn" data-act="resume" title="${isExp ? 'Reativar assinatura' : 'Reativar recebimento'}" aria-label="Reativar ${esc(tx.name)}">${ICON.play}</button>`
+        : `<button class="icon-btn" data-act="end" title="${isExp ? 'Encerrar assinatura' : 'Parar de receber'}" aria-label="Encerrar ${esc(tx.name)}">${ICON.stop}</button>`) : ''}
       <button class="icon-btn" data-act="edit" title="Editar" aria-label="Editar ${esc(tx.name)}">${ICON.edit}</button>
       <button class="icon-btn" data-act="dup" title="Duplicar" aria-label="Duplicar ${esc(tx.name)}">${ICON.copy}</button>
       <button class="icon-btn danger-ico" data-act="del" title="Excluir" aria-label="Excluir ${esc(tx.name)}">${ICON.trash}</button>
@@ -114,16 +114,18 @@ export function bindTxActions(container) {
       const last = start > today ? start : today;
       const ok = await confirmDialog({
         title: `Encerrar “${tx.name}”?`,
-        message: tx.autoDay
+        message: tx.kind === 'income'
+          ? `O recebimento de ${monthShort(last)} continua e ele para a partir de ${monthShort(addMonths(last, 1))}. Os meses anteriores ficam no histórico.`
+          : tx.autoDay
           ? `O desconto de ${monthShort(last)} continua valendo e ele some a partir de ${monthShort(addMonths(last, 1))}. Lembre de cancelar também no banco! Os meses anteriores ficam no histórico.`
           : `Ela continua na fatura de ${monthShort(last)} e some a partir de ${monthShort(addMonths(last, 1))}. Os meses anteriores ficam no histórico.`,
-        confirm: tx.autoDay ? 'Encerrar desconto' : 'Encerrar assinatura',
+        confirm: tx.kind === 'income' ? 'Parar de receber' : tx.autoDay ? 'Encerrar desconto' : 'Encerrar assinatura',
         emoji: '⏹️',
       });
       if (!ok) return;
       try {
         await updateTx(tx.id, { endMonth: last });
-        toast(`${tx.name} encerrada. Menos uma cobrança! 🎉`, { emoji: '⏹️', action: 'Desfazer', onAction: () => updateTx(tx.id, { endMonth: null }).catch(toastError) });
+        toast(tx.kind === 'income' ? `${tx.name}: recebimento encerrado.` : `${tx.name} encerrada. Menos uma cobrança! 🎉`, { emoji: '⏹️', action: 'Desfazer', onAction: () => updateTx(tx.id, { endMonth: null }).catch(toastError) });
       } catch (err) { toastError(err); }
       return;
     }
@@ -168,13 +170,13 @@ function deleteMonthly(tx, ym, row) {
   const start = monthlyStartYm(tx);
   const opts = [
     { key: 'mes', emoji: '📅', title: `Só ${monthLabel(ym)}`, text: 'Some só desse mês. Os outros continuam.' },
-    ...(ym > start ? [{ key: 'diante', emoji: '⏭️', title: `De ${monthShort(ym)} em diante`, text: `Para de cobrar a partir de ${monthShort(ym)}. Os meses anteriores ficam no histórico.` }] : []),
-    { key: 'tudo', emoji: '🗑️', title: 'Todos os meses', text: 'Apaga a conta inteira, inclusive os meses passados.', danger: true },
+    ...(ym > start ? [{ key: 'diante', emoji: '⏭️', title: `De ${monthShort(ym)} em diante`, text: `${tx.kind === 'income' ? 'Para de entrar' : 'Para de cobrar'} a partir de ${monthShort(ym)}. Os meses anteriores ficam no histórico.` }] : []),
+    { key: 'tudo', emoji: '🗑️', title: 'Todos os meses', text: 'Apaga tudo, inclusive os meses passados.', danger: true },
   ];
   const { root, close } = modal({
     title: `🗑️ Excluir “${esc(tx.name)}”`,
     size: 'sm',
-    body: `<p class="small muted">Essa conta se repete todo mês. O que você quer excluir?</p>
+    body: `<p class="small muted">Isso se repete todo mês. O que você quer excluir?</p>
       <div class="del-opts">${opts.map((o) => `<button type="button" class="del-opt ${o.danger ? 'danger' : ''}" data-del="${o.key}"><span>${o.emoji}</span><div><b>${esc(o.title)}</b><small>${esc(o.text)}</small></div></button>`).join('')}</div>`,
     foot: '<button class="btn btn-soft" data-close>Cancelar</button>',
   });

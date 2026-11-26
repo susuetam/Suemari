@@ -74,6 +74,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   let touchedStatus = !!tx;
   let touchedAutoDay = !!tx?.autoDay;
   let touchedCardDue = !!tx?.cardDueDate;
+  let touchedPayDay = !!tx;
 
   const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
 
@@ -84,7 +85,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     return `
     <form id="txf" novalidate class="stack ${scope === 'mes' ? 'scope-month' : ''}" style="gap:1.1rem">
       ${monthEntry ? `<div class="scope-box">
-        <p>🔁 Essa conta se repete todo mês. O que você quer mudar?</p>
+        <p>🔁 Isso se repete todo mês. O que você quer mudar?</p>
         <div class="seg lime" role="radiogroup" aria-label="Alterar qual mês">
           ${radio('scope', 'mes', `📅 Só ${esc(monthLabel(monthEntry.ym))}`, scope === 'mes')}${radio('scope', 'todos', '🔁 Todos os meses', scope === 'todos')}
         </div>
@@ -129,6 +130,15 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         </div>
         <span class="hint" id="type-hint"></span>
       </div>
+
+      ${!isExp ? `<div class="field" id="payday-field">
+        <label for="f-payday">Quando cai?</label>
+        <select class="input" id="f-payday" name="payDay">
+          <option value="">Só esta vez (não repete)</option>
+          ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${Number(base.payDay) === d ? 'selected' : ''}>🔁 Todo dia ${d}</option>`).join('')}
+        </select>
+        <span class="hint" id="payday-hint"></span>
+      </div>` : ''}
 
       ${isExp ? `
       <div class="field">
@@ -241,7 +251,17 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       ? (type === 'fixo' ? 'Contas de casa, assinaturas, remédios contínuos… se repetem todo mês.' : 'Mercado, iFood, ingressos, roupas… mudam de mês a mês.')
       : (type === 'fixo' ? 'Entra todo mês: salário, aluguel recebido, benefício…' : 'Entradas pontuais: freela, venda, presente…');
     $('#precision-hint', root).textContent = val('precision') === 'estimado' ? 'Ainda pode mudar — dá para ajustar depois.' : 'Valor exato, sem surpresas.';
-    if (!isExp) return;
+    if (!isExp) {
+      const pf = $('#payday-field', root);
+      if (pf) {
+        pf.style.display = type === 'fixo' ? '' : 'none';
+        const pd = Number(val('payDay'));
+        $('#payday-hint', root).textContent = pd
+          ? `Entra sozinha todo mês no dia ${pd}${pd > 28 ? ' (ou no último dia, nos meses mais curtos)' : ''}, até você encerrar. Dá para mudar o valor de um mês só.`
+          : 'Escolha um dia para a receita entrar sozinha todo mês.';
+      }
+      return;
+    }
 
     const isCredit = val('paymentMethod') === 'credito';
     $('#credit-box', root).style.display = isCredit ? 'grid' : 'none';
@@ -344,6 +364,11 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       if (e.target.name === 'autoDay') touchedAutoDay = true;
       if (e.target.name === 'cardDueDate') touchedCardDue = true;
       if (['dueDay', 'date', 'type', 'paymentMethod'].includes(e.target.name)) syncDueFromDay();
+      if (k === 'income' && e.target.name === 'type' && e.target.value === 'fixo' && !val('payDay') && !touchedPayDay) {
+        const sel = $('#f-payday', root);
+        if (sel && val('date')) sel.value = String(Number(val('date').slice(8, 10)));
+      }
+      if (e.target.name === 'payDay') touchedPayDay = true;
       e.target.classList?.remove('invalid');
       refresh();
     });
@@ -395,6 +420,10 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       owner: val('owner'),
       description: val('description'),
     };
+    if (!isExp) {
+      data.payDay = val('type') === 'fixo' ? Number(val('payDay')) || null : null;
+      data.endMonth = data.payDay ? base.endMonth || null : null;
+    }
     if (isExp) {
       Object.assign(data, {
         paymentMethod: val('paymentMethod'),
@@ -472,7 +501,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         const m = methodInfo(saved.paymentMethod);
         toast(
           saved.kind === 'income'
-            ? `Receita de ${money(saved.amountCents)} registrada. Bora! 💪`
+            ? (saved.payDay ? `${saved.name}: ${money(saved.amountCents)} todo dia ${saved.payDay}. Entra sozinha todo mês! 🔁` : `Receita de ${money(saved.amountCents)} registrada. Bora! 💪`)
             : saved.autoDay
               ? `${saved.name}: ${money(saved.amountCents)} todo dia ${saved.autoDay} no ${m.label.toLowerCase()}. 🔄`
             : saved.recurrence === 'mensal'
