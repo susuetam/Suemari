@@ -5,7 +5,7 @@ const auth = require('./auth');
 const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
-const { USERS, SESSION_DAYS, TIMEZONE } = require('./config');
+const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -73,6 +73,21 @@ function newTransaction(body, email) {
 async function authRoutes(ctx) {
   const { method, path, body, ip, res } = ctx;
   const db = store.get();
+
+  // Demonstração pública: lista o casal fictício e entra sem senha.
+  if (method === 'GET' && path === '/api/auth/demo-info') {
+    if (!DEMO) throw new HttpError(404, 'Não encontrado.');
+    return { demo: true, users: USERS.map((u) => ({ email: u.email, name: u.name, avatar: u.avatar, color: u.color })) };
+  }
+  if (method === 'POST' && path === '/api/auth/demo') {
+    if (!DEMO) throw new HttpError(404, 'Não encontrado.');
+    const email = auth.normalizeEmail(body.email);
+    if (!auth.isAllowed(email)) throw new HttpError(403, 'Escolha uma das duas pessoas da demonstração.');
+    const token = auth.createSession(email);
+    await store.save();
+    res.setHeader('Set-Cookie', auth.cookieHeader(token, 86400));
+    return { ok: true, me: publicUser(db.users[email]) };
+  }
 
   if (method === 'POST' && path === '/api/auth/check') {
     const email = auth.normalizeEmail(body.email);
@@ -149,6 +164,7 @@ async function privateRoutes(ctx, session) {
       goals: db.goals,
       cards: db.cards,
       fun: normalizeFun(db),
+      demo: DEMO,
     };
   }
 

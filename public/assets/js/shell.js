@@ -65,6 +65,7 @@ function frame(page, title) {
         <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
         <div class="mh-right"><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
       </div>
+      ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> com um casal fictício. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
       <header class="topbar">
         <div><h1>${esc(title)}</h1><p class="sub" id="page-sub"></p></div>
         <div class="top-actions" id="top-actions"></div>

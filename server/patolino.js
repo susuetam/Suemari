@@ -37,6 +37,7 @@ async function chat({ body, req }, session) {
   const context = String(body?.context || '').slice(0, 24_000);
   const name = String(body?.petName || 'Patolino').slice(0, 20);
 
+  if (process.env.SUEMARI_DEMO === '1') return { ai: false, reason: 'demonstração' };
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return { ai: false, reason: 'sem credencial' };
   if (!rateOk(session.email)) return { ai: false, reason: 'muitas perguntas seguidas' };

@@ -90,3 +90,23 @@ document.addEventListener('click', (e) => {
     input.focus();
   }
 });
+
+// ---- Demonstração pública: entra com um clique, sem senha ----
+(async () => {
+  let info;
+  try { info = await api('/api/auth/demo-info'); } catch { return; }
+  if (!info?.demo) return;
+  document.querySelectorAll('[data-n]').forEach((el) => { const u = info.users[Number(el.dataset.n)]; if (u) el.textContent = u.name; });
+  const step = $('#step-email');
+  step.innerHTML = `<h2>Experimente o Suemari</h2>
+    <p class="muted">Demonstração com um casal fictício e dados de exemplo. Escolha quem você quer ser:</p>
+    <div class="demo-pick">${info.users.map((u) => `<button type="button" class="demo-user" data-demo="${u.email}"><span class="who-av avatar ${u.color}">${avatarHtml(u.avatar)}</span><b>${u.name}</b><span class="arrow" aria-hidden="true">→</span></button>`).join('')}</div>
+    <p class="hint demo-note">Pode mexer à vontade: os dados voltam ao original de tempos em tempos.</p>`;
+  document.querySelector('.login-foot')?.remove();
+  step.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-demo]');
+    if (!b) return;
+    b.disabled = true;
+    try { await api('/api/auth/demo', { method: 'POST', body: { email: b.dataset.demo } }); goIn(); } catch (err) { error(err.message); b.disabled = false; }
+  });
+})();

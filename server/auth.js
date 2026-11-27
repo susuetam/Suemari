@@ -9,7 +9,7 @@
  */
 const crypto = require('node:crypto');
 const store = require('./db');
-const { USERS, SETUP_CODE, SESSION_DAYS, COOKIE_NAME, SECURE_COOKIE } = require('./config');
+const { USERS, SETUP_CODE, SESSION_DAYS, COOKIE_NAME, SECURE_COOKIE, DEMO } = require('./config');
 
 // Em modo sem servidor (Vercel) o código precisa vir da variável SUEMARI_SETUP_CODE,
 // porque cada instância geraria um código aleatório diferente.
@@ -54,7 +54,8 @@ const clearFails = (key) => attempts.delete(key);
 // ---------- sessões ----------
 function createSession(email) {
   const db = store.get();
-  const token = crypto.randomBytes(32).toString('hex');
+  const idx = USERS.findIndex((u) => u.email === email);
+  const token = DEMO ? `demo_${idx}_${crypto.randomBytes(16).toString('hex')}` : crypto.randomBytes(32).toString('hex');
   db.sessions[token] = { email, exp: Date.now() + SESSION_DAYS * 864e5, createdAt: Date.now() };
   return token; // quem chama grava com await store.save()
 }
@@ -72,7 +73,9 @@ function sessionFrom(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE_NAME];
   if (!token) return null;
   const db = store.get();
-  const s = db.sessions[token];
+  let s = db.sessions[token];
+  // Na demo pública a sessão vale em qualquer instância do servidor (o token diz quem é).
+  if (!s && DEMO) { const m = /^demo_(\d)_[a-f0-9]{16,}$/.exec(token); const u = m && USERS[Number(m[1])]; if (u && db.users[u.email]) s = { email: u.email, exp: Date.now() + 864e5 }; }
   if (!s || s.exp < Date.now() || !isAllowed(s.email)) return null;
   return { token, email: s.email, user: db.users[s.email] };
 }

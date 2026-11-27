@@ -194,3 +194,9 @@
 }
 /* destaque "sem DR.": respiro em volta do texto e distância da linha de cima */
 .login-title mark { display: inline-block; padding: .06em .26em .12em; margin: .14em 0 0 -.04em; border-radius: .24em; line-height: 1; }
+.demo-pick { display: grid; gap: .6rem; margin-top: 1rem; }
+.demo-user { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .7rem 1rem .7rem .7rem; border-radius: 18px; border: 1.5px solid var(--border, #e5e5e5); background: var(--paper, #fff); color: var(--ink, #111); font: inherit; font-size: 1.05rem; cursor: pointer; transition: transform .2s, border-color .2s, background .2s; }
+.demo-user .who-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; flex: none; }
+.demo-user b { flex: 1; text-align: left; }
+.demo-user:hover { transform: translateY(-2px); border-color: #b5e61d; background: #f6ffd9; }
+.demo-note { display: block; margin-top: .9rem; }

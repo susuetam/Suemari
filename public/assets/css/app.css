@@ -1526,3 +1526,4 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
 .card-head > .row { flex-wrap: wrap; }
 /* com a barra de salvar aberta, o botão + sai da frente */
 body:has(.pato-savebar.show) .fab, body:has(.pato-savebar.show) .fab-menu { opacity: 0; pointer-events: none; transform: scale(.6); transition: opacity .25s, transform .25s; }
+.demo-strip { display: block; margin: 0 0 1rem; padding: .55rem .9rem; border-radius: 14px; background: var(--lime-soft); border: 1px dashed var(--lime-deep); font-size: .84rem; line-height: 1.35; color: var(--ink); }

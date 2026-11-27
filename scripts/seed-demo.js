@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DIR = process.env.SUEMARI_DATA_DIR ? path.resolve(process.env.SUEMARI_DATA_DIR) : path.join(ROOT, 'data-demo');
 const { USERS } = require('../server/config');
 const [SUE, MARI] = USERS.map((u) => u.email);
+const [N1] = USERS.map((u) => u.name);
 
 const pad = (n) => String(n).padStart(2, '0');
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -120,7 +121,7 @@ for (const u of USERS) users[u.email] = { email: u.email, name: u.name, avatar: 
 
 fs.mkdirSync(DIR, { recursive: true });
 // surpresa da Mari (presente de Natal) e dados divertidos
-tx({ name: 'Presente de Natal da Sue', category: 'presentes', owner: MARI, date: today, amountCents: 34990, paymentMethod: 'pix', surpriseUntil: `${TY}-12-25`, createdBy: MARI });
+tx({ name: `Presente de Natal da ${N1}`, category: 'presentes', owner: MARI, date: today, amountCents: 34990, paymentMethod: 'pix', surpriseUntil: `${TY}-12-25`, createdBy: MARI });
 const dep = (amount, by, date, note = '') => ({ id: rid('dep'), amountCents: amount, by, date, note, createdAt: iso(date) });
 const fun = {
   pet: { name: 'Patolino', accessory: 'bone' },

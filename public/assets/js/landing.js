@@ -7,3 +7,9 @@
   }, { threshold: 0.15 });
   els.forEach((e, i) => { e.style.transitionDelay = `${(i % 3) * 80}ms`; io.observe(e); });
 })();
+
+// Na demonstração pública, troca os nomes do casal pelos nomes fictícios.
+fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
+  if (!d || !d.demo) return;
+  document.querySelectorAll('[data-n]').forEach((el) => { const u = d.users[Number(el.dataset.n)]; if (u) el.textContent = u.name; });
+}).catch(() => {});
