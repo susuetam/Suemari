@@ -19,6 +19,7 @@
 6. [API](#api)
 7. [Segurança](#segurança)
 8. [Backup](#backup)
+9. [Como trabalhamos](#como-trabalhamos)
 
 ---
 
@@ -265,3 +266,13 @@ JSON com sessão por cookie. Toda rota fora de `/api/auth/*` exige login.
 - **Modo arquivo:** uma cópia por dia em `data/backups/`, guardando as 14 mais recentes.
 - **Modo Supabase:** backup diário na própria tabela.
 - **Manual:** em **Ajustes → Baixar backup**.
+
+---
+
+## Como trabalhamos
+
+As próximas melhorias e os problemas ficam nas [Issues](https://github.com/susuetam/Suemari/issues) do repositório. Cada uma tem etiquetas por área: `patolino`, `cartões`, `visual`, `ia`, `dados` e `infra`.
+
+- **Nova ideia ou problema:** abra uma issue pelos modelos *Melhoria ou ideia* ou *Problema*.
+- **Commits:** citam a issue. `Fecha #12` no texto do commit fecha a issue sozinho quando ele chega no `main`.
+- **Publicação:** todo push no `main` publica o app e a demo na Vercel automaticamente.
