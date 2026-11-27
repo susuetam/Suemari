@@ -1,7 +1,7 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
-import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth } from './store.js';
+import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths } from './fmt.js';
-import { toast, toastError, confirmDialog, pointsPop, confetti, modal } from './ui.js';
+import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound } from './ui.js';
 import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
@@ -14,8 +14,32 @@ export function txTime(tx) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+const REACTIONS = ['😂', '❤️', '🤨', '😱', '👏', '🙄', '🤔 precisava?'];
+
+function reactionsHtml(tx, actions) {
+  const r = tx.reactions || {};
+  const list = Object.entries(r);
+  const mine = r[state.me.email];
+  const chips = list.map(([email, emoji]) => {
+    const u = state.users.find((x) => x.email === email);
+    return `<button type="button" class="rx ${email === state.me.email ? 'mine' : ''}" ${email === state.me.email && actions ? `data-act="react" data-emoji="${esc(emoji)}"` : 'tabindex="-1"'} title="${esc(u?.name || '')} reagiu">${esc(emoji)}<span class="avatar ${u?.color || ''}">${u ? avatarHtml(u.avatar) : ''}</span></button>`;
+  }).join('');
+  const add = actions && !mine ? `<button type="button" class="rx-add" data-act="react-open" aria-label="Reagir a ${esc(tx.name)}" title="Reagir">😊<i>+</i></button>` : '';
+  return chips || add ? `<div class="rx-row">${chips}${add}</div>` : '';
+}
+
 /** @param entry opcional: {cents, inst, n} quando a linha representa uma parcela */
 export function txRow(tx, entry = null, { actions = true } = {}) {
+  if (tx.masked) {
+    const by = state.users.find((u) => u.email === tx.createdBy);
+    return `<div class="tx surprise-row no-actions" data-tx="${esc(tx.id)}">
+      <div class="t-ico" aria-hidden="true">🎁</div>
+      <div class="t-main"><div class="t-name">Surpresa ${by ? `de ${esc(by.name)}` : ''} 🤫</div>
+        <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}</div>
+        <div class="t-meta"><span class="tag lime">🎀 revela em ${esc(dateLabel(tx.surpriseUntil))}</span><span class="tag">nada de espiar!</span></div></div>
+      <div class="t-amount num">R$ •••<small>segredo</small></div>
+    </div>`;
+  }
   const c = category(tx.kind, tx.category);
   const o = ownerInfo(tx.owner);
   const isExp = tx.kind === 'expense';
@@ -42,6 +66,8 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   if (tx.overrideOf && tx.overrideYm) tags.push(`<span class="tag warn">📅 ajustado só em ${esc(monthShort(tx.overrideYm))}</span>`);
   if (entry?.custom) tags.push(`<span class="tag warn">✏️ valor só de ${esc(monthShort(entry.ym))}</span>`);
   if (tx.merchant) tags.push(`<span class="tag">🏪 ${esc(tx.merchant)}</span>`);
+  if (tx.surpriseUntil && tx.surpriseUntil > state.today) tags.push(`<span class="tag lime">🤫 surpresa até ${esc(dateLabel(tx.surpriseUntil))}</span>`);
+  if (isExp && tx.owner === 'casal' && tx.payer) { const p = state.users.find((u) => u.email === tx.payer); if (p) tags.push(`<span class="tag">💳 pago por ${esc(p.name)}</span>`); }
 
   const amount = entry ? entry.cents : tx.amountCents;
   const sub = monthlySub ? 'por mês' : entry && entry.n > 1 ? `de ${money(tx.amountCents)}` : '';
@@ -52,6 +78,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
       <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · 🕒 ${esc(txTime(tx))}` : ` · ${isExp ? `<span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>
       <div class="t-meta">${tags.join('')}</div>
+      ${reactionsHtml(tx, actions)}
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
     ${actions ? `<div class="t-actions">
@@ -97,6 +124,11 @@ export function bindTxActions(container) {
     const tx = state.transactions.find((t) => t.id === row?.dataset.tx);
     if (!tx) return;
     const act = btn.dataset.act;
+    if (act === 'react-open') return openReactions(tx, btn);
+    if (act === 'react') {
+      try { await reactTx(tx.id, btn.dataset.emoji); } catch (err) { toastError(err); }
+      return;
+    }
     if (act === 'edit') {
       const ym = row.dataset.ym;
       const entry = ym && isMonthly(tx) ? entriesFor(tx, addMonths(ym, 1)).find((x) => x.ym === ym) : null;
@@ -203,5 +235,29 @@ function deleteMonthly(tx, ym, row) {
         toast(`“${deleted.name}” excluído de todos os meses.`, { emoji: '🗑️', action: 'Desfazer', duration: 6000, onAction: () => createTx(deleted).then(() => toast('Lançamento restaurado!', { emoji: '↩️' })).catch(toastError) });
       }
     } catch (err) { row?.classList.remove('removing'); toastError(err); }
+  });
+}
+
+/** Balãozinho de reações em cima do botão. */
+function openReactions(tx, anchor) {
+  document.querySelector('.rx-pop')?.remove();
+  const pop = document.createElement('div');
+  pop.className = 'rx-pop';
+  pop.setAttribute('role', 'menu');
+  pop.innerHTML = REACTIONS.map((e) => `<button type="button" role="menuitem" data-rx="${esc(e)}">${esc(e)}</button>`).join('');
+  document.body.appendChild(pop);
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth;
+  pop.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+  pop.style.top = `${Math.max(8, r.top - pop.offsetHeight - 8)}px`;
+  const close = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); };
+  const outside = (e) => { if (!pop.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
+  pop.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rx]');
+    if (!b) return;
+    close();
+    sound('pop');
+    try { await reactTx(tx.id, b.dataset.rx); } catch (err) { toastError(err); }
   });
 }

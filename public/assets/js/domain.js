@@ -1,6 +1,7 @@
 // Regras de negócio puras: competência das parcelas, totais, metas, pontos, conquistas e níveis.
 // Nada aqui mexe na tela — dá para testar isolado.
 import { ymOf, addMonths, sameDayIn, norm, localDate, addDays, daysBetween } from './fmt.js';
+import { funPointEvents } from './fun.js';
 
 // ---------------------------------------------------------------------------
 // Competência: em que mês cada lançamento pesa
@@ -178,11 +179,15 @@ export const RULES = [
   { emoji: '🎯', label: 'Respeitar seu teto individual no mês', pts: '+30' },
   { emoji: '🤝', label: 'Teto do casal respeitado (cada um)', pts: '+20' },
   { emoji: '🐷', label: 'Meta de economia do mês batida (cada um)', pts: '+40' },
+  { emoji: '🏁', label: 'Completar um desafio da semana', pts: '+8 a +15' },
+  { emoji: '🫙', label: 'Guardar num cofrinho de sonho (até 10 por mês)', pts: '+3' },
+  { emoji: '🌈', label: 'Realizar um sonho (cada um)', pts: '+30' },
+  { emoji: '🎲', label: 'Vencer a aposta do mês', pts: '+20' },
 ];
 
 /** Lista de eventos de pontuação {email, ym, pts, emoji, label}. */
 export function pointEvents(state) {
-  if (state._pointsCache?.tx === state.transactions && state._pointsCache?.goals === state.goals && state._pointsCache?.cards === state.cards) return state._pointsCache.list;
+  if (state._pointsCache?.tx === state.transactions && state._pointsCache?.goals === state.goals && state._pointsCache?.cards === state.cards && state._pointsCache?.fun === state.fun) return state._pointsCache.list;
   const events = [];
   const emails = state.users.map((u) => u.email);
 
@@ -229,7 +234,8 @@ export function pointEvents(state) {
       }
     }
   }
-  state._pointsCache = { tx: state.transactions, goals: state.goals, cards: state.cards, list: events };
+  events.push(...funPointEvents(state, [...events]));
+  state._pointsCache = { tx: state.transactions, goals: state.goals, cards: state.cards, fun: state.fun, list: events };
   return events;
 }
 
@@ -348,6 +354,9 @@ export function achievements(state, email) {
     ['cofrinho', '🐷', 'Cofrinho cheio', 'Bateu uma meta de economia', savings, 1],
     ['azul', '💚', 'Mês no azul', 'Fechou um mês com saldo positivo', blueMonths, 1],
     ['chef', '🍳', 'Chef em casa', '14 dias sem delivery', chefDays, 14],
+    ['desafiante', '🏁', 'Topa tudo', 'Completou 3 desafios da semana', ev.filter((e) => e.type === 'desafio').length, 3],
+    ['sonhador', '🌈', 'Sonho realizado', 'Encheu um cofrinho de sonho', ev.filter((e) => e.type === 'sonho').length, 1],
+    ['apostador', '🎲', 'Sortudo(a)', 'Venceu uma aposta do mês', ev.filter((e) => e.type === 'aposta').length, 1],
   ];
   return list.map(([key, emoji, title, desc, value, goal]) => ({
     key, emoji, title, desc, value: Math.min(value, goal), goal, unlocked: value >= goal, ratio: Math.min(1, value / goal),

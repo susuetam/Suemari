@@ -169,3 +169,33 @@ export function countUp(el, to, format) {
     if (t < 1) requestAnimationFrame(step);
   })(start);
 }
+
+// ---------- sons curtinhos (Web Audio, sem arquivos) ----------
+let audioCtx = null;
+export const soundOn = () => { try { return localStorage.getItem('suemari:sound') !== 'off'; } catch { return true; } };
+export function sound(kind) {
+  if (!soundOn()) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = audioCtx;
+    const t0 = ctx.currentTime;
+    const tone = (freq, start, dur, type = 'sine', vol = 0.18, slideTo = null) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0 + start);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + start + dur);
+      g.gain.setValueAtTime(0.0001, t0 + start);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + start + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + start + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0 + start);
+      o.stop(t0 + start + dur + 0.02);
+    };
+    if (kind === 'coin') { tone(988, 0, 0.09, 'square', 0.08); tone(1319, 0.08, 0.32, 'square', 0.08); }
+    else if (kind === 'quack') { tone(520, 0, 0.16, 'sawtooth', 0.09, 300); tone(480, 0.17, 0.14, 'sawtooth', 0.07, 280); }
+    else if (kind === 'tada') { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.35, 'triangle', 0.13)); }
+    else if (kind === 'pop') tone(660, 0, 0.08, 'sine', 0.12, 990);
+    else if (kind === 'swoosh') tone(300, 0, 0.25, 'sine', 0.06, 900);
+  } catch { /* sem áudio */ }
+}

@@ -1,7 +1,7 @@
 import { mountPage } from '../shell.js';
 import { state, updateProfile } from '../store.js';
 import { esc } from '../fmt.js';
-import { toast, toastError, confetti } from '../ui.js';
+import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { setTheme, themePref } from '../theme.js';
 
@@ -49,6 +49,11 @@ function render(el) {
         </div>
       </div>
       <div class="card settings-section">
+        <h3>🔊 Sons</h3>
+        <p class="small muted">Quack do pato, moedinha no cofrinho, fanfarra nas conquistas.</p>
+        <label class="switch"><input type="checkbox" id="snd" ${soundOn() ? 'checked' : ''}> <span>Sons ligados</span></label>
+      </div>
+      <div class="card settings-section">
         <h3>✨ Animações</h3>
         <p class="small muted">Transições entre páginas, cartões entrando, confete e companhia.</p>
         <div class="seg" role="radiogroup" aria-label="Animações">
@@ -75,6 +80,11 @@ mountPage({
     let lastPointer = null;
     el.addEventListener('pointerdown', (e) => { lastPointer = { clientX: e.clientX, clientY: e.clientY }; });
     el.addEventListener('change', (e) => {
+      if (e.target.id === 'snd') {
+        try { localStorage.setItem('suemari:sound', e.target.checked ? 'on' : 'off'); } catch { /* ok */ }
+        if (e.target.checked) sound('quack');
+        return;
+      }
       if (e.target.name === 'theme') { setTheme(e.target.value, lastPointer); return; }
       if (e.target.name !== 'motion') return;
       const reduced = applyMotion(e.target.value);

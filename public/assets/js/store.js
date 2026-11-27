@@ -14,7 +14,7 @@ const emit = () => listeners.forEach((fn) => fn(state));
 // Cópia dos dados na sessão do navegador: a próxima página abre na hora e depois se atualiza.
 const CACHE = 'suemari:boot';
 let lastRaw = null;
-const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards });
+const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards, fun: d.fun });
 function saveCache() {
   try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
 }
@@ -203,4 +203,27 @@ export async function payInvoice(key, month, paid = true) {
   state.cards = cards;
   commit();
   return cards[key];
+}
+
+// ---------- reações e assinaturas ----------
+function replaceTx(transaction) {
+  state.transactions = state.transactions.map((t) => (t.id === transaction.id ? transaction : t));
+  commit();
+  return transaction;
+}
+export async function reactTx(id, emoji) {
+  const { transaction } = await api(`/api/transactions/${id}/react`, { method: 'POST', body: { emoji } });
+  return replaceTx(transaction);
+}
+export async function confirmSub(id) {
+  const { transaction } = await api(`/api/transactions/${id}/confirm`, { method: 'POST' });
+  return replaceTx(transaction);
+}
+
+// ---------- pato, cofrinhos, desafios, aposta, mural e acertos ----------
+export async function funApi(path, method = 'POST', body) {
+  const res = await api(`/api/fun${path}`, { method, body });
+  state.fun = res.fun;
+  commit();
+  return res;
 }

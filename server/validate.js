@@ -97,7 +97,11 @@ function transaction(input, existing = null) {
     // lançamento que substitui um mês de algo que se repete (editado "só neste mês")
     overrideOf: b.overrideOf ? str(b.overrideOf, 'original', { max: 60 }) : null,
     overrideYm: b.overrideOf && b.overrideYm ? month(b.overrideYm, 'mês ajustado') : null,
+    // surpresa: fica escondido do outro até essa data
+    surpriseUntil: b.surpriseUntil ? date(b.surpriseUntil, 'revelar em') : null,
   };
+  // gasto do casal: quem tirou o dinheiro do bolso (para o "quem paga?")
+  t.payer = isExp && t.owner === 'casal' && USERS.some((u) => u.email === b.payer) ? b.payer : null;
 
   if (isExp) {
     t.paymentMethod = oneOf(b.paymentMethod, PAY, 'método de pagamento');

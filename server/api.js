@@ -4,6 +4,7 @@ const store = require('./db');
 const auth = require('./auth');
 const v = require('./validate');
 const catalog = require('./catalog');
+const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE } = require('./config');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
@@ -34,6 +35,16 @@ function findTx(id) {
   if (!tx) throw new HttpError(404, 'Lançamento não encontrado.');
   return tx;
 }
+
+// Surpresa: até a data, o outro vê só "🎁 Surpresa" (o valor continua contando nos totais).
+const isHiddenFor = (tx, email) => !!tx.surpriseUntil && tx.createdBy !== email && todayISO() < tx.surpriseUntil;
+function maskFor(tx, email) {
+  if (!isHiddenFor(tx, email)) return tx;
+  return { ...tx, name: 'Surpresa', category: 'presentes', description: '', merchant: '', masked: true, monthAmounts: undefined };
+}
+function guardSurprise(tx, email) {
+  if (isHiddenFor(tx, email)) throw new HttpError(403, 'Isso é uma surpresa 🤫 Só quem lançou pode mexer até a data da revelação.');
+}
 function findGoal(id) {
   const g = store.get().goals.find((x) => x.id === id);
   if (!g) throw new HttpError(404, 'Meta não encontrada.');
@@ -42,6 +53,7 @@ function findGoal(id) {
 
 function newTransaction(body, email) {
   const t = v.transaction(body);
+  if (t.kind === 'expense' && t.owner === 'casal' && !t.payer) t.payer = email;
   const now = new Date().toISOString();
   return {
     id: store.id('tx'),
@@ -133,9 +145,10 @@ async function privateRoutes(ctx, session) {
       users: users(),
       catalog,
       today: todayISO(),
-      transactions: db.transactions,
+      transactions: db.transactions.map((t) => maskFor(t, email)),
       goals: db.goals,
       cards: db.cards,
+      fun: normalizeFun(db),
     };
   }
 
@@ -196,6 +209,30 @@ async function privateRoutes(ctx, session) {
     await store.save();
     return { transactions: created };
   }
+
+  // reação ao lançamento do outro (😂 🤨 ❤️ …)
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/react$/))) {
+    const tx = findTx(m[1]);
+    guardSurprise(tx, email);
+    const emoji = body.emoji ? v.str(body.emoji, 'reação', { max: 16 }) : null;
+    tx.reactions ||= {};
+    if (!emoji || tx.reactions[email] === emoji) delete tx.reactions[email];
+    else tx.reactions[email] = emoji;
+    await store.save();
+    return { transaction: tx };
+  }
+  // "ainda usamos essa assinatura?"
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/confirm$/))) {
+    const tx = findTx(m[1]);
+    tx.confirmedAt = todayISO();
+    tx.confirmedBy = email;
+    await store.save();
+    return { transaction: tx };
+  }
+  if ((m = path.match(/^\/api\/transactions\/([\w-]+)(\/(pay|month|skip))?$/)) && method !== 'GET' && m[1] !== 'bulk') guardSurprise(findTx(m[1]), email);
+
+  const fun = await funRoutes(ctx, email, HttpError, todayISO);
+  if (fun !== undefined) return fun;
 
   if ((m = path.match(/^\/api\/transactions\/([\w-]+)$/))) {
     const tx = findTx(m[1]);
@@ -311,7 +348,7 @@ async function privateRoutes(ctx, session) {
   // ---- backup ----
   if (method === 'GET' && path === '/api/export') {
     ctx.res.setHeader('Content-Disposition', `attachment; filename="suemari-backup-${todayISO()}.json"`);
-    return { exportedAt: new Date().toISOString(), users: users(), transactions: db.transactions, goals: db.goals };
+    return { exportedAt: new Date().toISOString(), users: users(), transactions: db.transactions.map((t) => maskFor(t, email)), goals: db.goals, cards: db.cards, fun: normalizeFun(db) };
   }
 
   return undefined;

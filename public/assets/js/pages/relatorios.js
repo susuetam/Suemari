@@ -6,6 +6,7 @@ import { hbars, splitBar, groupedBars } from '../charts.js';
 import { txRow } from '../txrow.js';
 import { emptyState } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
+import { heatCard, subsReviewCard, wrappedCta, bindInsights } from '../insights.js';
 
 const PERSON_COLOR = { sue: 'var(--sue)', mari: 'var(--mari)', casal: 'var(--casal)' };
 
@@ -65,6 +66,7 @@ function render(el, { month }) {
   const creditThis = exp.filter((e) => e.tx.paymentMethod === 'credito').reduce((s, e) => s + e.cents, 0);
 
   el.innerHTML = `
+  ${wrappedCta(month)}
   <div class="grid cols-4" style="margin-bottom:1.1rem">
     <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas</span><span class="k-value num">${money(t.income)}</span><span class="k-foot">${inc.length} lançamento(s)</span></div>
     <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas</span><span class="k-value num">${money(t.expense)}</span><span class="k-foot">${exp.length} lançamento(s)</span></div>
@@ -129,7 +131,7 @@ function render(el, { month }) {
       ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${esc(t.name)}</td><td class="muted">${t.autoDay
         ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
         : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(monthCents(t, month))}</b></td></tr>`).join('')}</tbody></table>
-        <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use ⏹️ no Histórico.</p>`
+        <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use o botão ⊘ no Histórico.</p>`
       : '<p class="muted small">Nenhuma cobrança mensal ativa neste mês. Cadastre com Pix automático, débito automático ou assinatura mensal no cartão.</p>'}
     </div>
 
@@ -140,6 +142,10 @@ function render(el, { month }) {
       ${futureByMonth.length ? `<div class="card-head" style="margin-top:1.4rem;margin-bottom:.6rem"><h3>🔮 Parcelas futuras do cartão</h3></div>
         ${hbars(futureByMonth.map((m) => ({ label: monthLabel(m.key), emoji: '🗓️', cents: m.cents })), { total: futureTotal, color: 'var(--bar-2)' })}` : ''}
     </div>
+
+    ${heatCard(month)}
+
+    ${subsReviewCard()}
 
     <div class="card span-2">
       <div class="card-head"><h3>🔥 Os 5 maiores gastos do mês</h3></div>
@@ -159,5 +165,10 @@ mountPage({
   title: 'Relatórios',
   monthPicker: true,
   sub: ({ month }) => `Raio-X financeiro de ${monthLabel(month)}`,
-  render,
+  render(el, ctx) {
+    render(el, ctx);
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    bindInsights(el);
+  },
 });

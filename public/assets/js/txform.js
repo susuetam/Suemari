@@ -231,6 +231,24 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         <span class="hint">Gastos individuais contam no placar e nos duelos; os do casal não.</span>
       </div>
 
+      ${isExp ? `<div class="field" id="payer-field">
+        <span class="label">Quem pagou?</span>
+        <div class="seg" role="radiogroup" aria-label="Quem pagou">
+          ${state.users.map((u) => radio('payer', u.email, `${avatarHtml(u.avatar)} ${esc(u.name)}`, (base.payer || state.me.email) === u.email)).join('')}
+        </div>
+        <span class="hint">Entra no “Acerto do casal”: cada um banca metade dos gastos do casal.</span>
+      </div>` : ''}
+
+      <div class="field surprise-field">
+        <label class="switch"><input type="checkbox" name="surprise" id="f-surprise" ${base.surpriseUntil ? 'checked' : ''}>
+          <span>🤫 É surpresa! <small class="muted">Esconde do(a) ${esc(state.users.find((u) => u.email !== state.me.email)?.name || 'outro')} até uma data.</small></span></label>
+        <div id="surprise-box" style="${base.surpriseUntil ? '' : 'display:none'}">
+          <label for="f-surprise-until" class="small">Revelar em</label>
+          <input class="input" type="date" id="f-surprise-until" name="surpriseUntil" value="${esc(base.surpriseUntil || '')}" min="${state.today}">
+          <span class="hint">Até lá, aparece só “🎁 Surpresa” (o valor continua contando no saldo).</span>
+        </div>
+      </div>
+
       ${isExp ? `
       <div class="field">
         <label for="f-merchant">Estabelecimento <span class="opt">(opcional — usado nos duelos)</span></label>
@@ -258,6 +276,14 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   function refresh() {
     const isExp = k === 'expense';
     const type = val('type');
+    const pf = $('#payer-field', root);
+    if (pf) pf.style.display = val('owner') === 'casal' ? '' : 'none';
+    const sb = $('#surprise-box', root);
+    if (sb) {
+      const on = !!form().elements.surprise?.checked;
+      sb.style.display = on ? '' : 'none';
+      if (on && !val('surpriseUntil')) { const d = new Date(`${state.today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); $('#f-surprise-until', root).value = d.toISOString().slice(0, 10); }
+    }
     $('#type-hint', root).textContent = isExp
       ? (type === 'fixo' ? 'Contas de casa, assinaturas, remédios contínuos… se repetem todo mês.' : 'Mercado, iFood, ingressos, roupas… mudam de mês a mês.')
       : (type === 'fixo' ? 'Entra todo mês: salário, aluguel recebido, benefício…' : 'Entradas pontuais: freela, venda, presente…');
@@ -425,6 +451,8 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       date: val('date'),
       time: val('time') || null,
       owner: val('owner'),
+      payer: k === 'expense' && val('owner') === 'casal' ? val('payer') || state.me.email : null,
+      surpriseUntil: form().elements.surprise?.checked ? val('surpriseUntil') || null : null,
       description: val('description'),
     };
     if (!isExp) {
@@ -489,6 +517,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     if (!Number.isFinite(data.amount) || data.amount <= 0) return fail('Informe um valor maior que zero.', '#f-amount');
     if (!data.category) return fail('Escolha uma categoria.');
     if (!data.date) return fail('Informe a data.', '#f-date');
+    if (form().elements.surprise?.checked && (!data.surpriseUntil || data.surpriseUntil <= state.today)) return fail('Escolha uma data futura para revelar a surpresa.', '#f-surprise-until');
     if (data.kind === 'expense' && data.type === 'fixo' && !['pix_auto', 'debito_auto', 'credito'].includes(data.paymentMethod) && !data.dueDay) {
       return fail('Escolha em que dia do mês essa conta vence.', '#f-dueday');
     }

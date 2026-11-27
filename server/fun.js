@@ -1,0 +1,183 @@
+'use strict';
+/**
+ * Recursos "divertidos" do casal: pato de estimação, cofrinhos de sonho, desafios da semana,
+ * aposta do mês, mural de recados e acertos de contas ("quem paga?").
+ * Tudo fica em db.fun e volta inteiro em cada resposta ({ fun }).
+ */
+const store = require('./db');
+const v = require('./validate');
+const { USERS } = require('./config');
+
+const EMAILS = () => USERS.map((u) => u.email);
+const now = () => new Date().toISOString();
+
+const ACCESSORIES = new Set(['nenhum', 'bone', 'laco', 'oculos', 'coroa', 'cartola', 'colar', 'fone', 'chapeu-praia']);
+const PET_LEVEL_FOR = { nenhum: 0, bone: 1, laco: 1, oculos: 2, colar: 3, fone: 4, 'chapeu-praia': 5, cartola: 6, coroa: 8 };
+const CHALLENGE_KEYS = new Set(['cozinhar', 'marmita', 'caminhar', 'cafe-casa']);
+const BET_CRITERIA = new Set(['menos-gasto', 'mais-pontos']);
+
+function normalizeFun(d) {
+  d.fun ||= {};
+  const f = d.fun;
+  f.pet ||= { name: 'Patolino', accessory: 'nenhum' };
+  f.jars ||= [];
+  f.challenges ||= {};
+  f.bets ||= {};
+  f.notes ||= [];
+  f.settlements ||= [];
+  return f;
+}
+
+const text = (s, field, max) => v.str(s, field, { required: true, max });
+function photo(p) {
+  if (p === null || p === undefined || p === '') return null;
+  const s = String(p);
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) throw new v.ValidationError('foto', 'Foto inválida.');
+  if (s.length > 160_000) throw new v.ValidationError('foto', 'Foto grande demais (tente outra).');
+  return s;
+}
+const money = (x, field) => {
+  const n = Math.round(Number(String(x).replace(',', '.')) * 100);
+  if (!Number.isFinite(n) || n <= 0 || n > 100_000_000) throw new v.ValidationError(field, `Informe um valor válido (${field}).`);
+  return n;
+};
+const weekId = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) throw new v.ValidationError('semana', 'Semana inválida.');
+  return String(s);
+};
+
+async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
+  if (!path.startsWith('/api/fun')) return undefined;
+  const db = store.get();
+  const f = normalizeFun(db);
+  const done = async (extra = {}) => { await store.save(); return { fun: f, ...extra }; };
+  let m;
+
+  // ---- pato ----
+  if (method === 'PUT' && path === '/api/fun/pet') {
+    if (body.name !== undefined) f.pet.name = text(body.name, 'nome do pato', 20);
+    if (body.accessory !== undefined) {
+      if (!ACCESSORIES.has(body.accessory)) throw new HttpError(400, 'Acessório desconhecido.');
+      f.pet.accessory = body.accessory;
+    }
+    f.pet.updatedBy = email;
+    return done();
+  }
+
+  // ---- cofrinhos ----
+  if (method === 'POST' && path === '/api/fun/jars') {
+    const jar = {
+      id: store.id('jar'), name: text(body.name, 'nome do sonho', 40), emoji: v.str(body.emoji, 'emoji', { max: 8 }) || '✨',
+      targetCents: money(body.target, 'meta'), color: /^#[0-9a-f]{6}$/i.test(body.color || '') ? body.color : '#c6f432',
+      photo: photo(body.photo), deposits: [], createdBy: email, createdAt: now(), doneAt: null,
+    };
+    f.jars.push(jar);
+    return done({ jar });
+  }
+  if ((m = path.match(/^\/api\/fun\/jars\/([\w-]+)$/))) {
+    const jar = f.jars.find((j) => j.id === m[1]);
+    if (!jar) throw new HttpError(404, 'Cofrinho não encontrado.');
+    if (method === 'PUT') {
+      if (body.name !== undefined) jar.name = text(body.name, 'nome do sonho', 40);
+      if (body.emoji !== undefined) jar.emoji = v.str(body.emoji, 'emoji', { max: 8 }) || '✨';
+      if (body.target !== undefined) jar.targetCents = money(body.target, 'meta');
+      if (body.photo !== undefined) jar.photo = photo(body.photo);
+      if (body.color !== undefined && /^#[0-9a-f]{6}$/i.test(body.color)) jar.color = body.color;
+      return done({ jar });
+    }
+    if (method === 'DELETE') {
+      f.jars = f.jars.filter((j) => j.id !== jar.id);
+      return done();
+    }
+  }
+  if ((m = path.match(/^\/api\/fun\/jars\/([\w-]+)\/deposits$/)) && method === 'POST') {
+    const jar = f.jars.find((j) => j.id === m[1]);
+    if (!jar) throw new HttpError(404, 'Cofrinho não encontrado.');
+    const withdraw = body.kind === 'saque';
+    const cents = money(body.amount, 'valor');
+    const saved = jar.deposits.reduce((s, x) => s + x.amountCents, 0);
+    if (withdraw && cents > saved) throw new HttpError(400, 'Não dá para tirar mais do que tem no cofrinho.');
+    const dep = { id: store.id('dep'), amountCents: withdraw ? -cents : cents, by: email, date: todayISO(), note: v.str(body.note, 'observação', { max: 60 }), createdAt: now() };
+    jar.deposits.push(dep);
+    const total = saved + dep.amountCents;
+    const justDone = !jar.doneAt && total >= jar.targetCents;
+    if (justDone) jar.doneAt = todayISO();
+    if (total < jar.targetCents) jar.doneAt = null;
+    return done({ jar, deposit: dep, justDone });
+  }
+  if ((m = path.match(/^\/api\/fun\/jars\/([\w-]+)\/deposits\/([\w-]+)$/)) && method === 'DELETE') {
+    const jar = f.jars.find((j) => j.id === m[1]);
+    if (!jar) throw new HttpError(404, 'Cofrinho não encontrado.');
+    jar.deposits = jar.deposits.filter((x) => x.id !== m[2]);
+    if (jar.deposits.reduce((s, x) => s + x.amountCents, 0) < jar.targetCents) jar.doneAt = null;
+    return done({ jar });
+  }
+
+  // ---- desafios: check-in manual ("cozinhei hoje") ----
+  if (method === 'POST' && path === '/api/fun/challenges/checkin') {
+    const week = weekId(body.week);
+    if (!CHALLENGE_KEYS.has(body.key)) throw new HttpError(400, 'Desafio desconhecido.');
+    const day = body.date ? v.date(body.date, 'dia', { required: true }) : todayISO();
+    const w = (f.challenges[week] ||= { checkins: {} });
+    const list = ((w.checkins[body.key] ||= {})[email] ||= []);
+    const i = list.indexOf(day);
+    if (body.undo) { if (i >= 0) list.splice(i, 1); } else if (i < 0) list.push(day);
+    return done();
+  }
+
+  // ---- aposta do mês ----
+  if ((m = path.match(/^\/api\/fun\/bets\/(\d{4}-\d{2})$/))) {
+    const ym = v.month(m[1], 'mês');
+    if (method === 'PUT') {
+      if (!BET_CRITERIA.has(body.criteria)) throw new HttpError(400, 'Escolha como a aposta é decidida.');
+      f.bets[ym] = { prize: text(body.prize, 'prêmio', 80), criteria: body.criteria, createdBy: f.bets[ym]?.createdBy || email, createdAt: f.bets[ym]?.createdAt || now(), updatedAt: now() };
+      return done();
+    }
+    if (method === 'DELETE') { delete f.bets[ym]; return done(); }
+  }
+  if ((m = path.match(/^\/api\/fun\/bets\/(\d{4}-\d{2})\/paid$/)) && method === 'POST') {
+    const bet = f.bets[v.month(m[1], 'mês')];
+    if (!bet) throw new HttpError(404, 'Não há aposta nesse mês.');
+    bet.paidAt = body.paid === false ? null : todayISO();
+    return done();
+  }
+
+  // ---- mural de recados ----
+  if (method === 'POST' && path === '/api/fun/notes') {
+    const note = { id: store.id('note'), text: text(body.text, 'recado', 220), color: ['lime', 'pink', 'blue', 'orange'].includes(body.color) ? body.color : 'lime', by: email, createdAt: now(), likes: [] };
+    f.notes.unshift(note);
+    f.notes = f.notes.slice(0, 60);
+    return done({ note });
+  }
+  if ((m = path.match(/^\/api\/fun\/notes\/([\w-]+)$/)) && method === 'DELETE') {
+    const n = f.notes.find((x) => x.id === m[1]);
+    if (!n) throw new HttpError(404, 'Recado não encontrado.');
+    if (n.by !== email) throw new HttpError(403, 'Só quem escreveu pode apagar o recado.');
+    f.notes = f.notes.filter((x) => x.id !== n.id);
+    return done();
+  }
+  if ((m = path.match(/^\/api\/fun\/notes\/([\w-]+)\/like$/)) && method === 'POST') {
+    const n = f.notes.find((x) => x.id === m[1]);
+    if (!n) throw new HttpError(404, 'Recado não encontrado.');
+    n.likes = n.likes.includes(email) ? n.likes.filter((e) => e !== email) : [...n.likes, email];
+    return done();
+  }
+
+  // ---- acertos de contas ----
+  if (method === 'POST' && path === '/api/fun/settlements') {
+    const from = String(body.from || '');
+    const to = String(body.to || '');
+    if (!EMAILS().includes(from) || !EMAILS().includes(to) || from === to) throw new HttpError(400, 'Quem pagou quem?');
+    const s = { id: store.id('acerto'), from, to, amountCents: money(body.amount, 'valor'), date: todayISO(), by: email, createdAt: now() };
+    f.settlements.push(s);
+    return done({ settlement: s });
+  }
+  if ((m = path.match(/^\/api\/fun\/settlements\/([\w-]+)$/)) && method === 'DELETE') {
+    f.settlements = f.settlements.filter((x) => x.id !== m[1]);
+    return done();
+  }
+
+  return undefined;
+}
+
+module.exports = { funRoutes, normalizeFun, PET_LEVEL_FOR };

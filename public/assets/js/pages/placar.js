@@ -4,6 +4,7 @@ import { scoreboard, level, streak, achievements, champions, monthEntries, goalS
 import { esc, money, monthLabel, monthName, norm } from '../fmt.js';
 import { emptyState } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
+import { betCard, bindWidgets } from '../widgets.js';
 
 function render(el, { month }) {
   const me = state.me;
@@ -65,6 +66,7 @@ function render(el, { month }) {
       <span>⚔️ Duelos: <b>${duelWins[me.email]}</b> × <b>${duelWins[other.email]}</b></span>
     </div>
   </section>
+  ${betCard(month)}
 
   <div class="grid cols-2">
     <div class="card">
@@ -134,4 +136,12 @@ function render(el, { month }) {
   </div>`;
 }
 
-mountPage({ page: 'placar', title: 'Placar do casal', monthPicker: true, sub: ({ month }) => `Competição saudável em ${monthLabel(month)}`, render });
+mountPage({
+  page: 'placar', title: 'Placar do casal', monthPicker: true, sub: ({ month }) => `Competição saudável em ${monthLabel(month)}`,
+  render(el, ctx) {
+    render(el, ctx);
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    bindWidgets(el);
+  },
+});

@@ -8,6 +8,7 @@ import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
+import { petCard, forecastCard, splitCard, muralCard, betBanner, bindWidgets, celebrateBet } from '../widgets.js';
 
 const TIPS = [
   ['🍳', 'Que tal um duelo “quem pede menos iFood” este mês? Crie em Metas.'],
@@ -70,6 +71,8 @@ function render(el, { month }) {
         <div class="row" style="flex-wrap:wrap"><button class="btn btn-lime" data-new="income">💰 Cadastrar uma receita</button><button class="btn btn-primary" data-new="expense">💸 Cadastrar um gasto</button></div>
       </div></div>` : ''}
 
+  ${betBanner(month)}
+  ${wrappedBanner(month)}
   ${toCopy.length ? `<div class="banner" style="margin-bottom:1.1rem">
       <p>📌 Você tem <b>${toCopy.length} lançamento(s) fixo(s)</b> de ${esc(monthName(addMonths(month, -1)))} que ainda não estão em ${esc(monthName(month))}.</p>
       <button class="btn btn-primary btn-sm" data-copy-fixed>Lançar fixos em ${esc(monthName(month))}</button>
@@ -84,6 +87,8 @@ function render(el, { month }) {
         <div class="card kpi dark"><span class="k-label">Saldo do mês</span><span class="k-value num" data-count="${t.balance}">${money(t.balance)}</span><span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></div>
         <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
       </div>
+
+      ${forecastCard(month)}
 
       <div class="card" id="bills-card">
         <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span></div>
@@ -124,6 +129,8 @@ function render(el, { month }) {
         </div>
       </div>
 
+      ${petCard()}
+
       <div class="card">
         <div class="card-head"><h3>🎯 Metas do mês</h3><a href="/app/metas?m=${month}">Gerenciar →</a></div>
         ${goals.length ? goals.slice(0, 4).map((g) => miniGoal(g)).join('') : emptyState('🎯', 'Sem metas neste mês', '', `<a class="btn btn-sm btn-primary" href="/app/metas?m=${month}">Criar meta ou duelo</a>`)}
@@ -134,6 +141,9 @@ function render(el, { month }) {
         ${hbars(cats, { total: t.expense, empty: 'Sem gastos neste mês.' })}
       </div>
 
+      ${splitCard()}
+      ${muralCard()}
+
       <div class="card tip"><span class="t-emoji">${esc(tip[0])}</span><div><b class="small">Dica do Suemari</b><p class="small muted">${esc(tip[1])}</p></div></div>
     </div>
   </div>`;
@@ -143,12 +153,23 @@ function render(el, { month }) {
   if (lastMonth === month && wasAllPaid === false && allPaid) { confetti({ count: 160 }); toast('Todas as contas do mês pagas! 🎉', { emoji: '🏆' }); }
   wasAllPaid = allPaid;
   lastMonth = month;
+  celebrateBet(el);
   void isCurrent;
 }
 
 let lastBills = [];
 let wasAllPaid = null;
 let lastMonth = null;
+
+/** Nos primeiros dias do mês: convite para a retrospectiva do mês que passou. */
+function wrappedBanner(month) {
+  const today = state.today;
+  if (month !== today.slice(0, 7) || Number(today.slice(8, 10)) > 7) return '';
+  const prev = addMonths(month, -1);
+  return `<a class="banner wrapped-banner" href="/app/retrospectiva?p=${prev}" style="margin-bottom:1.1rem">
+    <p>✨ <b>A retrospectiva de ${esc(monthName(prev))} está pronta!</b> Recordes, manias e quem mandou bem no mês.</p>
+    <span class="btn btn-primary btn-sm">Assistir ▶</span></a>`;
+}
 let recentTab = 'tudo';
 let recentLimit = 8;
 let recentMonth = null;
@@ -216,6 +237,7 @@ mountPage({
     if (!el.dataset.bound) {
       el.dataset.bound = '1';
       bindTxActions(el);
+      bindWidgets(el);
       el.addEventListener('click', (e) => {
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });

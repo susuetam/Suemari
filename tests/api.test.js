@@ -197,6 +197,30 @@ test('receita fixa "todo dia X" se repete todo mês', async () => {
   assert.equal(r.data.transaction.category, 'pensao');
 });
 
+test('diversão: cofrinho, mural, aposta e surpresa', async () => {
+  let r = await call('/api/fun/jars', { method: 'POST', body: { name: 'Viagem', emoji: '✈️', target: 100 } });
+  assert.equal(r.status, 200);
+  const jar = r.data.jar;
+  r = await call(`/api/fun/jars/${jar.id}/deposits`, { method: 'POST', body: { amount: 100 } });
+  assert.equal(r.data.justDone, true, 'encheu o cofrinho');
+  assert.equal((await call(`/api/fun/jars/${jar.id}/deposits`, { method: 'POST', body: { amount: 500, kind: 'saque' } })).status, 400, 'não tira mais do que tem');
+  r = await call('/api/fun/notes', { method: 'POST', body: { text: 'oi amor', color: 'pink' } });
+  assert.equal(r.data.fun.notes[0].text, 'oi amor');
+  r = await call('/api/fun/bets/2026-11', { method: 'PUT', body: { prize: 'açaí', criteria: 'menos-gasto' } });
+  assert.equal(r.data.fun.bets['2026-11'].prize, 'açaí');
+  assert.equal((await call('/api/fun/bets/2026-11', { method: 'PUT', body: { prize: 'x', criteria: 'sorte' } })).status, 400);
+  r = await call('/api/fun/pet', { method: 'PUT', body: { name: 'Quack', accessory: 'coroa' } });
+  assert.equal(r.data.fun.pet.name, 'Quack');
+  // surpresa: quem lançou vê normal
+  r = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Anel', category: 'presentes', amount: 900, date: '2026-11-20', owner: 'casal', paymentMethod: 'pix', surpriseUntil: '2099-12-25' } });
+  assert.equal(r.data.transaction.surpriseUntil, '2099-12-25');
+  assert.ok(r.data.transaction.payer, 'gasto do casal guarda quem pagou');
+  const boot = await call('/api/bootstrap');
+  assert.equal(boot.data.transactions.find((t) => t.id === r.data.transaction.id).name, 'Anel');
+  r = await call(`/api/transactions/${r.data.transaction.id}/react`, { method: 'POST', body: { emoji: '❤️' } });
+  assert.equal(Object.values(r.data.transaction.reactions)[0], '❤️');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

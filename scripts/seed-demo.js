@@ -41,6 +41,8 @@ function tx(o) {
     paidAt: null, paidBy: null, paidOnTime: false, createdBy, createdAt: iso(created, 9 + Math.floor(rnd() * 12)), ...o,
   };
   t.updatedAt = t.createdAt;
+  if (t.kind === 'expense' && t.owner === 'casal') t.payer ||= createdBy;
+  if (rnd() > 0.85) t.reactions = { [t.createdBy === SUE ? MARI : SUE]: ['😂', '❤️', '🤨', '🤔 precisava?'][Math.floor(rnd() * 4)] };
   if (t.kind === 'income') Object.assign(t, { paymentMethod: null, merchant: '' });
   if (t.paymentMethod === 'credito') { t.card ||= ['itau', 'picpay', 'bb'][Math.floor(rnd() * 3)]; t.recurrence ||= 'parcelado'; t.endMonth ??= null; }
   else if (!t.autoDay) Object.assign(t, { card: null, recurrence: null, endMonth: null, autoDay: null });
@@ -117,5 +119,24 @@ const users = {};
 for (const u of USERS) users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: hash('demo123'), createdAt: new Date().toISOString() };
 
 fs.mkdirSync(DIR, { recursive: true });
-fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { owner: SUE, limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { owner: MARI, limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} }, bb: { owner: 'casal', limitCents: 600000, closingDay: 5, dueDay: 12, paidInvoices: {} } } }, null, 2));
+// surpresa da Mari (presente de Natal) e dados divertidos
+tx({ name: 'Presente de Natal da Sue', category: 'presentes', owner: MARI, date: today, amountCents: 34990, paymentMethod: 'pix', surpriseUntil: `${TY}-12-25`, createdBy: MARI });
+const dep = (amount, by, date, note = '') => ({ id: rid('dep'), amountCents: amount, by, date, note, createdAt: iso(date) });
+const fun = {
+  pet: { name: 'Patolino', accessory: 'bone' },
+  jars: [
+    { id: rid('jar'), name: 'Viagem pra Gramado', emoji: '🏔️', targetCents: 450000, color: '#4cc9f0', photo: null, createdBy: SUE, createdAt: iso(day(ym(-2), 3)), doneAt: null,
+      deposits: [dep(50000, SUE, day(ym(-2), 6), 'começando!'), dep(80000, MARI, day(ym(-1), 7)), dep(30000, SUE, day(ym(0), Math.max(1, TD - 2)), 'sobrou do freela')] },
+    { id: rid('jar'), name: 'Sofá novo', emoji: '🛋️', targetCents: 300000, color: '#c6f432', photo: null, createdBy: MARI, createdAt: iso(day(ym(-1), 2)), doneAt: null,
+      deposits: [dep(120000, MARI, day(ym(-1), 10))] },
+  ],
+  challenges: {},
+  bets: { [ym(-1)]: { prize: 'Quem perder paga o açaí 🍧', criteria: 'menos-gasto', createdBy: SUE, createdAt: iso(day(ym(-1), 1)) }, [ym(0)]: { prize: 'Vencedor escolhe o filme 🎬', criteria: 'mais-pontos', createdBy: MARI, createdAt: iso(day(ym(0), 1)) } },
+  notes: [
+    { id: rid('note'), text: 'Comprei o presente da sua mãe, NÃO abre o histórico 🤫', color: 'pink', by: MARI, createdAt: iso(today, 9), likes: [SUE] },
+    { id: rid('note'), text: 'Semana que vem é semana sem iFood, combinado? 🍳', color: 'lime', by: SUE, createdAt: iso(day(ym(0), Math.max(1, TD - 1)), 20), likes: [] },
+  ],
+  settlements: [],
+};
+fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { owner: SUE, limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { owner: MARI, limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} }, bb: { owner: 'casal', limitCents: 600000, closingDay: 5, dueDay: 12, paidInvoices: {} } }, fun }, null, 2));
 console.log(`✔ Demo criada em ${DIR}: ${txs.length} lançamentos, ${goals.length} metas. Senha dos dois: demo123`);
