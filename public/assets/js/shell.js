@@ -72,7 +72,7 @@ function frame(page, title) {
     <nav class="bottom-nav" aria-label="Navegação">
       ${NAV.filter((n) => !n.desktopOnly).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}"><span>${n.ico}</span>${n.label}</a>`).join('')}
     </nav>
-    <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)">+</button>
+    <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;
 }
 
@@ -95,7 +95,7 @@ function toggleFabMenu(force) {
   if (menu) return;
   menu = document.createElement('div');
   menu.className = 'fab-menu';
-  menu.innerHTML = `<button class="btn btn-primary" data-new="expense">💸 Novo gasto</button><button class="btn btn-primary" data-new="income">💰 Nova receita</button>`;
+  menu.innerHTML = `<button class="fab-item" data-new="expense"><span class="fi-ico">💸</span><span><b>Novo gasto</b><small>tecla N</small></span></button><button class="fab-item" data-new="income"><span class="fi-ico">💰</span><span><b>Nova receita</b><small>tecla R</small></span></button>`;
   document.body.append(menu);
   fab.setAttribute('aria-expanded', 'true');
   menu.addEventListener('click', (e) => {
