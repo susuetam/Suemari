@@ -4,6 +4,7 @@ import { esc } from '../fmt.js';
 import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { setTheme, themePref } from '../theme.js';
+import { mountMerchantManager } from '../merchants.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
@@ -29,6 +30,11 @@ function render(el) {
     </div>
 
     <div class="stack">
+      <div class="card settings-section">
+        <h3>🏪 Estabelecimentos salvos</h3>
+        <p class="small muted">Aparecem como sugestão no lançamento. Renomear corrige em todos os lançamentos; apagar só tira da lista.</p>
+        <div class="m-panel" id="aj-merchants"></div>
+      </div>
       <div class="card settings-section">
         <h3>💾 Seus dados</h3>
         <p class="small muted">Tudo fica salvo no banco de dados de vocês, com backup automático todo dia. Baixe uma cópia quando quiser:</p>
@@ -67,6 +73,8 @@ function render(el) {
       </div>
     </div>
   </div>`;
+  const mm = el.querySelector('#aj-merchants');
+  if (mm) mountMerchantManager(mm);
 }
 
 mountPage({

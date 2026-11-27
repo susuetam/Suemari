@@ -1,4 +1,5 @@
 'use strict';
+const { canonicalMerchant } = require('./merchants');
 /**
  * Persistência do Suemari, com dois "motores":
  *
@@ -61,6 +62,10 @@ function normalize(data) {
     d.cards[key].paidInvoices ||= {};
     d.cards[key].advances ||= [];
   }
+  // estabelecimentos: grafia oficial/padronizada e os que foram tirados da lista
+  d.merchants ||= {};
+  d.merchants.hidden = Array.isArray(d.merchants.hidden) ? d.merchants.hidden : [];
+  for (const t of d.transactions) if (t.merchant) { const c = canonicalMerchant(t.merchant); if (c !== t.merchant) t.merchant = c; }
   d.sessions ||= {};
   const now = Date.now();
   for (const [k, s] of Object.entries(d.sessions)) if (s.exp < now) delete d.sessions[k];

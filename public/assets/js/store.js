@@ -14,7 +14,7 @@ const emit = () => listeners.forEach((fn) => fn(state));
 // Cópia dos dados na sessão do navegador: a próxima página abre na hora e depois se atualiza.
 const CACHE = 'suemari:boot';
 let lastRaw = null;
-const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards, fun: d.fun });
+const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards, fun: d.fun, merchants: d.merchants });
 function saveCache() {
   try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
 }
@@ -226,4 +226,19 @@ export async function funApi(path, method = 'POST', body) {
   state.fun = res.fun;
   commit();
   return res;
+}
+
+// ---------- estabelecimentos salvos ----------
+export async function renameMerchant(from, to) {
+  const r = await api('/api/merchants', { method: 'PUT', body: { from, to } });
+  state.transactions = r.transactions;
+  state.merchants = r.merchants;
+  commit();
+  return r;
+}
+export async function hideMerchant(name) {
+  const r = await api('/api/merchants/hide', { method: 'POST', body: { name } });
+  state.merchants = r.merchants;
+  commit();
+  return r;
 }

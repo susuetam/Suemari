@@ -5,33 +5,9 @@ import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
 import { cardInvoiceDue, isMonthly } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { cardArt, cardOwner, ownerAvatars } from './cardart.js';
+import { merchantMemory, mountMerchantManager, mkey } from './merchants.js';
 
 const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', '99Food', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'C&A', 'Renner', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Drogasil', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'McDonald\'s', 'Burger King', 'Vivo', 'Claro', 'Posto', 'Sympla', 'Ingresso.com'];
-const mkey = (s) => norm(s).replace(/[^a-z0-9]/g, '');
-
-/**
- * Estabelecimentos já usados nos lançamentos (o app "lembra" sozinho):
- * a grafia mais usada, quantas vezes, e a última categoria e nome usados ali.
- */
-function merchantMemory() {
-  const map = new Map();
-  const txs = state.transactions.filter((t) => t.kind === 'expense' && t.merchant && !t.masked)
-    .sort((a, b) => (a.createdAt || a.date || '').localeCompare(b.createdAt || b.date || ''));
-  for (const t of txs) {
-    const label = t.merchant.trim();
-    const k = mkey(label);
-    if (!k) continue;
-    const e = map.get(k) || { spell: new Map(), n: 0 };
-    e.n += 1;
-    e.spell.set(label, (e.spell.get(label) || 0) + 1);
-    Object.assign(e, { category: t.category, name: t.name, last: t.createdAt || t.date });
-    map.set(k, e);
-  }
-  return [...map.entries()]
-    .map(([key, e]) => ({ key, label: [...e.spell.entries()].sort((a, b) => b[1] - a[1])[0][0], n: e.n, category: e.category, name: e.name, last: e.last }))
-    .sort((a, b) => b.n - a.n || (b.last || '').localeCompare(a.last || ''));
-}
-
 // palavra no nome → categoria sugerida
 const HINTS = [
   [/emprestimo|consignado|financiamento|credito pessoal|parcela do banco|agiota/, 'emprestimo'],
@@ -112,8 +88,42 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   let touchedPayDay = !!tx;
 
   const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
-  const known = merchantMemory();
+  let known = merchantMemory();
   const knownKeys = new Set(known.map((m) => m.key));
+
+  const MAX_CHIPS = 8;
+  function savedHtml() {
+    if (!known.length) return '';
+    return `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, MAX_CHIPS).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${esc(m.label)}</button>`).join('')}
+      <button type="button" class="m-chip more" data-m-all aria-expanded="false">${known.length > MAX_CHIPS ? `Ver todos (${known.length})` : 'Editar lista'}</button></div>
+      <div class="m-panel" hidden></div>
+      <span class="hint">Os estabelecimentos que vocês digitam ficam salvos. Ao escolher um, a categoria vem junto.</span>`;
+  }
+  function redrawSaved() {
+    known = merchantMemory();
+    const box = $('#m-saved', root);
+    if (!box) return;
+    const open = !box.querySelector('.m-panel')?.hidden;
+    box.innerHTML = savedHtml();
+    if (open) togglePanel(true);
+    const cur = known.find((x) => x.key === mkey(val('merchant')));
+    root.querySelectorAll('.m-chip[data-merchant]').forEach((c) => c.classList.toggle('on', !!cur && mkey(c.dataset.merchant) === cur.key));
+  }
+  function togglePanel(force) {
+    const box = $('#m-saved', root);
+    const panel = box?.querySelector('.m-panel');
+    if (!panel) return;
+    const show = force ?? panel.hidden;
+    panel.hidden = !show;
+    box.querySelector('[data-m-all]')?.setAttribute('aria-expanded', String(show));
+    if (show && panel._mm) panel._mm.redraw();
+    else if (show) {
+      panel._mm = mountMerchantManager(panel, {
+        onPick: (m) => { if (!m) return; $('#f-merchant', root).value = m.label; recallMerchant(m); togglePanel(false); refresh(); },
+        onChange: () => redrawSaved(),
+      });
+    }
+  }
 
   const body = () => {
     const isExp = k === 'expense';
@@ -279,8 +289,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       <div class="field">
         <label for="f-merchant">Estabelecimento <span class="opt">(opcional — usado nos duelos)</span></label>
         <input class="input" id="f-merchant" name="merchant" maxlength="60" list="merchants" autocomplete="off" placeholder="Ex.: iFood, Assaí, Shein" value="${esc(base.merchant || '')}">
-        ${known.length ? `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, 10).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${esc(m.label)}</button>`).join('')}</div>
-        <span class="hint">Os estabelecimentos que vocês digitam ficam salvos aqui. Ao escolher um, a categoria vem junto.</span>` : ''}
+        <div class="m-saved" id="m-saved">${savedHtml()}</div>
       </div>` : ''}
 
       <div class="field">
@@ -615,6 +624,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   }
 
   root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-m-all]')) { togglePanel(); return; }
     const chip = e.target.closest('[data-merchant]');
     if (chip) {
       const input = $('#f-merchant', root);

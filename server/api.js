@@ -6,6 +6,7 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
+const { canonicalMerchant, merchantKey } = require('./merchants');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -151,6 +152,8 @@ async function privateRoutes(ctx, session) {
   const db = store.get();
   const email = session.email;
   let m;
+  // lançou de novo num estabelecimento apagado da lista: ele volta para as sugestões
+  const unhideMerchant = (name) => { const k = name && merchantKey(name); if (k) db.merchants.hidden = db.merchants.hidden.filter((x) => x !== k); };
 
   if (method === 'GET' && path === '/api/me') return { me: publicUser(session.user) };
 
@@ -164,6 +167,7 @@ async function privateRoutes(ctx, session) {
       goals: db.goals,
       cards: db.cards,
       fun: normalizeFun(db),
+      merchants: db.merchants,
       demo: DEMO,
     };
   }
@@ -210,8 +214,29 @@ async function privateRoutes(ctx, session) {
   }
 
   // ---- lançamentos ----
+  // Estabelecimentos salvos: renomear em todos os lançamentos ou tirar da lista de sugestões.
+  if (method === 'PUT' && path === '/api/merchants') {
+    const from = merchantKey(body.from || '');
+    const to = canonicalMerchant(String(body.to || '').slice(0, 60));
+    if (!from) throw new HttpError(400, 'Qual estabelecimento você quer renomear?');
+    if (!to) throw new HttpError(400, 'Digite o novo nome do estabelecimento.');
+    let n = 0;
+    for (const t of db.transactions) if (t.merchant && merchantKey(t.merchant) === from) { t.merchant = to; t.updatedAt = new Date().toISOString(); n++; }
+    db.merchants.hidden = db.merchants.hidden.filter((k) => k !== from && k !== merchantKey(to));
+    await store.save();
+    return { renamed: n, name: to, merchants: db.merchants, transactions: db.transactions.map((t) => maskFor(t, email)) };
+  }
+  if (method === 'POST' && path === '/api/merchants/hide') {
+    const key = merchantKey(body.name || '');
+    if (!key) throw new HttpError(400, 'Qual estabelecimento você quer apagar?');
+    if (!db.merchants.hidden.includes(key)) db.merchants.hidden.push(key);
+    await store.save();
+    return { merchants: db.merchants };
+  }
+
   if (method === 'POST' && path === '/api/transactions') {
     const tx = newTransaction(body, email);
+    unhideMerchant(tx.merchant);
     db.transactions.push(tx);
     await store.save();
     return { transaction: tx };
@@ -255,6 +280,7 @@ async function privateRoutes(ctx, session) {
     if (method === 'PUT') {
       const clean = v.transaction(body, { ...tx, amount: undefined });
       Object.assign(tx, clean, { updatedAt: new Date().toISOString() });
+      unhideMerchant(tx.merchant);
       if (tx.status === 'pendente') Object.assign(tx, { paidAt: null, paidBy: null, paidOnTime: false });
       await store.save();
       return { transaction: tx };

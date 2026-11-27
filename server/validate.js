@@ -6,6 +6,7 @@
  */
 const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS } = require('./catalog');
 const { USERS } = require('./config');
+const { canonicalMerchant } = require('./merchants');
 
 class ValidationError extends Error {
   constructor(field, message) {
@@ -93,7 +94,7 @@ function transaction(input, existing = null) {
     time: b.time == null || b.time === '' ? null : (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time)) ? String(b.time) : (() => { throw new ValidationError('horário', 'Horário inválido (use HH:MM).'); })()),
     owner: oneOf(b.owner, OWNERS(), 'de quem é'),
     description: str(b.description, 'descrição', { max: 500 }),
-    merchant: str(b.merchant, 'estabelecimento', { max: 60 }),
+    merchant: canonicalMerchant(str(b.merchant, 'estabelecimento', { max: 60 })).slice(0, 60),
     // lançamento que substitui um mês de algo que se repete (editado "só neste mês")
     overrideOf: b.overrideOf ? str(b.overrideOf, 'original', { max: 60 }) : null,
     overrideYm: b.overrideOf && b.overrideYm ? month(b.overrideYm, 'mês ajustado') : null,

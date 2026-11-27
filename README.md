@@ -40,6 +40,7 @@
 - **Gasto ou receita:** valor certo ou estimado, categoria, fixo ou variável, forma de pagamento, vencimento e de quem é (cada pessoa ou o casal, com quem pagou).
 - **No crédito:** escolhe o cartão e o número de parcelas, e cada parcela cai na fatura certa.
 - **Recorrentes:** assinaturas e débitos automáticos se repetem todo mês. Receitas como salário e pensão podem cair "todo dia X".
+- **Estabelecimentos salvos:** os que vocês digitam viram sugestão e trazem a categoria junto. Marcas conhecidas são corrigidas para a grafia oficial ("assai" vira "Assaí", "Mc donald" vira "McDonald's") e os demais ganham iniciais maiúsculas ("Bar do Russo"). Dá para renomear ou apagar da lista no próprio formulário ou em Ajustes. As regras ficam em `server/merchants.js`.
 - **Surpresa:** um gasto pode ficar escondido da outra pessoa até a data da revelação.
 
 **Atalhos:** `N` novo gasto, `R` nova receita, `[` recolhe o menu lateral, `Esc` fecha janelas.
@@ -107,7 +108,7 @@ Cria a pasta `data-demo/` com quatro meses de lançamentos, cartões, metas, cof
 ### Testes
 
 ```bash
-npm test   # 27 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
+npm test   # 28 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
 ```
 
 ---
@@ -181,6 +182,7 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 │   ├── fun.js                # pato, cofrinhos, desafios, apostas, mural e acertos
 │   ├── patolino.js           # chat do Patolino (Vercel AI Gateway)
 │   ├── validate.js           # validação de tudo que chega do navegador
+│   ├── merchants.js          # grafia oficial das marcas e nomes de estabelecimentos
 │   ├── catalog.js            # categorias, formas de pagamento e cartões
 │   └── db.js                 # arquivo JSON ou Supabase, escrita atômica e backup diário
 ├── public/
@@ -199,6 +201,7 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 │           ├── fun.js        # previsão, acerto, apostas, desafios, retrospectiva
 │           ├── shell.js      # menu, barra do celular, botão + e montagem das telas
 │           ├── txform.js     # formulário de lançamento
+│           ├── merchants.js  # estabelecimentos salvos (sugestões, renomear, apagar)
 │           ├── txrow.js      # linha de lançamento, reações, pagar e excluir
 │           ├── widgets.js    # blocos do Painel
 │           ├── dreams.js     # cofrinhos e desafios
@@ -237,6 +240,7 @@ JSON com sessão por cookie. Toda rota fora de `/api/auth/*` exige login.
 | POST | `/api/transactions/:id/pay` · `/month` · `/skip` | Pagar, valor de um mês, pular um mês |
 | POST | `/api/transactions/:id/react` · `/confirm` | Reação · confirmar débito automático |
 | PUT · POST · DELETE | `/api/cards/:cartao[...]` | Ajustes do cartão, pagar fatura, adiantamentos |
+| PUT · POST | `/api/merchants` · `/api/merchants/hide` | Renomear estabelecimento · tirar das sugestões |
 | POST · PUT · DELETE | `/api/goals[/:id]` · POST `/api/goals/copy` | Metas |
 | PUT | `/api/fun/pet` | Nome e visual do Patolino |
 | POST · PUT · DELETE | `/api/fun/jars[...]` | Cofrinhos e depósitos |
