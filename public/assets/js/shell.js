@@ -14,6 +14,7 @@ const NAV = [
   { key: 'relatorios', href: '/app/relatorios', ico: '📊', label: 'Relatórios' },
   { key: 'metas', href: '/app/metas', ico: '🎯', label: 'Metas' },
   { key: 'placar', href: '/app/placar', ico: '🏆', label: 'Placar' },
+  { key: 'patolino', href: '/app/patolino', ico: '🦆', label: 'Patolino' },
   { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
 ];
 

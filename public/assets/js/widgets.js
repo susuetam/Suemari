@@ -23,7 +23,7 @@ export function petCard() {
       <div class="pet-bubble">${esc(p.msg)}</div>
       <div class="pet-xp" title="${lv.next ? `Faltam ${lv.toNext} pts para o próximo nível` : 'Nível máximo!'}"><i style="width:${Math.round(lv.ratio * 100)}%"></i></div>
       <div class="pet-foot"><span class="tiny muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo! 💎'} · cresce com os pontos do casal</span>
-        <button class="btn btn-soft btn-sm" data-pet-wardrobe>👗 Vestir</button></div>
+        <a class="btn btn-soft btn-sm" href="/app/patolino">👗 Vestir e brincar</a></div>
     </div>
   </div>`;
 }
