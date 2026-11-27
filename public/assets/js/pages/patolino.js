@@ -1,22 +1,32 @@
-// 🦆 App do Patolino: o pato do casal, com brincadeiras e guarda-roupa completo.
+// App do Patolino: o pato do casal, com brincadeiras animadas, chat e guarda-roupa.
 import { mountPage } from '../shell.js';
 import { state, funApi } from '../store.js';
 import { esc } from '../fmt.js';
 import { $, toast, toastError, confetti, sound } from '../ui.js';
 import { petState } from '../fun.js';
 import { duckSvg, DUCK_COLORS, ITEMS, SLOTS, PALETTE, isUnlocked, needLabel, countUnlocked } from '../pet.js';
+import { createPato, ACTIONS } from '../patoanim.js';
+import { askPato } from '../patochat.js';
+import { gi } from '../glyphs.js';
 
 const COLORABLE = {
   head: ['bone', 'laco', 'gorro', 'chapeu-festa', 'orelhas-gato', 'fone', 'chapeu-praia', 'capacete', 'mago', 'cartola'],
   face: ['mascara'], neck: ['gravata-borboleta', 'cachecol', 'gravata'], hand: ['balao'],
   body: ['camiseta', 'listrada', 'moletom', 'camisa-time', 'avental', 'capa', 'tutu'],
 };
-const MOOD_LABEL = { feliz: '😊 Feliz', radiante: '🤩 Radiante', festa: '🥳 Em festa', preocupado: '😟 Preocupado', triste: '🥺 Tristinho', sono: '😴 Com sono' };
+const MOOD = { feliz: ['face-blush', 'Feliz'], radiante: ['face-star', 'Radiante'], festa: ['face-party', 'Em festa'], preocupado: ['face-worried', 'Preocupado'], triste: ['face-sad', 'Tristinho'], sono: ['face-sleep', 'Com sono'] };
+const SLOT_ICON = { color: 'palette', head: 'top-hat', face: 'glasses', neck: 'bow', body: 'shirt', hand: 'balloon', bg: 'sunrise' };
+const SUGGEST = ['Quanto gastamos este mês?', 'Como está a fatura do Itaú?', 'Quais contas vencem?', 'Onde dá pra economizar?', 'Dá pra comprar algo de R$ 300?', 'Quem está ganhando no placar?', 'Me conta uma piada'];
 
-let draft = null;       // visual em edição
-let saved = null;       // último visual salvo (para saber se mudou)
+let draft = null, saved = null;
 let tab = 'head';
+let panel = (location.hash || '').slice(1) === 'chat' ? 'chat' : (location.hash || '').slice(1) === 'vestir' ? 'vestir' : 'brincar';
+let action = 'dancar';
+let lastStyle = null;
 let busy = false;
+let pato = null;
+let chat = [];          // { role, content, ai }
+let thinking = false;
 
 const list = (slot) => (slot === 'color' ? Object.entries(DUCK_COLORS).map(([k, c]) => [k, c.label, c.need]) : ITEMS[slot]);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -28,37 +38,91 @@ function nextUnlocks(ctx) {
   return out.sort((a, b) => (a.need.lvl || 99) - (b.need.lvl || 99)).slice(0, 6);
 }
 
+// ---------------------------------------------------------------------------
+// HTML
+// ---------------------------------------------------------------------------
+function playHtml() {
+  const a = ACTIONS.find((x) => x.key === action);
+  return `<div class="pp-actions">${ACTIONS.map((x) => `<button type="button" class="pp-act ${x.key === action ? 'on' : ''}" data-action="${x.key}"><span class="pp-ico">${gi(x.icon)}</span><b>${x.label}</b></button>`).join('')}</div>
+    <div class="pp-styles">
+      <span class="pp-label">Estilo de ${esc(a.label.toLowerCase())}</span>
+      <div class="pp-chips">${a.styles.map((s, i) => `<button type="button" class="pp-chip ${lastStyle === i ? 'on' : ''}" data-style="${i}"><i>${i + 1}</i>${esc(s)}</button>`).join('')}
+      <button type="button" class="pp-chip surprise" data-style="rnd">${gi('dice')}Surpresa</button></div>
+    </div>
+    <p class="small muted pp-hint">${gi('hand')} Toque no ${esc(petState(state).name)}: na cabeça ganha cafuné, na barriga dá risada e no pé ele pula. Toque muitas vezes seguidas e ele fica tonto.</p>`;
+}
+
+function chatHtml() {
+  const p = petState(state);
+  return `<div class="pc-log" id="pc-log" aria-live="polite">
+      <div class="pc-msg pato"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble">Quack! Eu sou o ${esc(p.name)}. Sei tudo dos lançamentos de vocês: gastos, cartões, contas, metas e cofrinhos. Pergunta aí!</div></div>
+      ${chat.map(msgHtml).join('')}
+      ${thinking ? `<div class="pc-msg pato typing"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble"><i></i><i></i><i></i></div></div>` : ''}
+    </div>
+    <div class="pc-suggest">${SUGGEST.map((s) => `<button type="button" class="pc-sug" data-ask="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <form class="pc-form" id="pc-form" autocomplete="off">
+      <input id="pc-input" maxlength="400" placeholder="Pergunte ao ${esc(p.name)}…" aria-label="Mensagem para o ${esc(p.name)}" ${thinking ? 'disabled' : ''}>
+      <button class="pc-send" type="submit" aria-label="Enviar" ${thinking ? 'disabled' : ''}>${gi('send')}</button>
+    </form>`;
+}
+function fmtAnswer(text) {
+  const lines = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n');
+  let html = '', inList = false;
+  for (const l of lines) {
+    const m = l.match(/^\s*[-•*]\s+(.*)/);
+    if (m) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (l.trim()) html += `<p>${l}</p>`;
+  }
+  return html + (inList ? '</ul>' : '');
+}
+function msgHtml(m) {
+  if (m.role === 'user') return `<div class="pc-msg me"><div class="pc-bubble">${esc(m.content)}</div></div>`;
+  const p = petState(state);
+  return `<div class="pc-msg pato"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble">${fmtAnswer(m.content)}${m.ai === false ? '<small class="pc-src">resposta do modo offline</small>' : ''}</div></div>`;
+}
+
+function wardHtml(ctx, lv, cnt) {
+  const next = nextUnlocks(ctx);
+  return `<div class="card-head"><div><h3>${gi('dress')} Guarda-roupa</h3><p class="small muted">Toque numa peça para experimentar. Nada muda até salvar.</p></div>
+      <button class="btn btn-soft btn-sm" data-random>${gi('dice')} Aleatório</button></div>
+    <div class="pw-tabs" role="tablist">${SLOTS.map(([k, , l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-tab="${k}" class="${k === tab ? 'on' : ''}">${gi(SLOT_ICON[k])}${l}</button>`).join('')}</div>
+    <div id="pw-colors">${colorsHtml()}</div>
+    <div class="pw-grid">${list(tab).map(([k, label, need]) => {
+      const open = isUnlocked(need, ctx);
+      return `<button type="button" class="pw-item ${draft[tab] === k ? 'on' : ''} ${open ? '' : 'locked'}" data-item="${k}" ${open ? '' : 'disabled'}>
+        <span class="pw-art">${duckSvg('feliz', { ...draft, [tab]: k }, { size: 72 })}${open ? '' : `<i>${gi('lock')}</i>`}</span>
+        <b>${esc(label)}</b>${open ? '' : `<em>${esc(needLabel(need))}</em>`}</button>`;
+    }).join('')}</div>
+    ${next.length ? `<div class="pato-next"><div class="card-head"><h3>${gi('lock')} Próximas peças</h3><span class="tag">${cnt.total - cnt.open} bloqueadas</span></div>
+      <div class="pn-list">${next.map((n) => `<div class="pn-item"><span class="pn-art">${duckSvg('feliz', { ...draft, [n.slot]: n.k }, { size: 56 })}</span><div><b>${esc(n.label)}</b><small>${n.need.lvl ? `Nível ${n.need.lvl}${lv.n < n.need.lvl ? ` · faltam ${n.need.lvl - lv.n} nível(is)` : ''}` : `Ganhe a ${esc(n.need.label)}`}</small></div></div>`).join('')}</div></div>` : ''}`;
+}
+
 function render(el) {
   const p = petState(state);
   if (!draft || (same(draft, saved) && !same(saved, p.outfit))) { draft = { ...p.outfit }; saved = { ...p.outfit }; }
   const ctx = p.ctx;
   const cnt = countUnlocked(ctx);
   const lv = p.level;
-  const dirty = !same(draft, saved);
-  const next = nextUnlocks(ctx);
+  const [mIco, mLab] = MOOD[p.mood] || MOOD.feliz;
+  pato?.destroy();
   el.innerHTML = `
   <div class="pato-app">
     <section class="pato-hero mood-${p.mood}">
-      <div class="pato-stage" data-poke role="button" tabindex="0" aria-label="Fazer carinho no ${esc(p.name)}">
-        <div class="pato-duck" id="pato-duck">${duckSvg(p.mood, draft, { size: 260 })}</div>
-        <div class="pato-fx" id="pato-fx" aria-hidden="true"></div>
+      <div class="pato-stage">
+        <div class="pato-say" id="pato-say" role="status"></div>
+        <div class="pato-duck" id="pato-duck" data-poke role="button" tabindex="0" aria-label="Brincar com o ${esc(p.name)}">${duckSvg(p.mood, draft, { size: 260, rig: true })}<div class="pato-fx" id="pato-fx" aria-hidden="true"></div></div>
       </div>
       <div class="pato-info">
         <div class="pato-name-row">
-          <input class="pato-name" id="pato-name" maxlength="20" value="${esc(p.name)}" aria-label="Nome do pato">
-          <span class="tag">${MOOD_LABEL[p.mood] || ''}</span>
+          <label class="pato-name-wrap"><input class="pato-name" id="pato-name" maxlength="20" value="${esc(p.name)}" aria-label="Nome do pato" spellcheck="false"><button type="button" class="pato-name-edit" data-rename aria-label="Editar nome">${gi('pencil')}</button></label>
+          <span class="tag pato-mood">${gi(mIco)} ${mLab}</span>
         </div>
         <div class="pet-bubble">${esc(p.msg)}</div>
         <div class="pato-level">
-          <div><b>Nível ${lv.n}</b> · ${esc(lv.emoji)} ${esc(lv.name)}</div>
+          <div class="pato-level-top"><b>Nível ${lv.n}</b><span>${esc(lv.emoji)} ${esc(lv.name)}</span></div>
           <div class="pet-xp"><i style="width:${Math.round(lv.ratio * 100)}%"></i></div>
-          <small class="muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo! 💎'} · cresce com os pontos do casal</small>
-        </div>
-        <div class="pato-actions">
-          <button class="pa-btn" data-act="carinho"><span>🤲</span>Carinho</button>
-          <button class="pa-btn" data-act="pao"><span>🍞</span>Pãozinho</button>
-          <button class="pa-btn" data-act="dancar"><span>🎶</span>Dançar</button>
-          <button class="pa-btn" data-act="banho"><span>🫧</span>Banho</button>
+          <small class="muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo!'} · cresce com os pontos do casal</small>
         </div>
         <div class="pato-stats">
           <div><b>${cnt.open}</b><span>de ${cnt.total} peças</span></div>
@@ -68,72 +132,83 @@ function render(el) {
       </div>
     </section>
 
-    <section class="card pato-ward">
-      <div class="card-head"><div><h3>👗 Guarda-roupa</h3><p class="small muted">Toque numa peça para experimentar. Nada muda até salvar.</p></div>
-        <button class="btn btn-soft btn-sm" data-random>🎲 Aleatório</button></div>
-      <div class="pw-tabs" role="tablist">${SLOTS.map(([k, e, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-tab="${k}" class="${k === tab ? 'on' : ''}"><span>${e}</span>${l}</button>`).join('')}</div>
-      <div id="pw-colors">${colorsHtml()}</div>
-      <div class="pw-grid">${list(tab).map(([k, label, need]) => {
-        const open = isUnlocked(need, ctx);
-        return `<button type="button" class="pw-item ${draft[tab] === k ? 'on' : ''} ${open ? '' : 'locked'}" data-item="${k}" ${open ? '' : 'disabled'}>
-          <span class="pw-art">${duckSvg('feliz', { ...draft, [tab]: k }, { size: 72 })}${open ? '' : '<i>🔒</i>'}</span>
-          <b>${esc(label)}</b>${open ? '' : `<em>${esc(needLabel(need))}</em>`}</button>`;
-      }).join('')}</div>
-    </section>
+    <div class="pato-tabs" role="tablist">
+      <button type="button" role="tab" data-panel="brincar" class="${panel === 'brincar' ? 'on' : ''}">${gi('sparkles')}<span>Brincar</span></button>
+      <button type="button" role="tab" data-panel="chat" class="${panel === 'chat' ? 'on' : ''}">${gi('chat')}<span>Conversar</span></button>
+      <button type="button" role="tab" data-panel="vestir" class="${panel === 'vestir' ? 'on' : ''}">${gi('dress')}<span>Vestir</span></button>
+    </div>
 
-    ${next.length ? `<section class="card pato-next">
-      <div class="card-head"><h3>🔒 Próximas peças</h3><span class="tag">${cnt.total - cnt.open} bloqueadas</span></div>
-      <div class="pn-list">${next.map((n) => `<div class="pn-item"><span class="pn-art">${duckSvg('feliz', { ...draft, [n.slot]: n.k }, { size: 56 })}</span><div><b>${esc(n.label)}</b><small>${n.need.lvl ? `Nível ${n.need.lvl}${lv.n < n.need.lvl ? ` · faltam ${n.need.lvl - lv.n} nível(is)` : ''}` : `Ganhe a ${esc(n.need.label)}`}</small></div></div>`).join('')}</div>
-    </section>` : ''}
+    <section class="card pato-panel pato-play" data-p="brincar" ${panel === 'brincar' ? '' : 'hidden'}>${playHtml()}</section>
+    <section class="card pato-panel pato-chat" data-p="chat" ${panel === 'chat' ? '' : 'hidden'}>${chatHtml()}</section>
+    <section class="card pato-panel pato-ward" data-p="vestir" ${panel === 'vestir' ? '' : 'hidden'}>${wardHtml(ctx, lv, cnt)}</section>
   </div>
-  <div class="pato-savebar ${dirty ? 'show' : ''}" role="region" aria-label="Salvar visual">
-    <span>✨ Visual novo, ainda não salvo</span>
-    <div><button class="btn btn-soft btn-sm" data-undo>Desfazer</button><button class="btn btn-lime btn-sm" data-save>Salvar visual</button></div>
+  <div class="pato-savebar ${!same(draft, saved) ? 'show' : ''}" role="region" aria-label="Salvar visual">
+    <span class="psb-text">${gi('sparkles')}<span>Visual não salvo</span></span>
+    <button class="btn btn-soft btn-sm" data-undo>Desfazer</button><button class="btn btn-lime btn-sm" data-save>Salvar</button>
   </div>`;
+  pato = createPato({ holder: $('#pato-duck', el), fx: $('#pato-fx', el), bubble: $('#pato-say', el) });
+  scrollChat(el);
 }
 
 function colorsHtml() {
-  const colorable = COLORABLE[tab]?.includes(draft[tab]);
-  if (!colorable) return '';
+  if (!COLORABLE[tab]?.includes(draft[tab])) return '';
   const key = tab === 'body' ? 'clothes' : 'acc';
   return `<div class="w-swatches"><span>${tab === 'body' ? 'Cor da roupa' : 'Cor do acessório'}</span>${PALETTE.map((c) => `<button type="button" class="sw ${draft[key] === c ? 'on' : ''}" data-color="${key}|${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
 }
 
-/** Atualiza só o que muda (sem redesenhar a página e perder a rolagem). */
+/** Atualiza o pato e o guarda-roupa sem redesenhar a página. */
 function refresh(el) {
   const p = petState(state);
-  $('#pato-duck', el).innerHTML = duckSvg(p.mood, draft, { size: 260 });
+  pato?.destroy();
+  const holder = $('#pato-duck', el);
+  holder.innerHTML = `${duckSvg(p.mood, draft, { size: 260, rig: true })}<div class="pato-fx" id="pato-fx" aria-hidden="true"></div>`;
+  pato = createPato({ holder, fx: $('#pato-fx', el), bubble: $('#pato-say', el) });
   const ctx = p.ctx;
   el.querySelectorAll('.pw-item').forEach((b) => {
     const k = b.dataset.item;
     b.classList.toggle('on', draft[tab] === k);
-    b.querySelector('.pw-art').innerHTML = duckSvg('feliz', { ...draft, [tab]: k }, { size: 72 }) + (isUnlocked(list(tab).find((x) => x[0] === k)[2], ctx) ? '' : '<i>🔒</i>');
+    b.querySelector('.pw-art').innerHTML = duckSvg('feliz', { ...draft, [tab]: k }, { size: 72 }) + (isUnlocked(list(tab).find((x) => x[0] === k)[2], ctx) ? '' : `<i>${gi('lock')}</i>`);
   });
   $('#pw-colors', el).innerHTML = colorsHtml();
   el.querySelector('.pato-savebar').classList.toggle('show', !same(draft, saved));
 }
+function rerenderPanel(el, name) {
+  const sec = el.querySelector(`.pato-panel[data-p="${name}"]`);
+  if (!sec) return;
+  const p = petState(state);
+  sec.innerHTML = name === 'brincar' ? playHtml() : name === 'chat' ? chatHtml() : wardHtml(p.ctx, p.level, countUnlocked(p.ctx));
+  if (name === 'chat') scrollChat(el);
+}
+/** No celular, traz o pato para a tela antes de ele começar a brincar. */
+function showDuck(el) {
+  const d = el.querySelector('#pato-duck');
+  if (!d) return;
+  const r = d.getBoundingClientRect();
+  if (r.top < 40 || r.bottom > innerHeight - 110) d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function scrollChat(el) { const log = el.querySelector('#pc-log'); if (log) log.scrollTop = log.scrollHeight; }
 
-function fx(el, kind) {
-  const stage = el.querySelector('.pato-stage');
-  const box = $('#pato-fx', el);
-  stage.classList.remove('poke', 'dance', 'eat', 'bath');
-  void stage.offsetWidth;
-  const spawn = (txt, n, cls) => {
-    for (let i = 0; i < n; i++) {
-      const s = document.createElement('span');
-      s.className = `fx ${cls}`;
-      s.textContent = Array.isArray(txt) ? txt[i % txt.length] : txt;
-      s.style.left = `${15 + Math.random() * 70}%`;
-      s.style.animationDelay = `${i * 90}ms`;
-      box.appendChild(s);
-      setTimeout(() => s.remove(), 1800 + i * 90);
-    }
-  };
-  if (kind === 'carinho') { stage.classList.add('poke'); spawn(['💛', '💚', '🩷', '✨'], 6, 'up'); sound('quack'); }
-  if (kind === 'pao') { stage.classList.add('eat'); spawn('🍞', 4, 'down'); setTimeout(() => sound('pop'), 500); setTimeout(() => sound('quack'), 900); }
-  if (kind === 'dancar') { stage.classList.add('dance'); spawn(['🎵', '🎶', '✨'], 8, 'up'); sound('tada'); }
-  if (kind === 'banho') { stage.classList.add('bath'); spawn(['🫧', '🫧', '💧'], 10, 'up bubble'); sound('swoosh'); }
-  navigator.vibrate?.(10);
+async function send(el, text) {
+  const q = text.trim();
+  if (!q || thinking) return;
+  chat.push({ role: 'user', content: q });
+  thinking = true;
+  rerenderPanel(el, 'chat');
+  pato?.setTalking(true);
+  sound('pop');
+  const res = await askPato(chat.map(({ role, content }) => ({ role, content })));
+  thinking = false;
+  pato?.setTalking(false);
+  chat.push({ role: 'assistant', content: res.text, ai: res.ai });
+  if (chat.length > 30) chat = chat.slice(-30);
+  rerenderPanel(el, 'chat');
+  // revela a resposta aos poucos
+  const bubbles = el.querySelectorAll('.pc-msg.pato .pc-bubble');
+  const last = bubbles[bubbles.length - 1];
+  if (last && !matchMedia('(prefers-reduced-motion: reduce)').matches) { last.classList.add('reveal'); }
+  pato?.say(res.text.split('\n')[0].slice(0, 70) + (res.text.length > 70 ? '…' : ''), 2600);
+  sound('quack');
+  el.querySelector('#pc-input')?.focus({ preventScroll: true });
 }
 
 mountPage({
@@ -141,18 +216,33 @@ mountPage({
   title: 'Patolino',
   sub: () => 'O pato de estimação do casal',
   render(el) {
-    if (busy) return;
+    if (busy || thinking) return;
     render(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     el.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-poke]')) return fx(el, 'carinho');
-      const a = e.target.closest('[data-act]');
-      if (a) return fx(el, a.dataset.act);
+      const poke = e.target.closest('[data-poke]');
+      if (poke) return pato?.tap(e);
+      if (e.target.closest('[data-rename]')) { const i = $('#pato-name', el); i.focus(); i.select(); return; }
+      const pn = e.target.closest('[data-panel]');
+      if (pn) {
+        panel = pn.dataset.panel;
+        history.replaceState(null, '', panel === 'brincar' ? location.pathname : `#${panel}`);
+        el.querySelectorAll('[data-panel]').forEach((b) => b.classList.toggle('on', b === pn));
+        el.querySelectorAll('.pato-panel').forEach((s) => { s.hidden = s.dataset.p !== panel; });
+        if (panel === 'chat') { scrollChat(el); if (matchMedia('(min-width: 901px)').matches) el.querySelector('#pc-input')?.focus({ preventScroll: true }); }
+        return;
+      }
+      const ac = e.target.closest('[data-action]');
+      if (ac) { action = ac.dataset.action; showDuck(el); lastStyle = pato?.play(action) ?? null; rerenderPanel(el, 'brincar'); return; }
+      const st = e.target.closest('[data-style]');
+      if (st) { const i = st.dataset.style === 'rnd' ? null : Number(st.dataset.style); showDuck(el); lastStyle = pato?.play(action, i) ?? null; rerenderPanel(el, 'brincar'); return; }
+      const ask = e.target.closest('[data-ask]');
+      if (ask) return send(el, ask.dataset.ask);
       const t = e.target.closest('[data-tab]');
-      if (t) { tab = t.dataset.tab; render(el); el.querySelector('.pw-tabs [aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); return; }
+      if (t) { tab = t.dataset.tab; rerenderPanel(el, 'vestir'); el.querySelector('.pw-tabs [aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); return; }
       const it = e.target.closest('[data-item]');
-      if (it && !it.disabled) { draft[tab] = it.dataset.item; refresh(el); sound('pop'); el.querySelector('.pato-stage').classList.remove('poke'); void el.offsetWidth; el.querySelector('.pato-stage').classList.add('poke'); return; }
+      if (it && !it.disabled) { draft[tab] = it.dataset.item; refresh(el); sound('pop'); pato?.play('carinho', 0); return; }
       const sw = e.target.closest('[data-color]');
       if (sw) { const [k, c] = sw.dataset.color.split('|'); draft[k] = c; refresh(el); return; }
       if (e.target.closest('[data-random]')) {
@@ -163,7 +253,7 @@ mountPage({
         }
         draft.clothes = PALETTE[Math.floor(Math.random() * PALETTE.length)];
         draft.acc = PALETTE[Math.floor(Math.random() * PALETTE.length)];
-        render(el); fx(el, 'dancar');
+        rerenderPanel(el, 'vestir'); refresh(el); pato?.play('dancar');
         return;
       }
       if (e.target.closest('[data-undo]')) { draft = { ...saved }; refresh(el); return; }
@@ -174,19 +264,28 @@ mountPage({
           saved = { ...draft };
           busy = false;
           render(el);
-          confetti({ count: 60 }); sound('quack');
-          toast('Visual novo salvo! O Patolino amou 🦆', { emoji: '✨' });
+          confetti({ count: 60 });
+          pato?.play('festa', 0);
+          toast('Visual novo salvo! O Patolino amou', { emoji: '✨' });
         } catch (err) { busy = false; toastError(err); }
       }
     });
+    el.addEventListener('submit', (e) => {
+      if (e.target.id !== 'pc-form') return;
+      e.preventDefault();
+      const i = $('#pc-input', el);
+      const v = i.value; i.value = '';
+      send(el, v);
+    });
     el.addEventListener('change', async (e) => {
       if (e.target.id !== 'pato-name') return;
-      const name = e.target.value.trim() || 'Patolino';
-      try { busy = true; await funApi('/pet', 'PUT', { name }); busy = false; toast(`Agora ele se chama ${name}! 🦆`, { emoji: '✏️' }); } catch (err) { busy = false; toastError(err); }
+      const name = e.target.value.trim().slice(0, 20) || 'Patolino';
+      e.target.value = name;
+      try { busy = true; await funApi('/pet', 'PUT', { name }); busy = false; toast(`Agora ele se chama ${name}!`, { emoji: '✏️' }); pato?.play('festa', 0); } catch (err) { busy = false; toastError(err); }
     });
     el.addEventListener('keydown', (e) => {
       if (e.target.id === 'pato-name' && e.key === 'Enter') e.target.blur();
-      if (e.target.closest?.('[data-poke]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fx(el, 'carinho'); }
+      if (e.target.closest?.('[data-poke]') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pato?.play('carinho'); }
     });
   },
 });

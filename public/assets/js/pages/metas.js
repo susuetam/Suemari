@@ -109,7 +109,7 @@ function statusTag(s, g) {
 
 function goalCard(g, month) {
   const s = goalStatus(state, g);
-  const actions = `<button class="icon-btn" data-edit="${g.id}" aria-label="Editar ${esc(g.title)}">✏️</button><button class="icon-btn" data-del="${g.id}" aria-label="Excluir ${esc(g.title)}">🗑️</button>`;
+  const actions = `<span class="g-acts"><button class="icon-btn" data-edit="${g.id}" aria-label="Editar ${esc(g.title)}">✏️</button><button class="icon-btn" data-del="${g.id}" aria-label="Excluir ${esc(g.title)}">🗑️</button></span>`;
   const head = (sub) => `<div class="g-top"><span class="g-emoji">${esc(g.emoji)}</span><span class="g-title">${esc(g.title)}<small>${sub}</small></span>${statusTag(s, g)}${actions}</div>`;
 
   if (g.kind === 'duelo') {

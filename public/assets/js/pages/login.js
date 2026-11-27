@@ -1,6 +1,8 @@
 import { api } from '../api.js';
 import { confetti } from '../ui.js';
 import { clearCache } from '../store.js';
+import { autoIconize } from '../glyphs.js';
+autoIconize();
 import { avatarHtml } from '../avatars.js';
 
 const $ = (s) => document.querySelector(s);

@@ -211,12 +211,28 @@ const HAND = {
   cofrinho: () => '<ellipse cx="166" cy="158" rx="18" ry="14" fill="#ff9fb2"/><circle cx="182" cy="154" r="6" fill="#ffb3c6"/><circle cx="184" cy="153" r="1.2" fill="#a33"/><path d="M158 146l4-6 4 6" fill="#ff9fb2"/><rect x="161" y="145" width="10" height="2.5" rx="1" fill="#a33"/><circle cx="174" cy="152" r="1.8" fill="#1a1a1a"/><path d="M156 170v6M176 170v6" stroke="#ff86a8" stroke-width="4"/>',
 };
 
+// Olhos extras usados nas animações (trocados pelo atributo data-ex do SVG).
+const ALT_EYES = `
+  <g class="ex ex-happy"><path d="M77 80q7-9 14 0M109 80q7-9 14 0" stroke="#1a1a1a" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+  <g class="ex ex-closed"><path d="M77 81q7 5 14 0M109 81q7 5 14 0" stroke="#1a1a1a" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+  <g class="ex ex-sad"><circle cx="84" cy="81" r="5.5" fill="#1a1a1a"/><circle cx="116" cy="81" r="5.5" fill="#1a1a1a"/><path d="M76 72l14-4M124 72l-14-4" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/></g>
+  <g class="ex ex-dizzy" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"><path d="M78 73l12 12M90 73L78 85M110 73l12 12M122 73l-12 12"/></g>
+  <g class="ex ex-love"><path d="M84 76c-5-7-13-2-8 4l8 7 8-7c5-6-3-11-8-4z" fill="#ff3d6e"/><path d="M116 76c-5-7-13-2-8 4l8 7 8-7c5-6-3-11-8-4z" fill="#ff3d6e"/></g>
+  <g class="ex ex-star" fill="#ffc700" stroke="#1a1a1a" stroke-width="1.5" stroke-linejoin="round"><path d="M84 70l3 6 6.5.8-4.8 4.4 1.3 6.4L84 84.4l-6 3.2 1.3-6.4-4.8-4.4 6.5-.8z"/><path d="M116 70l3 6 6.5.8-4.8 4.4 1.3 6.4-6-3.2-6 3.2 1.3-6.4-4.8-4.4 6.5-.8z"/></g>
+  <g class="ex ex-wide"><circle cx="84" cy="78" r="9" fill="#fff" stroke="#1a1a1a" stroke-width="2.5"/><circle cx="116" cy="78" r="9" fill="#fff" stroke="#1a1a1a" stroke-width="2.5"/><circle cx="84" cy="79" r="4" fill="#1a1a1a"/><circle cx="116" cy="79" r="4" fill="#1a1a1a"/></g>
+  <g class="ex ex-wink"><circle cx="84" cy="78" r="6" fill="#1a1a1a"/><circle cx="86" cy="76" r="2" fill="#fff"/><path d="M109 80q7-9 14 0" stroke="#1a1a1a" stroke-width="4.5" fill="none" stroke-linecap="round"/></g>
+  <g class="ex ex-cool"><rect x="66" y="70" width="30" height="16" rx="6" fill="#111"/><rect x="104" y="70" width="30" height="16" rx="6" fill="#111"/><path d="M96 76h8M66 75l-8-3M134 75l8-3" stroke="#111" stroke-width="3.5"/><path d="M71 74h9M109 74h9" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/></g>`;
+
+const WING_SLEEVE = new Set(['camiseta', 'listrada', 'moletom', 'camisa-time', 'smoking']);
+
 /**
- * SVG do pato.
+ * SVG do pato, montado como um boneco articulado (pés, asas, corpo e cabeça
+ * em grupos separados) para as animações mexerem cada parte.
  * @param mood feliz | radiante | festa | preocupado | triste | sono
  * @param outfit objeto do guarda-roupa (ou string antiga de acessório)
+ * @param opts.size tamanho em px; opts.rig inclui olhos extras para animação
  */
-export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160 } = {}) {
+export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, rig = false } = {}) {
   const o = typeof outfit === 'string' ? normalizeOutfit({ accessory: outfit }) : { ...DEFAULT_OUTFIT, ...outfit };
   const id = `d${++uid}`;
   const col = DUCK_COLORS[o.color] || DUCK_COLORS.amarelo;
@@ -225,31 +241,42 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160 } 
   const a = o.acc || DEFAULT_OUTFIT.acc;
   const bodyFill = col.gold ? `url(#gold${id})` : col.body;
   const clothes = BODY[o.body] ? BODY[o.body](c) : '';
-  const wingStroke = clothes && o.body !== 'avental' ? shade(o.body === 'smoking' ? '#3a3a3a' : o.body === 'salva-vidas' ? '#ff7b00' : c) : col.shade;
-  return `<svg class="duck mood-${mood}" viewBox="0 -14 200 214" width="${size}" height="${size}" aria-hidden="true">
+  const sleeve = WING_SLEEVE.has(o.body) ? (o.body === 'smoking' ? '#1d1d1f' : c) : null;
+  const wingFill = sleeve || bodyFill;
+  const wingLine = sleeve ? shade(sleeve) : col.shade;
+  const wingL = `<path d="M62 116C42 116 30 134 32 156c0 4 3 5 6 3 10-6 20-14 28-24z" fill="${wingFill}" stroke="${wingLine}" stroke-width="3" stroke-linejoin="round"/><path d="M40 146q8-4 14-12M38 136q6-3 10-9" stroke="${wingLine}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/>`;
+  const wingR = `<path d="M138 116c20 0 32 18 30 40 0 4-3 5-6 3-10-6-20-14-28-24z" fill="${wingFill}" stroke="${wingLine}" stroke-width="3" stroke-linejoin="round"/><path d="M160 146q-8-4-14-12M162 136q-6-3-10-9" stroke="${wingLine}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/>`;
+  const footL = '<path d="M89 172v15" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/><path d="M90 185c-6 0-15 3-17 9-.5 1.8.6 3 2.4 3 3 0 5-2 7-2s4 2 7 2 5-2 7-2c2 0 3.4-1 2.8-3-1-4-4-7-9.2-7z" fill="#ff9f1c" stroke="#e07a00" stroke-width="2" stroke-linejoin="round"/>';
+  const footR = '<path d="M111 172v15" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/><path d="M110 185c6 0 15 3 17 9 .5 1.8-.6 3-2.4 3-3 0-5-2-7-2s-4 2-7 2-5-2-7-2c-2 0-3.4-1-2.8-3 1-4 4-7 9.2-7z" fill="#ff9f1c" stroke="#e07a00" stroke-width="2" stroke-linejoin="round"/>';
+  return `<svg class="duck mood-${mood}${open ? ' beak-o' : ''}" viewBox="0 -14 200 216" width="${size}" height="${size}" aria-hidden="true">
     <defs>${BODY_CLIP(id)}<clipPath id="bg${id}"><circle cx="100" cy="104" r="96"/></clipPath>${col.gold ? `<linearGradient id="gold${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#d9a400"/></linearGradient>` : ''}</defs>
     ${o.bg !== 'nenhum' && BG[o.bg] ? `<g class="duck-bg" ${['praia', 'noite'].includes(o.bg) ? `clip-path="url(#bg${id})"` : ''}>${BG[o.bg](id)}</g>` : ''}
-    <ellipse cx="100" cy="188" rx="52" ry="7" fill="rgba(0,0,0,.12)" class="duck-shadow"/>
-    <g class="duck-body">
-      ${o.body === 'capa' ? CAPE(c) : ''}
-      <path d="M150 128q26-14 22 8q-6 10-22 6z" fill="${col.tail}"/>
-      <ellipse cx="100" cy="140" rx="60" ry="44" fill="${bodyFill}"/>
-      ${clothes ? `<g clip-path="url(#bc${id})">${clothes}</g>` : ''}
-      ${o.body === 'tutu' ? TUTU(c) : ''}
-      <path d="M58 132q22 26 52 14" stroke="${wingStroke}" stroke-width="5" fill="none" stroke-linecap="round" class="duck-wing"/>
-      <path d="M80 180q-4 8 6 8h10q4-4-2-8zM110 180q-4 8 6 8h10q4-4-2-8z" fill="#ff9f1c"/>
-      ${o.body === 'capa' ? CAPE_CLASP : ''}
-      ${NECK[o.neck] ? NECK[o.neck](a) : ''}
-      ${HAND[o.hand] ? `<g class="duck-hand">${HAND[o.hand](a)}</g>` : ''}
-      <g class="duck-head">
-        <circle cx="100" cy="80" r="44" fill="${bodyFill}"/>
-        <path d="M70 52q-8-12 6-14q2 8 4 14" fill="${bodyFill}"/>
-        <ellipse cx="72" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75"/>
-        <ellipse cx="128" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75"/>
-        ${EYES[mood] || EYES.feliz}
-        ${open ? BEAK.open : BEAK.closed}
-        ${FACE[o.face] ? FACE[o.face](a) : ''}
-        ${HEAD[o.head] ? HEAD[o.head](a) : ''}
+    <ellipse cx="100" cy="196" rx="50" ry="6" fill="rgba(0,0,0,.13)" class="duck-shadow"/>
+    <g class="duck-rig">
+      <g class="duck-foot foot-l">${footL}</g>
+      <g class="duck-foot foot-r">${footR}</g>
+      <g class="duck-body">
+        ${o.body === 'capa' ? CAPE(c) : ''}
+        <path d="M150 128q26-14 22 8q-6 10-22 6z" fill="${col.tail}" class="duck-tail"/>
+        <ellipse cx="100" cy="140" rx="60" ry="44" fill="${bodyFill}"/>
+        <ellipse cx="100" cy="150" rx="36" ry="24" fill="#fff" opacity=".18"/>
+        ${clothes ? `<g clip-path="url(#bc${id})">${clothes}</g>` : ''}
+        ${o.body === 'tutu' ? TUTU(c) : ''}
+        <g class="duck-wing wing-l">${wingL}<g class="prop prop-l"></g></g>
+        ${o.body === 'capa' ? CAPE_CLASP : ''}
+        ${NECK[o.neck] ? NECK[o.neck](a) : ''}
+        <g class="duck-wing wing-r">${wingR}${HAND[o.hand] ? `<g class="duck-hand">${HAND[o.hand](a)}</g>` : ''}<g class="prop prop-r"></g></g>
+        <g class="duck-head">
+          <circle cx="100" cy="80" r="44" fill="${bodyFill}"/>
+          <path d="M70 52q-8-12 6-14q2 8 4 14" fill="${bodyFill}"/>
+          <ellipse cx="72" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75" class="duck-cheek"/>
+          <ellipse cx="128" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75" class="duck-cheek"/>
+          <g class="duck-eyes"><g class="eyes-mood"><g class="duck-pupils">${EYES[mood] || EYES.feliz}</g></g>${rig ? ALT_EYES : ''}</g>
+          <g class="duck-beak"><g class="beak-closed">${BEAK.closed}</g><g class="beak-open">${BEAK.open}</g></g>
+          ${FACE[o.face] ? FACE[o.face](a) : ''}
+          ${HEAD[o.head] ? `<g class="duck-hat">${HEAD[o.head](a)}</g>` : ''}
+          <g class="prop prop-head"></g>
+        </g>
       </g>
     </g>
     ${EXTRA[mood] || ''}

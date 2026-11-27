@@ -11,6 +11,7 @@ const config = require('./server/config');
 const store = require('./server/db');
 const auth = require('./server/auth');
 const { authRoutes, privateRoutes, HttpError } = require('./server/api');
+const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
 
 const MIME = {
@@ -124,6 +125,13 @@ async function handleApi(req, res, url) {
   }
   const body = method === 'GET' ? {} : await readBody(req);
   const ip = (config.HOSTED && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+
+  // Chat do Patolino: não mexe no banco, então roda fora da trava de gravação.
+  if (method === 'POST' && url.pathname === '/api/patolino/chat') {
+    const session = auth.sessionFrom(req);
+    if (!session) throw new HttpError(401, 'Faça login para continuar.');
+    return sendJson(res, 200, await patolinoChat({ req, body }, session));
+  }
 
   // No modo Supabase, se outra gravação acontecer ao mesmo tempo, refaz sobre os dados novos.
   for (let attempt = 0; ; attempt++) {

@@ -6,6 +6,7 @@ import { $, toastError, celebrateUnlock } from './ui.js';
 import { openTxForm } from './txform.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { toggleTheme, themeIcon } from './theme.js';
+import { autoIconize } from './glyphs.js';
 
 const NAV = [
   { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
@@ -113,6 +114,7 @@ function toggleFabMenu(force) {
  * @param {{page:string,title:string,monthPicker?:boolean,render:(el:HTMLElement,ctx:{month:string})=>void,sub?:(ctx)=>string}} opts
  */
 export async function mountPage(opts) {
+  autoIconize();
   const root = document.getElementById('app');
   onUnlock((list) => setTimeout(() => celebrateUnlock(list), 400));
 
