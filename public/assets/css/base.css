@@ -334,3 +334,4 @@ html.theme-vt .sidebar, html.theme-vt .bottom-nav, html.theme-vt .fab, html.them
 /* No escuro, ícones com preenchimento ficam como adesivos (contorno escuro sobre a cor). */
 html[data-theme="dark"] .gi:has(.a) { color: #141414; }
 html[data-theme="dark"] .gi:has(.a) .a { filter: none; }
+em.nm { font-style: normal; }
