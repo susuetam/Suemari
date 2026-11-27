@@ -1492,3 +1492,10 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
 /* com a barra de salvar aberta, o botão + sai da frente */
 body:has(.pato-savebar.show) .fab, body:has(.pato-savebar.show) .fab-menu { opacity: 0; pointer-events: none; transform: scale(.6); transition: opacity .25s, transform .25s; }
 .demo-strip { display: block; margin: 0 0 1rem; padding: .55rem .9rem; border-radius: 14px; background: var(--lime-soft); border: 1px dashed var(--lime-deep); font-size: .84rem; line-height: 1.35; color: var(--ink); }
+/* estabelecimentos já usados (memória do formulário) */
+.merchant-chips { display: flex; gap: .35rem; margin-top: .5rem; overflow-x: auto; scrollbar-width: none; padding-bottom: .1rem; overscroll-behavior-x: contain; }
+.merchant-chips::-webkit-scrollbar { display: none; }
+.m-chip { flex: none; padding: .32rem .7rem; border-radius: 999px; border: 1.5px solid var(--border); background: var(--paper); color: var(--ink); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s, transform .2s var(--ease-pop); }
+.m-chip:hover { border-color: var(--lime-deep); }
+.m-chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.m-chip:active { transform: scale(.95); }

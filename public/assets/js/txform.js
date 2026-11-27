@@ -6,7 +6,31 @@ import { cardInvoiceDue, isMonthly } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { cardArt, cardOwner, ownerAvatars } from './cardart.js';
 
-const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'Posto', 'Sympla', 'Ingresso.com'];
+const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', '99Food', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'C&A', 'Renner', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Drogasil', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'McDonald\'s', 'Burger King', 'Vivo', 'Claro', 'Posto', 'Sympla', 'Ingresso.com'];
+const mkey = (s) => norm(s).replace(/[^a-z0-9]/g, '');
+
+/**
+ * Estabelecimentos já usados nos lançamentos (o app "lembra" sozinho):
+ * a grafia mais usada, quantas vezes, e a última categoria e nome usados ali.
+ */
+function merchantMemory() {
+  const map = new Map();
+  const txs = state.transactions.filter((t) => t.kind === 'expense' && t.merchant && !t.masked)
+    .sort((a, b) => (a.createdAt || a.date || '').localeCompare(b.createdAt || b.date || ''));
+  for (const t of txs) {
+    const label = t.merchant.trim();
+    const k = mkey(label);
+    if (!k) continue;
+    const e = map.get(k) || { spell: new Map(), n: 0 };
+    e.n += 1;
+    e.spell.set(label, (e.spell.get(label) || 0) + 1);
+    Object.assign(e, { category: t.category, name: t.name, last: t.createdAt || t.date });
+    map.set(k, e);
+  }
+  return [...map.entries()]
+    .map(([key, e]) => ({ key, label: [...e.spell.entries()].sort((a, b) => b[1] - a[1])[0][0], n: e.n, category: e.category, name: e.name, last: e.last }))
+    .sort((a, b) => b.n - a.n || (b.last || '').localeCompare(a.last || ''));
+}
 
 // palavra no nome → categoria sugerida
 const HINTS = [
@@ -88,6 +112,8 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   let touchedPayDay = !!tx;
 
   const owners = [...state.users.map((u) => ({ key: u.email, ...ownerInfo(u.email) })), { key: 'casal', ...ownerInfo('casal') }];
+  const known = merchantMemory();
+  const knownKeys = new Set(known.map((m) => m.key));
 
   const body = () => {
     const isExp = k === 'expense';
@@ -110,7 +136,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         <label for="f-name">${isExp ? 'Nome do gasto' : 'Nome da receita'}</label>
         <input class="input" id="f-name" name="name" maxlength="80" required autocomplete="off" list="merchants"
           placeholder="${isExp ? 'Ex.: iFood sexta à noite, Conta de luz…' : 'Ex.: Salário, Freela do site…'}" value="${esc(base.name || '')}" autofocus>
-        <datalist id="merchants">${MERCHANTS.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
+        <datalist id="merchants">${[...known.map((m) => m.label), ...MERCHANTS.filter((m) => !knownKeys.has(mkey(m)))].map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
       </div>
 
       <div class="grid-2 amount-row">
@@ -252,7 +278,9 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       ${isExp ? `
       <div class="field">
         <label for="f-merchant">Estabelecimento <span class="opt">(opcional — usado nos duelos)</span></label>
-        <input class="input" id="f-merchant" name="merchant" maxlength="60" list="merchants" placeholder="Ex.: iFood, Assaí, Shein" value="${esc(base.merchant || '')}">
+        <input class="input" id="f-merchant" name="merchant" maxlength="60" list="merchants" autocomplete="off" placeholder="Ex.: iFood, Assaí, Shein" value="${esc(base.merchant || '')}">
+        ${known.length ? `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, 10).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${esc(m.label)}</button>`).join('')}</div>
+        <span class="hint">Os estabelecimentos que vocês digitam ficam salvos aqui. Ao escolher um, a categoria vem junto.</span>` : ''}
       </div>` : ''}
 
       <div class="field">
@@ -386,16 +414,29 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       const r = root.querySelector(`input[name=category][value="${hit[1]}"]`);
       if (r && !r.checked) { r.checked = true; r.nextElementSibling.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
     }
-    if (k === 'expense') {
-      const m = MERCHANTS.find((x) => norm(x) === n);
-      if (m && !val('merchant')) $('#f-merchant', root).value = m;
+    if (k === 'expense' && !val('merchant')) {
+      const mem = known.find((x) => x.key === mkey(val('name')));
+      const m = mem?.label || MERCHANTS.find((x) => norm(x) === n);
+      if (m) { $('#f-merchant', root).value = m; if (mem) recallMerchant(mem, false); }
     }
+  }
+
+  /** Escolheu um estabelecimento já usado: traz a categoria (e o nome, se estiver vazio). */
+  function recallMerchant(mem, fillName = true) {
+    if (!mem) return;
+    if (fillName && !val('name').trim() && mem.name) $('#f-name', root).value = mem.name;
+    if (!touchedCategory && mem.category) {
+      const r = root.querySelector(`input[name=category][value="${mem.category}"]`);
+      if (r && !r.checked) { r.checked = true; r.nextElementSibling?.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
+    }
+    root.querySelectorAll('.m-chip').forEach((c) => c.classList.toggle('on', mkey(c.dataset.merchant) === mem.key));
   }
 
   function bind() {
     const f = form();
     f.addEventListener('input', (e) => {
       if (e.target.name === 'name') suggestCategory();
+      if (e.target.name === 'merchant') { const mem = known.find((x) => x.key === mkey(e.target.value)); if (mem) recallMerchant(mem); else root.querySelectorAll('.m-chip.on').forEach((c) => c.classList.remove('on')); }
       if (e.target.name === 'category') touchedCategory = true;
       if (e.target.name === 'paid') touchedStatus = true;
       if (e.target.name === 'autoDay') touchedAutoDay = true;
@@ -574,6 +615,15 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   }
 
   root.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-merchant]');
+    if (chip) {
+      const input = $('#f-merchant', root);
+      input.value = chip.dataset.merchant;
+      input.classList.remove('invalid');
+      recallMerchant(known.find((x) => x.key === mkey(chip.dataset.merchant)));
+      refresh();
+      return;
+    }
     const b = e.target.closest('[data-save]');
     if (b) save(b.dataset.save);
   });
