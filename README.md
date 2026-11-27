@@ -1,190 +1,263 @@
-# 💚 Suemari: assistente financeiro do casal
+# Suemari
 
-App web completo e gamificado para **Sue & Mari** organizarem gastos e receitas, acompanharem relatórios e disputarem (com carinho) quem economiza mais.
+**As finanças do casal viraram um jogo.** App web para duas pessoas organizarem gastos, cartões e metas juntas, com pontos, placar, medalhas e um pato de estimação, o Patolino.
 
-- **Zero dependências:** só precisa do [Node.js 18+](https://nodejs.org). Não tem `npm install`. No computador, os dados ficam num arquivo; na internet, podem ficar no Supabase gratuito.
-- **Acesso exclusivo:** só `susuetamcrvg@gmail.com` e `mariduque0481@gmail.com` entram. O bloqueio é feito no servidor.
-- **Dados compartilhados:** os dois veem e editam as mesmas informações, gravadas em `data/db.json`.
-
----
-
-## 🚀 Como rodar
-
-```bash
-# 1. Extraia o .zip e entre na pasta
-cd suemari
-
-# 2. Suba o servidor
-npm start          # ou: node server.js
-
-# 3. Abra no navegador
-http://localhost:3000
-```
-
-Ao iniciar, o terminal mostra algo assim:
-
-```
-  💚 Suemari no ar!
-  ➜  http://localhost:3000
-  🔑 Código de acesso (primeiro acesso / esqueci a senha): 482913
-```
-
-### Primeiro acesso
-1. Na landing page, clique em **Começar grátis**. Você vai para o login.
-2. Digite seu e-mail. Se for um dos dois autorizados, o app pede para **criar a senha**.
-3. Informe o **código de acesso** que apareceu no terminal e escolha uma senha (mínimo de 6 caracteres).
-4. Pronto: você cai direto no **Painel**. A outra pessoa faz o mesmo com o e-mail dela.
-
-> Por que o código? Ele garante que só quem tem acesso ao servidor (vocês) consegue criar ou redefinir senhas, mesmo que alguém descubra os e-mails.
-> O código muda a cada vez que o servidor reinicia. Para fixar um código, use a variável `SUEMARI_SETUP_CODE`.
-
-### Quer só explorar antes? Modo demonstração
-```bash
-npm run demo
-```
-Cria uma pasta separada, `data-demo/`, com 4 meses de lançamentos, metas e duelos de exemplo. Os **dados reais em `data/` não são tocados**.
-Entre com qualquer um dos dois e-mails e a senha **`demo123`**.
-
-### Testes
-```bash
-npm test   # 14 testes: autenticação, validação, CSRF, parcelas, pontos, metas
-```
+- **Demonstração pública:** https://suemari-demo.vercel.app (casal fictício, entra sem senha)
+- **Zero dependências:** Node.js 18+ puro no servidor e JavaScript puro no navegador. Não tem `npm install` nem etapa de build.
+- **Acesso exclusivo:** só os dois e-mails configurados entram, e o bloqueio é feito no servidor.
+- **Dados compartilhados:** as duas pessoas veem e editam as mesmas informações.
 
 ---
 
-## 🗺️ Páginas
+## Sumário
 
-| Rota | O que tem |
+1. [Funcionalidades](#funcionalidades)
+2. [Como rodar](#como-rodar)
+3. [Publicar na internet](#publicar-na-internet)
+4. [Configuração](#configuração)
+5. [Arquitetura](#arquitetura)
+6. [API](#api)
+7. [Segurança](#segurança)
+8. [Backup](#backup)
+
+---
+
+## Funcionalidades
+
+| Tela | O que tem |
 |---|---|
-| `/` | Landing page. "Começar grátis" leva ao login |
-| `/login` | Login, primeiro acesso e "esqueci minha senha" |
-| `/app/painel` | Saldo do mês, contas a vencer (botão "Paguei"), últimos lançamentos, mini placar, metas e categorias |
-| `/app/historico` | Lista pesquisável com filtros (tipo, categoria, pessoa, método, fixo/variável, status, certo/estimado), editar, duplicar, excluir com **desfazer** e exportar **CSV** |
-| `/app/relatorios` | Resumo em texto, comparativo de 6 meses, por categoria (e variação contra o mês anterior), fixo × variável, por pessoa, método de pagamento, certo × estimado, parcelas futuras do cartão e top 5 gastos |
-| `/app/metas` | Tetos de gasto (do casal ou individuais), metas de economia e **duelos**. Tem modelos prontos e opção de copiar as metas do mês anterior |
-| `/app/placar` | Arena Sue × Mari, níveis, ofensiva, raio-X de quem gastou menos (por categoria e por estabelecimento), 13 medalhas e campeões de cada mês |
-| `/app/ajustes` | Nome e avatar, backup em JSON, status de acesso |
+| **Painel** | Receitas, despesas, saldo e quanto foi guardado. Previsão do fim do mês e "dá pra comprar?". Contas do mês com check de pago. Lançamentos com abas Tudo/Gastos/Receitas. Mini placar, Patolino, metas, para onde foi o dinheiro, acerto do casal e mural de recados. |
+| **Histórico** | Busca, filtros e ordenação. Edição completa de qualquer lançamento, inclusive de um mês só de uma conta recorrente. Duplicar, excluir com desfazer, reações e exportação em CSV. |
+| **Cartões** | Itaú, PicPay e Banco do Brasil com arte vetorial e dono do cartão. Limite usado e livre, faturas futuras com parcelas e assinaturas, adiantamento de fatura e melhor dia de compra. |
+| **Relatórios** | Comparativo de 6 meses, categorias com variação, fixo × variável, por pessoa, por forma de pagamento, mapa de calor dos dias e detetive de assinaturas. |
+| **Metas** | Tetos de gasto, metas de economia e duelos ("quem pede menos iFood?"). Cofrinhos de sonho com foto e desafios da semana. |
+| **Placar** | Pontos do mês, níveis, ofensiva, medalhas, campeões de cada mês e a aposta do mês entre o casal. |
+| **Patolino** | O pato do casal, com 9 brincadeiras × 5 estilos (45 animações), guarda-roupa com 74 peças e chat que responde sobre os dados. |
+| **Retrospectiva** | Resumo do período em formato de stories. |
+| **Ajustes** | Nome, avatar, tema claro/escuro, sons e backup. |
 
-**Atalhos:** `N` abre um novo gasto, `R` abre uma nova receita, `Esc` fecha janelas. O botão verde **+** fica disponível em todas as telas.
+**Lançamentos:**
+- **Gasto ou receita:** valor certo ou estimado, categoria, fixo ou variável, forma de pagamento, vencimento e de quem é (cada pessoa ou o casal, com quem pagou).
+- **No crédito:** escolhe o cartão e o número de parcelas, e cada parcela cai na fatura certa.
+- **Recorrentes:** assinaturas e débitos automáticos se repetem todo mês. Receitas como salário e pensão podem cair "todo dia X".
+- **Surpresa:** um gasto pode ficar escondido da outra pessoa até a data da revelação.
 
----
+**Atalhos:** `N` novo gasto, `R` nova receita, `[` recolhe o menu lateral, `Esc` fecha janelas.
 
-## 🧾 Formulário de lançamento
-
-**Gasto:** nome, valor (**certo** ou **estimado**), categoria (16 opções), tipo (**fixo** ou **variável**), método (Pix, débito, crédito, dinheiro, boleto, TED, vale), data do gasto, **vencimento da conta**, pago ou "ainda vou pagar", de quem é (Sue, Mari ou Casal), estabelecimento e descrição.
-Se o método for **cartão de crédito**, aparecem o **número de parcelas** e o **vencimento do cartão** (1ª fatura), com uma prévia como *"3x de R$ 50,10 · da fatura de dez/26 até fev/27"*.
-
-**Receita:** nome, valor (certo ou estimado), categoria, **fixa** ou **variável**, data, quem recebeu e descrição.
-
-Detalhes que ajudam no dia a dia:
-- Digitou "iFood", "Netflix" ou "conta de luz"? A categoria e o estabelecimento são sugeridos automaticamente.
-- Compras no **crédito entram no mês de cada fatura**, já divididas em parcelas. Os relatórios mostram quanto já está comprometido nos próximos meses.
-- **Fixos do mês anterior** podem ser lançados no mês atual com um clique, direto no painel.
-
----
-
-## 🎮 Gamificação
+### Gamificação
 
 | Ação | Pontos |
 |---|---|
 | Registrar um lançamento (até 50 por mês) | +2 |
 | Marcar uma conta como paga até o vencimento | +5 |
-| Vencer um duelo do mês (quem gastar **menos**) | +50 (empate: +25 para cada) |
+| Vencer um duelo do mês (empate: +25 cada) | +50 |
 | Respeitar o seu teto individual | +30 |
-| Teto do casal respeitado | +20 para cada |
-| Meta de economia batida | +40 para cada |
+| Teto do casal respeitado (cada um) | +20 |
+| Meta de economia batida (cada um) | +40 |
+| Completar um desafio da semana | +8 a +15 |
+| Guardar num cofrinho de sonho (até 10 por mês) | +3 |
+| Realizar um sonho (cada um) | +30 |
+| Vencer a aposta do mês | +20 |
 
-- Duelos, tetos e metas de economia **pontuam quando o mês fecha**. Durante o mês, o app mostra quem está na frente.
-- Nos duelos e no raio-X só entram os gastos marcados como de uma das duas pessoas. Os do "Casal" não contam.
-- Os pontos acumulados definem **9 níveis**, de "Cofrinho de barro" a "Magnata do casal".
-- **13 medalhas**, como Primeiro passo, Pontualidade britânica, Ofensiva de 7 dias, Duelista, Imbatível, Cofrinho cheio, Mês no azul e Chef em casa (14 dias sem delivery).
-- Microinterações: confete, "+2 pts" flutuando, coroa para quem lidera, cabo de guerra de pontos e uma janela comemorativa quando você desbloqueia uma medalha.
+- **Níveis e medalhas:** os pontos acumulados definem 9 níveis, de "Cofrinho de barro" a "Magnata do casal". São 16 medalhas, algumas delas liberam peças do Patolino.
+- **Quando pontua:** duelos, tetos e metas de economia pontuam quando o mês fecha.
+- **Onde estão as regras:** em `public/assets/js/domain.js` e `public/assets/js/fun.js`, como funções puras.
 
-Todas as regras ficam em `public/assets/js/domain.js`. São funções puras e fáceis de ajustar.
+### Patolino
+
+- **Humor:** muda conforme o mês (feliz, radiante, em festa, preocupado, triste, com sono).
+- **Animações:** pés, asas, corpo, cabeça, olhos e bico são partes separadas, animadas com a Web Animations API em `patoanim.js`.
+- **Interação:** os olhos seguem o dedo ou o mouse. Toque na cabeça para cafuné, na barriga para risada e no pé para um pulo.
+- **Chat:** em `patochat.js`. O navegador monta um resumo dos dados (sem os lançamentos surpresa) e o servidor pergunta à IA pelo Vercel AI Gateway. Sem IA disponível, um motor local em português responde as perguntas mais comuns.
+
+### Ícones
+
+O site não usa emojis na interface. `public/assets/js/glyphs.js` tem mais de 200 ícones vetoriais próprios e troca automaticamente qualquer emoji conhecido que apareça na tela, inclusive os que vêm dos dados. Nas páginas HTML estáticas a troca é feita uma vez com:
+
+```bash
+node scripts/bake-icons.mjs public/index.html public/login.html public/404.html public/app/*.html
+```
 
 ---
 
-## 🏗️ Arquitetura
+## Como rodar
 
-```
-suemari/
-├── server.js               # servidor HTTP (node:http), rotas protegidas, cabeçalhos de segurança
-├── server/
-│   ├── config.js           # e-mails autorizados, porta, pasta de dados
-│   ├── auth.js             # scrypt, sessões em cookie HttpOnly, limite de tentativas
-│   ├── api.js              # REST: auth, lançamentos, metas, perfil, export
-│   ├── validate.js         # validação/normalização de tudo que chega do navegador
-│   ├── catalog.js          # categorias e métodos de pagamento (fonte única)
-│   └── db.js               # persistência JSON com escrita atômica + backup diário
-├── public/
-│   ├── index.html          # landing page
-│   ├── login.html
-│   ├── app/*.html          # painel, historico, relatorios, metas, placar, ajustes
-│   └── assets/
-│       ├── css/            # base.css (design system), app.css, landing.css
-│       ├── js/             # api, store, domain (regras), ui, charts, txform, shell
-│       │   └── pages/      # um módulo por página
-│       └── brand/          # logo Suemari (SVG)
-├── scripts/                # seed-demo.js, demo.js
-├── tests/                  # node:test (API + regras)
-└── data/                   # criado na 1ª execução: db.json + backups/
+```bash
+npm start          # ou: node server.js
+# abra http://localhost:3000
 ```
 
-**API** (JSON, sessão por cookie):
+O terminal mostra o **código de acesso**, usado no primeiro acesso e no "esqueci minha senha":
 
-| Método | Rota | |
-|---|---|---|
-| POST | `/api/auth/check` · `/login` · `/setup` · `/logout` | Autenticação |
-| GET | `/api/bootstrap` | Usuários, catálogo, lançamentos e metas |
-| POST/PUT/DELETE | `/api/transactions[/:id]` | CRUD de lançamentos |
-| POST | `/api/transactions/bulk` | Lançar vários de uma vez (fixos do mês) |
-| POST | `/api/transactions/:id/pay` | Marcar como paga ou desmarcar |
-| POST/PUT/DELETE | `/api/goals[/:id]` · POST `/api/goals/copy` | Metas |
-| PUT | `/api/profile` | Nome e avatar |
-| GET | `/api/export` | Backup completo em JSON |
+1. Entre em `/login` e digite um dos e-mails autorizados.
+2. Informe o código do terminal e crie uma senha (mínimo de 6 caracteres).
+3. A outra pessoa faz o mesmo com o e-mail dela.
 
-**Segurança:** senhas com scrypt e salt, cookie `HttpOnly` + `SameSite=Lax`, checagem de origem contra CSRF, limite de 8 tentativas a cada 15 minutos, CSP sem scripts inline, proteção contra path traversal, valores em centavos inteiros e todo texto escapado antes de ir para a tela.
+> O código muda a cada reinício. Para fixar um, use `SUEMARI_SETUP_CODE`.
+
+### Modo demonstração local
+
+```bash
+npm run demo
+# abra http://localhost:3000 · senha: demo123
+```
+
+Cria a pasta `data-demo/` com quatro meses de lançamentos, cartões, metas, cofrinhos e desafios de exemplo. Os dados reais em `data/` não são tocados.
+
+### Testes
+
+```bash
+npm test   # 27 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
+```
 
 ---
 
-## ⚙️ Configuração (variáveis de ambiente)
+## Publicar na internet
+
+### Vercel + Supabase (gratuito)
+
+Na Vercel os arquivos não são permanentes, então os dados ficam numa tabela do Supabase. O app muda de modo sozinho quando encontra as variáveis do Supabase.
+
+1. **Supabase:** crie um projeto, abra **SQL Editor**, rode `supabase/schema.sql` e depois o `insert` do final do arquivo com um segredo longo e aleatório (`openssl rand -hex 32`).
+2. **Vercel:** importe o repositório e crie as variáveis de ambiente:
+
+   | Variável | Valor |
+   |---|---|
+   | `SUPABASE_URL` | `https://SEU-PROJETO.supabase.co` |
+   | `SUPABASE_KEY` | a chave publishable (`sb_publishable_…`) |
+   | `SUEMARI_DB_SECRET` | o mesmo segredo do passo 1 |
+   | `SUEMARI_ALLOWED_EMAILS` | os dois e-mails, separados por vírgula |
+   | `SUEMARI_SETUP_CODE` | o código de primeiro acesso |
+
+3. Faça o deploy. O `vercel.json` cuida do resto: arquivos estáticos em `public/`, uma função em `api/index.js` e os cabeçalhos de segurança.
+
+A tabela fica fechada para acesso público. Só o servidor, com o segredo, lê e grava. Gravações simultâneas são protegidas por controle de versão.
+
+> Projetos gratuitos do Supabase podem pausar depois de cerca de uma semana sem uso. Se o site der erro ao carregar, clique em **Restore** no painel do Supabase.
+
+### Demonstração pública
+
+Um segundo projeto na Vercel, ligado ao mesmo repositório, com só uma variável: `SUEMARI_DEMO=1`.
+- **Dados:** casal fictício (Lia e Nina), entrada sem senha e dados de exemplo guardados na pasta temporária da função. Eles voltam ao original sozinhos.
+- **Chat:** o Patolino usa só o motor local, sem IA.
+- **Privacidade:** os nomes reais não aparecem em nenhuma tela.
+
+### Servidor próprio
+
+Em qualquer máquina com Node.js, rode `node server.js` com `HOST=0.0.0.0` e `SUEMARI_SECURE_COOKIE=1` atrás de HTTPS. Os dados ficam em `SUEMARI_DATA_DIR`. Railway, Render e Fly.io são detectados automaticamente: monte um volume em `/data`.
+
+---
+
+## Configuração
+
+O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.example`).
 
 | Variável | Padrão | Para quê |
 |---|---|---|
 | `PORT` | `3000` | Porta do servidor |
-| `HOST` | `127.0.0.1` | Use `0.0.0.0` para abrir no celular pela mesma rede Wi-Fi |
+| `HOST` | `127.0.0.1` | `0.0.0.0` para acessar pelo celular na mesma rede |
+| `SUEMARI_ALLOWED_EMAILS` | e-mails de exemplo | Os dois e-mails que podem entrar (`a@x.com,b@y.com`) |
 | `SUEMARI_SETUP_CODE` | aleatório | Código fixo de primeiro acesso |
-| `SUEMARI_DATA_DIR` | `./data` | Onde ficam `db.json` e os backups |
-| `SUEMARI_ALLOWED_EMAILS` | os dois e-mails | Trocar os e-mails (`a@x.com,b@y.com`) |
-| `SUEMARI_SECURE_COOKIE` | `0` | Use `1` quando estiver atrás de HTTPS |
+| `SUEMARI_DATA_DIR` | `./data` | Pasta do `db.json` e dos backups (modo arquivo) |
+| `SUEMARI_SECURE_COOKIE` | `0` | `1` atrás de HTTPS (ligado sozinho na Vercel) |
+| `SUPABASE_URL`, `SUPABASE_KEY` | — | Liga o armazenamento no Supabase |
+| `SUEMARI_DB_SECRET` | — | Segredo da tabela no Supabase |
+| `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
+| `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
+| `PATOLINO_MODEL` | `anthropic/claude-sonnet-5,anthropic/claude-haiku-4.5` | Modelos tentados pelo chat, em ordem |
 
-Exemplos:
-- macOS/Linux: `HOST=0.0.0.0 PORT=8080 npm start`
-- Windows (PowerShell): `$env:HOST="0.0.0.0"; npm start`
+---
 
-### Usar no celular
-Com `HOST=0.0.0.0`, acesse `http://IP-DO-COMPUTADOR:3000` de qualquer aparelho na mesma rede. O layout se adapta ao celular, com barra de navegação embaixo e formulário em gaveta.
+## Arquitetura
 
-### Publicar na internet de graça (Vercel + Supabase)
-Hospedagens gratuitas apagam arquivos, então nesse modo os dados ficam no **Supabase** (banco gratuito) e o site roda na **Vercel** (gratuita). O app troca de modo sozinho quando encontra as variáveis abaixo.
+```
+.
+├── server.js                 # servidor HTTP (node:http), arquivos estáticos, roteamento, segurança
+├── api/index.js              # entrada da função na Vercel (e semente da demonstração)
+├── server/
+│   ├── config.js             # usuários, porta, pasta de dados, modo demonstração
+│   ├── auth.js               # scrypt, sessões em cookie HttpOnly, limite de tentativas
+│   ├── api.js                # REST: login, lançamentos, cartões, metas, perfil, export
+│   ├── fun.js                # pato, cofrinhos, desafios, apostas, mural e acertos
+│   ├── patolino.js           # chat do Patolino (Vercel AI Gateway)
+│   ├── validate.js           # validação de tudo que chega do navegador
+│   ├── catalog.js            # categorias, formas de pagamento e cartões
+│   └── db.js                 # arquivo JSON ou Supabase, escrita atômica e backup diário
+├── public/
+│   ├── index.html            # página inicial
+│   ├── login.html
+│   ├── app/*.html            # uma casca por tela (o conteúdo é montado pelo JS)
+│   ├── og.png                # imagem de prévia de link
+│   └── assets/
+│       ├── css/              # base.css (tokens e ícones), app.css, landing.css, login.css
+│       ├── brand/            # logo e mascote em SVG
+│       ├── avatars/          # avatares do pato
+│       └── js/
+│           ├── pages/        # um módulo por tela
+│           ├── store.js      # estado, cache e chamadas à API
+│           ├── domain.js     # regras: meses, faturas, pontos, níveis, medalhas
+│           ├── fun.js        # previsão, acerto, apostas, desafios, retrospectiva
+│           ├── shell.js      # menu, barra do celular, botão + e montagem das telas
+│           ├── txform.js     # formulário de lançamento
+│           ├── txrow.js      # linha de lançamento, reações, pagar e excluir
+│           ├── widgets.js    # blocos do Painel
+│           ├── dreams.js     # cofrinhos e desafios
+│           ├── insights.js   # mapa de calor e detetive de assinaturas
+│           ├── cardart.js    # arte vetorial dos cartões
+│           ├── pet.js        # desenho do Patolino e guarda-roupa
+│           ├── patoanim.js   # animações e interação do Patolino
+│           ├── patochat.js   # contexto e motor local do chat
+│           ├── glyphs.js     # ícones vetoriais no lugar dos emojis
+│           ├── icons.js      # ícones de interface
+│           ├── charts.js     # gráficos em SVG
+│           ├── ui.js         # janelas, avisos, confete e sons
+│           └── fmt.js, api.js, theme.js, motion.js, avatars.js, landing.js
+├── scripts/
+│   ├── demo.js               # sobe o servidor com dados de exemplo
+│   ├── seed-demo.js          # gera os dados de exemplo
+│   └── bake-icons.mjs        # troca emojis por ícones nas páginas HTML
+├── supabase/schema.sql       # tabela e funções do modo Supabase
+├── tests/                    # node:test (API e regras)
+└── vercel.json
+```
 
-1. **Supabase:** crie um projeto, abra **SQL Editor → New query**, cole `supabase/schema.sql` e rode. Depois rode o `insert` do final do arquivo com um segredo longo e aleatório (ex.: gere em https://www.random.org/strings ou com `openssl rand -hex 32`).
-2. **GitHub:** suba o conteúdo desta pasta (os arquivos na raiz do repositório).
-3. **Vercel:** **Add New → Project**, importe o repositório e, em **Environment Variables**, crie:
-   | Variável | Valor |
-   |---|---|
-   | `SUPABASE_URL` | `https://SEU-PROJETO.supabase.co` |
-   | `SUPABASE_KEY` | a chave **publishable** (`sb_publishable_…`) em Project Settings → API Keys |
-   | `SUEMARI_DB_SECRET` | o mesmo segredo do passo 1 |
-   | `SUEMARI_SETUP_CODE` | o código de primeiro acesso de vocês |
-4. Clique em **Deploy**. O `vercel.json` já configura tudo o resto.
+---
 
-A tabela fica bloqueada para acesso público: só as funções do Suemari, com o segredo, leem e gravam. Gravações simultâneas são protegidas por controle de versão, e há backup diário na própria tabela.
-> Projetos gratuitos do Supabase podem ser pausados após ~1 semana sem uso. Se o site acusar erro ao carregar, entre no painel do Supabase e clique em **Restore**.
+## API
 
-### Publicar com disco próprio (Railway / Render, pagos)
-O app também detecta Railway e Render: monte um volume em `/data` (ou use o `render.yaml`) e defina `SUEMARI_SETUP_CODE`.
+JSON com sessão por cookie. Toda rota fora de `/api/auth/*` exige login.
 
-### Backup
-- Automático: uma cópia por dia em `data/backups/`, guardando as 14 mais recentes.
-- Manual: **Ajustes → Baixar backup** ou simplesmente copie a pasta `data/`.
+| Método | Rota | Para quê |
+|---|---|---|
+| POST | `/api/auth/check` · `/login` · `/setup` · `/logout` | Autenticação |
+| GET · POST | `/api/auth/demo-info` · `/api/auth/demo` | Entrada da demonstração (só com `SUEMARI_DEMO=1`) |
+| GET | `/api/bootstrap` · `/api/me` | Tudo que a interface precisa · usuário atual |
+| POST · PUT · DELETE | `/api/transactions[/:id]` | Lançamentos |
+| POST | `/api/transactions/bulk` | Vários de uma vez (fixos do mês) |
+| POST | `/api/transactions/:id/pay` · `/month` · `/skip` | Pagar, valor de um mês, pular um mês |
+| POST | `/api/transactions/:id/react` · `/confirm` | Reação · confirmar débito automático |
+| PUT · POST · DELETE | `/api/cards/:cartao[...]` | Ajustes do cartão, pagar fatura, adiantamentos |
+| POST · PUT · DELETE | `/api/goals[/:id]` · POST `/api/goals/copy` | Metas |
+| PUT | `/api/fun/pet` | Nome e visual do Patolino |
+| POST · PUT · DELETE | `/api/fun/jars[...]` | Cofrinhos e depósitos |
+| POST | `/api/fun/challenges/checkin` | Desafios da semana |
+| PUT · DELETE · POST | `/api/fun/bets/:mes[/paid]` | Aposta do mês |
+| POST · DELETE | `/api/fun/notes[...]` · `/api/fun/settlements[...]` | Mural · acertos do casal |
+| POST | `/api/patolino/chat` | Chat do Patolino |
+| PUT · GET | `/api/profile` · `/api/export` | Perfil · backup em JSON |
+
+---
+
+## Segurança
+
+- **Senhas e sessões:** senhas com scrypt e salt, cookie `HttpOnly` + `SameSite=Lax` + `Secure` em produção.
+- **Proteção de acesso:** checagem de origem contra CSRF e limite de 8 tentativas de login a cada 15 minutos.
+- **Navegador:** Content Security Policy sem scripts inline, proteção contra path traversal e todo texto escapado antes de ir para a tela.
+- **Dados:** valores sempre em centavos inteiros. Lançamentos surpresa são mascarados no servidor para a outra pessoa.
+- **E-mails:** os e-mails reais não ficam no código, só na variável `SUEMARI_ALLOWED_EMAILS`.
+
+## Backup
+
+- **Modo arquivo:** uma cópia por dia em `data/backups/`, guardando as 14 mais recentes.
+- **Modo Supabase:** backup diário na própria tabela.
+- **Manual:** em **Ajustes → Baixar backup**.

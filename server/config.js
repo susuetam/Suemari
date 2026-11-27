@@ -9,8 +9,8 @@ const ROOT = path.resolve(__dirname, '..');
 
 // Os ÚNICOS dois e-mails com acesso ao app. Qualquer outro é recusado no servidor.
 const DEFAULT_USERS = [
-  { email: 'susuetamcrvg@gmail.com', name: 'Sue', avatar: '🦊', color: 'sue' },
-  { email: 'mariduque0481@gmail.com', name: 'Mari', avatar: '🐼', color: 'mari' },
+  { email: 'sue@exemplo.com', name: 'Sue', avatar: '🦊', color: 'sue' },
+  { email: 'mari@exemplo.com', name: 'Mari', avatar: '🐼', color: 'mari' },
 ];
 
 // Modo demonstração pública (SUEMARI_DEMO=1): casal fictício, sem senha, dados de exemplo.

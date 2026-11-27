@@ -13,8 +13,8 @@ const store = require('../server/db');
 const { createServer } = require('../server');
 
 let server, base, cookie = '';
-const SUE = 'susuetamcrvg@gmail.com';
-const MARI = 'mariduque0481@gmail.com';
+const SUE = 'sue@exemplo.com';
+const MARI = 'mari@exemplo.com';
 
 async function call(p, { method = 'GET', body, headers = {}, auth = true } = {}) {
   const res = await fetch(base + p, {
