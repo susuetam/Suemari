@@ -2,9 +2,10 @@
 // "dá pra comprar?", assinaturas esquecidas, calendário de calor e retrospectiva.
 import {
   allEntries, monthEntries, totals, sumBy, goalStatus, scoreboard, level, pointEvents, isMonthly, monthlyActiveIn,
-  monthlyStartYm, cardUsage, cardInvoiceDue, streak, fixedToCopy,
+  monthlyStartYm, cardUsage, cardInvoiceDue, streak, fixedToCopy, achievements,
 } from './domain.js';
 import { ymOf, addMonths, addDays, daysInMonth, daysBetween, localDate, norm } from './fmt.js';
+import { normalizeOutfit, isUnlocked, DUCK_COLORS, ITEMS } from './pet.js';
 
 const fun = (state) => state.fun || { pet: { name: 'Patolino', accessory: 'nenhum' }, jars: [], challenges: {}, bets: {}, notes: [], settlements: [] };
 const isMine = (tx, email) => tx.owner === email || (tx.owner === 'casal' && tx.createdBy === email);
@@ -121,11 +122,12 @@ export function funPointEvents(state, baseEvents = []) {
 // ---------------------------------------------------------------------------
 // Pato de estimação
 // ---------------------------------------------------------------------------
-export const ACCESSORIES = [
-  ['nenhum', 'Sem nada', '🦆', 1], ['bone', 'Boné', '🧢', 1], ['laco', 'Lacinho', '🎀', 1], ['oculos', 'Óculos escuros', '🕶️', 2],
-  ['colar', 'Colar de pérolas', '📿', 3], ['fone', 'Fone de ouvido', '🎧', 4], ['chapeu-praia', 'Chapéu de praia', '👒', 5],
-  ['cartola', 'Cartola', '🎩', 6], ['coroa', 'Coroa', '👑', 8],
-];
+/** O que está liberado para quem está vendo: nível do casal + medalhas próprias. */
+export function petUnlockCtx(state, lvl) {
+  const me = state.me?.email;
+  const ach = new Set(me ? achievements(state, me).filter((x) => x.unlocked).map((x) => x.key) : []);
+  return { level: lvl.n, achievements: ach };
+}
 
 export function petState(state, ym = ymOf(state.today)) {
   const f = fun(state);
@@ -147,9 +149,15 @@ export function petState(state, ym = ymOf(state.today)) {
   else if (t.income && t.balance < 0) { mood = 'triste'; msg = 'Gastamos mais do que entrou… me ajuda a voltar pro azul? 🥺'; }
   else if (busted) { mood = 'preocupado'; msg = `${busted} meta${busted > 1 ? 's' : ''} estourada${busted > 1 ? 's' : ''}. Segura a onda!`; }
   else if (t.income && t.balance / t.income >= 0.25) { mood = 'radiante'; msg = `Guardando ${Math.round((t.balance / t.income) * 100)}% da renda. Que orgulho! ✨`; }
-  const unlocked = ACCESSORIES.filter(([, , , need]) => lvl.n >= need).map(([k]) => k);
-  const accessory = unlocked.includes(f.pet.accessory) ? f.pet.accessory : 'nenhum';
-  return { name: f.pet.name, accessory, mood, msg, level: lvl, unlocked, couplePts };
+  const ctx = petUnlockCtx(state, lvl);
+  const outfit = normalizeOutfit(f.pet);
+  // peça bloqueada (ex.: medalha que só o outro tem) aparece como a padrão
+  if (!isUnlocked(DUCK_COLORS[outfit.color]?.need, ctx)) outfit.color = 'amarelo';
+  for (const [slot, list] of Object.entries(ITEMS)) {
+    const it = list.find(([k]) => k === outfit[slot]);
+    if (!it || !isUnlocked(it[2], ctx)) outfit[slot] = 'nenhum';
+  }
+  return { name: f.pet.name, outfit, mood, msg, level: lvl, ctx, couplePts };
 }
 
 // ---------------------------------------------------------------------------

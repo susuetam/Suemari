@@ -5,7 +5,7 @@ import { monthsWithData } from '../domain.js';
 import { esc, money, monthLabel, monthName, dateLabel, ymOf, addMonths } from '../fmt.js';
 import { confetti, sound, countUp } from '../ui.js';
 import { avatarHtml } from '../avatars.js';
-import { wrapped, WEEKDAYS } from '../fun.js';
+import { wrapped, WEEKDAYS, petState } from '../fun.js';
 import { duckSvg } from '../pet.js';
 import { ICON } from '../icons.js';
 
@@ -69,7 +69,7 @@ function slides(w) {
   const champ = w.champion === 'empate' ? null : userBy(w.champion);
   out.push({ bg: 'g3', party: true, html: `<p class="st-kicker">E o placar…</p>${champ ? `<div class="st-crown">👑</div>${av(champ, 'xxl')}<h2>${esc(champ.name)} levou!</h2>` : `<div class="st-duo">${av(a, 'xl')}<span>🤝</span>${av(b, 'xl')}</div><h2>Empate!</h2>`}
     <p class="st-sub">${state.users.map((u) => `${esc(u.name)} ${w.pts[u.email]} pts`).join(' × ')}</p>` });
-  out.push({ bg: 'g7', final: true, html: `<div class="st-duck">${duckSvg('festa', state.fun?.pet?.accessory || 'nenhum', { size: 130 })}</div><h2>Que ${/^\d{4}$/.test(w.period) ? 'ano' : 'mês'}, hein!</h2>
+  out.push({ bg: 'g7', final: true, html: `<div class="st-duck">${duckSvg('festa', petState(state).outfit, { size: 130 })}</div><h2>Que ${/^\d{4}$/.test(w.period) ? 'ano' : 'mês'}, hein!</h2>
     <div class="st-summary">
       <div><span>Entrou</span><b>${money(w.t.income)}</b></div><div><span>Saiu</span><b>${money(w.t.expense)}</b></div>
       <div><span>Saldo</span><b>${money(w.t.balance)}</b></div><div><span>Lançamentos</span><b>${w.count}</b></div>
@@ -159,7 +159,7 @@ function render(el) {
         <button class="btn btn-lime btn-lg" data-play>▶ Assistir</button>
       </div>
     </div>
-    <div class="wr-art" data-play role="button" aria-label="Assistir">${duckSvg('festa', state.fun?.pet?.accessory || 'nenhum', { size: 170 })}<span class="wr-play">▶</span></div>
+    <div class="wr-art" data-play role="button" aria-label="Assistir">${duckSvg('festa', petState(state).outfit, { size: 170 })}<span class="wr-play">▶</span></div>
   </div>
   <div class="grid cols-4 wr-stats">
     <div class="card kpi"><span class="k-label">Saiu</span><span class="k-value num">${money(w.t.expense)}</span><span class="k-foot">${w.expCount} gastos</span></div>

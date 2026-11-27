@@ -1242,13 +1242,14 @@ html.reduce-motion .st-inner > *, html.reduce-motion .st-slide::before { animati
   transition: transform .35s var(--ease-pop), border-radius .35s var(--ease-pop), box-shadow .3s;
   isolation: isolate; overflow: visible;
 }
-.fab::before {
-  content: ""; position: absolute; inset: -5px; border-radius: 28px; z-index: -1;
-  background: conic-gradient(from var(--fab-a, 0deg), #c6f432, #4cc9f0, #ff6fae, #ffd60a, #c6f432);
-  filter: blur(10px); opacity: .55; animation: fab-spin 6s linear infinite;
+/* brilho colorido em volta: sombras (não são cortadas em quadrado como o blur) */
+.fab { animation: fab-glow 6s ease-in-out infinite; }
+@keyframes fab-glow {
+  0%, 100% { box-shadow: 0 1px 0 rgba(255,255,255,.95) inset, 0 -6px 14px rgba(120,170,0,.35) inset, -8px 6px 26px -4px rgba(76,201,240,.55), 8px -6px 26px -4px rgba(255,111,174,.5), 0 14px 30px -8px rgba(120,180,0,.6); }
+  33% { box-shadow: 0 1px 0 rgba(255,255,255,.95) inset, 0 -6px 14px rgba(120,170,0,.35) inset, 8px 8px 26px -4px rgba(255,214,10,.55), -8px -6px 26px -4px rgba(76,201,240,.5), 0 14px 30px -8px rgba(120,180,0,.6); }
+  66% { box-shadow: 0 1px 0 rgba(255,255,255,.95) inset, 0 -6px 14px rgba(120,170,0,.35) inset, 8px -6px 26px -4px rgba(155,93,229,.5), -8px 8px 26px -4px rgba(255,111,174,.5), 0 14px 30px -8px rgba(120,180,0,.6); }
 }
-@property --fab-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@keyframes fab-spin { to { --fab-a: 360deg; } }
+html.reduce-motion .fab { animation: none; }
 .fab .fab-glass { position: absolute; inset: 3px; border-radius: 21px; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 48%); mix-blend-mode: soft-light; }
 .fab .fab-plus { position: relative; width: 24px; height: 24px; transition: transform .45s var(--ease-pop); }
 .fab .fab-plus i { position: absolute; left: 50%; top: 50%; width: 24px; height: 4px; border-radius: 4px; background: #0a0a0a; transform: translate(-50%, -50%); box-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
@@ -1259,8 +1260,6 @@ html.reduce-motion .st-inner > *, html.reduce-motion .st-slide::before { animati
 .fab[aria-expanded="true"] { border-radius: 50%; background: radial-gradient(120% 90% at 30% 15%, rgba(255, 255, 255, .5), transparent 45%), linear-gradient(145deg, rgba(30, 30, 30, .82), rgba(10, 10, 10, .78)); border-color: rgba(255, 255, 255, .25); }
 .fab[aria-expanded="true"] .fab-plus { transform: rotate(135deg); }
 .fab[aria-expanded="true"] .fab-plus i { background: #c6f432; }
-.fab[aria-expanded="true"]::before { opacity: .8; }
-html[data-theme="dark"] .fab { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 -6px 14px rgba(120, 170, 0, .35) inset, 0 14px 34px -8px rgba(150, 210, 0, .55); }
 @media (max-width: 900px) { .fab { width: 60px; height: 60px; border-radius: 22px; } }
 
 .fab-menu { gap: .55rem; }
@@ -1284,3 +1283,39 @@ html[data-theme="dark"] .fab { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset
   .tx .t-meta { align-self: center; }
 }
 html[data-theme="dark"] .tag.lime { background: #2b3a0b !important; color: #d7f774 !important; }
+
+/* ---------- guarda-roupa do Patolino ---------- */
+.modal.lg { width: min(900px, 100%); }
+.ward { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.ward-left { display: grid; gap: .7rem; position: sticky; top: 0; }
+.ward-preview { display: grid; place-items: center; background: radial-gradient(closest-side, var(--lime-soft), transparent); border-radius: 24px; min-height: 200px; }
+.ward-count { font-size: .82rem; display: grid; gap: .3rem; }
+.ward-count small { color: var(--muted); }
+.ward-tabs { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; padding-bottom: .2rem; margin-bottom: .6rem; }
+.ward-tabs::-webkit-scrollbar { display: none; }
+.ward-tabs button { flex: none; border: 1.5px solid var(--border); background: var(--paper); color: var(--muted); border-radius: 999px; padding: .4rem .75rem; font: inherit; font-weight: 800; font-size: .82rem; cursor: pointer; }
+.ward-tabs button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.w-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-bottom: .7rem; padding: .5rem .7rem; border-radius: 14px; background: var(--bg); }
+.w-swatches span { font-size: .78rem; font-weight: 800; color: var(--muted); margin-right: .3rem; }
+.w-swatches .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .12); cursor: pointer; transition: transform .2s var(--ease-pop); }
+.w-swatches .sw:hover { transform: scale(1.15); }
+.w-swatches .sw.on { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.ward-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .5rem; max-height: 52vh; overflow-y: auto; padding: 2px; }
+.ward-item { display: grid; justify-items: center; gap: .15rem; padding: .4rem .3rem .55rem; border-radius: 16px; border: 1.5px solid var(--border); background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; transition: transform .2s var(--ease-pop), border-color .2s; position: relative; }
+.ward-item .wi-art { position: relative; display: grid; place-items: center; }
+.ward-item .wi-art .duck * { animation: none !important; }
+.ward-item small { font-size: .72rem; font-weight: 700; text-align: center; line-height: 1.15; }
+.ward-item em { font-style: normal; font-size: .64rem; color: var(--muted); }
+.ward-item:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--lime-deep); }
+.ward-item.on { border-color: var(--lime-deep); background: var(--lime-soft); box-shadow: 0 0 0 2px var(--lime-deep) inset; }
+.ward-item.locked { cursor: not-allowed; }
+.ward-item.locked .wi-art svg { filter: grayscale(1) opacity(.35); }
+.wi-lock { position: absolute; font-style: normal; font-size: 1.2rem; }
+@media (max-width: 640px) {
+  .ward { grid-template-columns: 1fr; }
+  .ward-left { position: static; grid-template-columns: 120px 1fr; align-items: center; }
+  .ward-left .ward-preview { min-height: 0; grid-row: span 3; }
+  .ward-left .ward-preview svg { width: 120px; height: 120px; }
+  .ward-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: none; }
+}
+.duck-cape { animation: cape-wave 3s ease-in-out infinite; transform-origin: 100px 110px; } @keyframes cape-wave { 50% { transform: skewX(-4deg); } }

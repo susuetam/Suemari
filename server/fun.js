@@ -60,6 +60,21 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
       if (!ACCESSORIES.has(body.accessory)) throw new HttpError(400, 'Acessório desconhecido.');
       f.pet.accessory = body.accessory;
     }
+    if (body.outfit !== undefined) {
+      const o = body.outfit || {};
+      const out = {};
+      for (const k of ['color', 'head', 'face', 'neck', 'body', 'hand', 'bg']) {
+        const val = String(o[k] ?? 'nenhum');
+        if (!/^[a-z0-9-]{1,24}$/.test(val)) throw new HttpError(400, 'Peça de roupa inválida.');
+        out[k] = val;
+      }
+      for (const k of ['clothes', 'acc']) {
+        const val = String(o[k] ?? '');
+        if (!/^#[0-9a-f]{6}$/i.test(val)) throw new HttpError(400, 'Cor inválida.');
+        out[k] = val.toLowerCase();
+      }
+      f.pet.outfit = out;
+    }
     f.pet.updatedBy = email;
     return done();
   }

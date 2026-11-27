@@ -3,8 +3,8 @@ import { state, userBy, partner, funApi, category } from './store.js';
 import { esc, money, parseMoney, centsToInput, monthLabel, monthName, dateLabel, ymOf, addMonths, daysBetween, localDate } from './fmt.js';
 import { $, modal, toast, toastError, confetti, sound, pointsPop } from './ui.js';
 import { avatarHtml } from './avatars.js';
-import { duckSvg } from './pet.js';
-import { petState, ACCESSORIES, forecast, canAfford, splitBalance, betResult } from './fun.js';
+import { duckSvg, DUCK_COLORS, ITEMS, SLOTS, PALETTE, isUnlocked, needLabel, countUnlocked, normalizeOutfit } from './pet.js';
+import { petState, forecast, canAfford, splitBalance, betResult } from './fun.js';
 import { ICON } from './icons.js';
 
 const av = (email, cls = '') => { const u = userBy(email); return u ? `<span class="avatar ${u.color} ${cls}">${avatarHtml(u.avatar)}</span>` : ''; };
@@ -17,7 +17,7 @@ export function petCard() {
   const p = petState(state);
   const lv = p.level;
   return `<div class="card pet-card mood-${p.mood}">
-    <div class="pet-stage" data-pet-poke role="button" tabindex="0" aria-label="Fazer carinho no ${esc(p.name)}">${duckSvg(p.mood, p.accessory, { size: 132 })}</div>
+    <div class="pet-stage" data-pet-poke role="button" tabindex="0" aria-label="Fazer carinho no ${esc(p.name)}">${duckSvg(p.mood, p.outfit, { size: 132 })}</div>
     <div class="pet-info">
       <div class="pet-name"><b>${esc(p.name)}</b><span class="tag">nível ${lv.n} · ${esc(lv.emoji)} ${esc(lv.name)}</span></div>
       <div class="pet-bubble">${esc(p.msg)}</div>
@@ -44,38 +44,76 @@ function pokePet(el) {
   setTimeout(() => heart.remove(), 1100);
 }
 
+const COLORABLE = { head: ['bone', 'laco', 'gorro', 'chapeu-festa', 'orelhas-gato', 'fone', 'chapeu-praia', 'capacete', 'mago', 'cartola'], face: ['mascara'], neck: ['gravata-borboleta', 'cachecol', 'gravata'], hand: ['balao'], body: ['camiseta', 'listrada', 'moletom', 'camisa-time', 'avental', 'capa', 'tutu'] };
+
 function openWardrobe() {
   const p = petState(state);
-  let acc = p.accessory;
+  const ctx = p.ctx;
+  const o = { ...p.outfit };
+  let tab = 'head';
+  const cnt = countUnlocked(ctx);
   const { root, close } = modal({
     title: `👗 Guarda-roupa do ${esc(p.name)}`,
-    size: 'sm',
-    body: `<div class="ward-preview" id="w-prev">${duckSvg('radiante', acc, { size: 150 })}</div>
-      <div class="field"><label for="w-name">Nome do pato</label><input class="input" id="w-name" maxlength="20" value="${esc(p.name)}"></div>
-      <div class="ward-grid">${ACCESSORIES.map(([k, label, emoji, need]) => {
-        const locked = !p.unlocked.includes(k);
-        return `<button type="button" class="ward-item ${k === acc ? 'on' : ''} ${locked ? 'locked' : ''}" data-acc="${k}" ${locked ? 'disabled' : ''} title="${locked ? `Libera no nível ${need}` : esc(label)}"><span>${locked ? '🔒' : emoji}</span><small>${locked ? `nível ${need}` : esc(label)}</small></button>`;
-      }).join('')}</div>
-      <p class="hint">Novos acessórios aparecem conforme o casal sobe de nível no placar.</p>`,
-    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-primary" data-save-pet>Salvar</button>',
+    size: 'lg',
+    body: `<div class="ward">
+      <div class="ward-left">
+        <div class="ward-preview" id="w-prev">${duckSvg('radiante', o, { size: 190 })}</div>
+        <div class="field"><label for="w-name">Nome</label><input class="input" id="w-name" maxlength="20" value="${esc(p.name)}"></div>
+        <div class="ward-count"><span><b>${cnt.open}</b> de ${cnt.total} peças liberadas</span><div class="pet-xp"><i style="width:${Math.round((cnt.open / cnt.total) * 100)}%"></i></div><small>Suba de nível e ganhe medalhas para liberar mais.</small></div>
+        <button type="button" class="btn btn-soft btn-sm" data-w-random>🎲 Visual aleatório</button>
+      </div>
+      <div class="ward-right">
+        <div class="ward-tabs" role="tablist">${SLOTS.map(([k, e, l]) => `<button type="button" role="tab" data-w-tab="${k}" class="${k === tab ? 'on' : ''}">${e} ${l}</button>`).join('')}</div>
+        <div id="w-colors"></div>
+        <div class="ward-grid" id="w-grid"></div>
+      </div>
+    </div>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-primary" data-save-pet>Salvar visual</button>',
   });
+  const list = (slot) => (slot === 'color' ? Object.entries(DUCK_COLORS).map(([k, c]) => [k, c.label, c.need]) : ITEMS[slot]);
+  const preview = () => { $('#w-prev', root).innerHTML = duckSvg('radiante', o, { size: 190 }); };
+  const swatches = (key, label) => `<div class="w-swatches"><span>${label}</span>${PALETTE.map((c) => `<button type="button" class="sw ${o[key] === c ? 'on' : ''}" data-w-color="${key}|${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
+  const paint = () => {
+    root.querySelectorAll('[data-w-tab]').forEach((b) => b.classList.toggle('on', b.dataset.wTab === tab));
+    const colorable = COLORABLE[tab]?.includes(o[tab]);
+    $('#w-colors', root).innerHTML = tab === 'body' && colorable ? swatches('clothes', 'Cor da roupa') : colorable ? swatches('acc', 'Cor do acessório') : '';
+    $('#w-grid', root).innerHTML = list(tab).map(([k, label, need]) => {
+      const open = isUnlocked(need, ctx);
+      const tryOn = { ...o, [tab]: k };
+      return `<button type="button" class="ward-item ${o[tab] === k ? 'on' : ''} ${open ? '' : 'locked'}" data-w-item="${k}" ${open ? '' : 'disabled'} title="${open ? esc(label) : `Libera com ${esc(needLabel(need))}`}">
+        <span class="wi-art">${duckSvg('feliz', tryOn, { size: 64 })}${open ? '' : '<i class="wi-lock">🔒</i>'}</span>
+        <small>${esc(label)}</small>${open ? '' : `<em>${esc(needLabel(need))}</em>`}</button>`;
+    }).join('');
+  };
+  paint();
   root.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-acc]');
-    if (!b || b.disabled) return;
-    acc = b.dataset.acc;
-    root.querySelectorAll('[data-acc]').forEach((x) => x.classList.toggle('on', x === b));
-    $('#w-prev', root).innerHTML = duckSvg('festa', acc, { size: 150 });
-    sound('pop');
+    const t = e.target.closest('[data-w-tab]');
+    if (t) { tab = t.dataset.wTab; paint(); return; }
+    const it = e.target.closest('[data-w-item]');
+    if (it && !it.disabled) { o[tab] = it.dataset.wItem; paint(); preview(); sound('pop'); return; }
+    const sw = e.target.closest('[data-w-color]');
+    if (sw) { const [k, c] = sw.dataset.wColor.split('|'); o[k] = c; paint(); preview(); return; }
+    if (e.target.closest('[data-w-random]')) {
+      for (const [slot] of SLOTS) {
+        const opts = list(slot).filter(([, , need]) => isUnlocked(need, ctx));
+        o[slot] = opts[Math.floor(Math.random() * opts.length)][0];
+      }
+      o.clothes = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      o.acc = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      paint(); preview(); sound('quack');
+    }
   });
   root.querySelector('[data-save-pet]').addEventListener('click', async () => {
     try {
-      await funApi('/pet', 'PUT', { name: $('#w-name', root).value.trim() || 'Patolino', accessory: acc });
+      await funApi('/pet', 'PUT', { name: $('#w-name', root).value.trim() || 'Patolino', outfit: o });
       close();
       sound('quack');
-      toast('Ficou lindo! 🦆', { emoji: '✨' });
+      confetti({ count: 50 });
+      toast('Visual novo! O Patolino amou 🦆', { emoji: '✨' });
     } catch (err) { toastError(err); }
   });
 }
+void normalizeOutfit;
 
 // ---------------------------------------------------------------------------
 // 🔮 Previsão do mês + 🛍️ Dá pra comprar?
