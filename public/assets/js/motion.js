@@ -18,6 +18,38 @@
   });
   document.addEventListener('DOMContentLoaded', applyTheme);
 
+  // Tamanho da interface (Ajustes → Tamanho). No celular muda a largura do viewport:
+  // tudo (textos, ícones, espaçamentos, barra inferior) cresce junto e o toque continua certo.
+  // No computador usa zoom.
+  function deviceWidth() {
+    var land = window.innerWidth > window.innerHeight;
+    var a = screen.width, b = screen.height;
+    return land ? Math.max(a, b) : Math.min(a, b);
+  }
+  function applyScale(s) {
+    s = Number(s) || 1;
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    var vp = document.querySelector('meta[name="viewport"]');
+    var root = document.documentElement;
+    root.style.setProperty('--ui-scale', String(s));
+    if (touch && vp) {
+      if (s < 1) s = 1; // menor que 100% faria o iPhone dar zoom ao tocar nos campos
+      root.style.zoom = '';
+      vp.setAttribute('content', s === 1 ? 'width=device-width, initial-scale=1, viewport-fit=cover' : 'width=' + Math.round(deviceWidth() / s) + ', viewport-fit=cover');
+    } else {
+      root.style.zoom = s === 1 ? '' : String(s);
+    }
+  }
+  var uiScale = 1;
+  try { uiScale = Number(localStorage.getItem('suemari:scale')) || 1; } catch (e) { /* ok */ }
+  applyScale(uiScale);
+  window.addEventListener('orientationchange', function () { setTimeout(function () { applyScale(uiScale); }, 250); });
+  window.suemariScale = function (s) {
+    uiScale = Number(s) || 1;
+    try { localStorage.setItem('suemari:scale', String(uiScale)); } catch (e) { /* ok */ }
+    applyScale(uiScale);
+  };
+
   // barra lateral recolhida (computador)
   try { if (localStorage.getItem('suemari:side') === 'recolhida') document.documentElement.classList.add('side-collapsed'); } catch (e) { /* ok */ }
 

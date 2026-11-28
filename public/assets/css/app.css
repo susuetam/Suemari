@@ -1774,3 +1774,38 @@ html.reduce-motion .scan-beam { animation: none; top: 50%; }
 /* janelas seguram a rolagem sozinhas (sem travar o body, que faz a barra inferior pular no iPhone) */
 .modal-backdrop { overscroll-behavior: contain; }
 .modal { overscroll-behavior: contain; }
+
+/* ---- tamanho da interface ---- */
+.scale-seg { flex-wrap: wrap; }
+.scale-seg label { display: inline-flex; align-items: baseline; gap: .35rem; }
+.scale-seg label span { font-weight: 900; line-height: 1; }
+
+/* ---- telas estreitas (celular pequeno ou interface ampliada em Ajustes → Tamanho) ---- */
+@media (max-width: 1180px) { .grid.main-side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .grid.cols-3, .grid.cols-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.grid > *, .stack > * { min-width: 0; }
+.jars { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+@media (max-width: 360px) {
+  .kpi .k-value { font-size: clamp(.92rem, 5.4vw, 1.35rem); white-space: nowrap; letter-spacing: -.02em; }
+  .kpi { padding: .9rem .85rem; }
+  .card { padding-left: .9rem; padding-right: .9rem; }
+  .card-head { flex-wrap: wrap; }
+}
+.duel { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.duel .side { min-width: 0; }
+.duel .side > :not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 360px) {
+  .tx .t-foot, .tx .t-actions { flex-wrap: wrap; row-gap: .35rem; }
+  .tx .t-icons .icon-btn { width: 30px; height: 30px; }
+  .tx .paybox { padding: .2rem .5rem .2rem .25rem; }
+  table.tbl { display: block; overflow-x: auto; font-size: .8rem; }
+  .duel .side { padding: .5rem; font-size: .8rem; }
+  .duel .side .avatar { width: 26px; height: 26px; }
+}
+@media (max-width: 480px) {
+  .bet-banner { flex-wrap: wrap; }
+  .bet-banner > div { flex: 1 1 160px; min-width: 0; }
+  .bet-banner .btn { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+}
+@media (max-width: 340px) { .bottom-nav a { font-size: .5rem; letter-spacing: -.03em; } .bottom-nav { left: 6px; right: 6px; padding: 4px; } }

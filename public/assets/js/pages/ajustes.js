@@ -10,6 +10,9 @@ import { mountMerchantManager } from '../merchants.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
+const SCALES = [[0.9, 'Menor'], [1, 'Padrão'], [1.1, 'Grande'], [1.2, 'Maior'], [1.3, 'Enorme']];
+const coarse = () => matchMedia('(pointer: coarse)').matches;
+const curScale = () => { try { return Number(localStorage.getItem('suemari:scale')) || 1; } catch { return 1; } };
 const motionPref = () => { try { return localStorage.getItem('suemari:motion') || 'ligadas'; } catch { return 'ligadas'; } };
 function applyMotion(pref) {
   try { localStorage.setItem('suemari:motion', pref); } catch { /* ok */ }
@@ -70,6 +73,14 @@ function render(el) {
         <p class="small muted">Para trocar a senha, saia e use “Esqueci minha senha” na tela de login (precisa do código de acesso que aparece no terminal do servidor).</p>
         <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
       </div>
+      <div class="card settings-section" id="tamanho">
+        <h3>🔍 Tamanho da tela</h3>
+        <p class="small muted">Aumenta tudo junto: textos, ícones, botões e a barra de baixo. Vale só para este aparelho.</p>
+        <div class="seg scale-seg" role="radiogroup" aria-label="Tamanho da tela">
+          ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}"><span style="font-size:${0.78 * v}rem">A</span>${l}</label>`).join('')}
+        </div>
+        <p class="hint">Se algo ficar grande demais, é só voltar para “Padrão”.</p>
+      </div>
       <div class="card settings-section">
         <h3>🎨 Tema</h3>
         <p class="small muted">Claro, escuro ou igual ao celular/computador. Também dá para trocar no botão ☀️/🌙 do menu.</p>
@@ -119,6 +130,13 @@ mountPage({
         return;
       }
       if (e.target.name === 'theme') { setTheme(e.target.value, lastPointer); return; }
+      if (e.target.name === 'uiscale') {
+        const v = Number(e.target.value);
+        window.suemariScale?.(v);
+        toast(v === 1 ? 'Tamanho padrão.' : `Interface em ${Math.round(v * 100)}%.`, { emoji: '🔍' });
+        setTimeout(() => el.querySelector('#tamanho')?.scrollIntoView({ block: 'center' }), 120);
+        return;
+      }
       if (e.target.name === 'spmode') { el.querySelector('#sp-edit').hidden = e.target.value === 'igual'; return; }
       if (e.target.name !== 'motion') return;
       const reduced = applyMotion(e.target.value);
