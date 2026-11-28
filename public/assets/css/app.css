@@ -1728,3 +1728,41 @@ html[data-theme="dark"] .view-toggle button[aria-selected="true"] .gi:has(.a) { 
 .pt-text { min-width: 0; }
 .pt-nav { flex: none; display: flex; gap: .35rem; align-items: center; }
 .pt-go, .pt-next { border: 0; background: var(--paper); color: var(--ink); border-radius: 999px; padding: .22rem .55rem; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; text-decoration: none; box-shadow: 0 0 0 1px var(--border) inset; white-space: nowrap; }
+
+/* ---- ler comprovante ---- */
+.scan-cta { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; padding: .7rem .85rem; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--lime-deep) 60%, var(--border)); background: color-mix(in srgb, var(--lime) 12%, var(--paper)); color: var(--ink); font: inherit; cursor: pointer; transition: transform .2s var(--ease-pop); }
+.scan-cta:hover { transform: translateY(-1px); }
+.scan-cta > span:first-child { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; background: var(--paper); }
+.scan-cta b { display: block; font-size: .95rem; }
+.scan-cta small { color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.scan-load { display: grid; justify-items: center; text-align: center; gap: .4rem; padding: .6rem 0 .4rem; }
+.scan-duck { position: relative; width: 140px; height: 130px; display: grid; place-items: center; }
+.scan-beam { position: absolute; left: 8%; right: 8%; height: 4px; border-radius: 4px; background: var(--lime); box-shadow: 0 0 14px var(--lime); animation: scan-beam 1.4s ease-in-out infinite alternate; }
+@keyframes scan-beam { from { top: 12%; } to { top: 86%; } }
+html.reduce-motion .scan-beam { animation: none; top: 50%; }
+
+/* ---- importar fatura/extrato ---- */
+.imp { display: grid; gap: .9rem; }
+.imp-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+.imp-opts label { display: grid; gap: .3rem; font-size: .8rem; font-weight: 700; color: var(--muted); min-width: 0; }
+.imp-opts label[hidden] { display: none; }
+.imp-drop { display: grid; justify-items: center; text-align: center; gap: .3rem; padding: 1.1rem .9rem; border-radius: 18px; border: 2px dashed var(--border); background: var(--bg); cursor: pointer; transition: border-color .2s, background .2s; }
+.imp-drop:hover, .imp-drop.over { border-color: var(--lime-deep); background: color-mix(in srgb, var(--lime) 10%, var(--bg)); }
+.imp-drop > span { font-size: 1.6rem; }
+.imp-drop small { color: var(--muted); font-size: .8rem; max-width: 42ch; }
+.imp-paste summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: .2rem 0; }
+.imp-paste textarea { margin: .5rem 0; font-size: .85rem; }
+.imp-sum { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; justify-content: space-between; padding: .5rem 0; }
+.imp-sum .neg { color: var(--bad); font-weight: 800; } .imp-sum .pos, .ir-amt.pos { color: var(--good, #2f9e44); font-weight: 800; }
+.imp-list { display: grid; gap: .35rem; max-height: min(48vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding-right: .2rem; }
+.imp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 150px) auto; gap: .6rem; align-items: center; padding: .5rem .6rem; border-radius: 12px; background: var(--bg); }
+.imp-row.off { opacity: .5; }
+.imp-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ink); }
+.ir-main { min-width: 0; display: grid; }
+.ir-main b { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ir-main small { font-size: .74rem; color: var(--muted); }
+.ir-main em { color: var(--warn, #b7791f); font-style: normal; font-weight: 700; }
+.ir-cat { padding: .35rem .5rem; font-size: .8rem; min-height: 0; }
+.ir-amt { font-weight: 800; font-size: .88rem; white-space: nowrap; }
+@media (max-width: 520px) { .imp-row { grid-template-columns: auto minmax(0, 1fr) auto; } .ir-cat { grid-column: 2 / -1; grid-row: 2; } }
+.fab-menu .fab-item { width: min(270px, calc(100vw - 2rem)); }

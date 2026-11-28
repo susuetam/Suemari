@@ -36,13 +36,15 @@ async function callAI(req, messages, maxTokens = 1200) {
       const r = await fetch(GATEWAY, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.1, response_format: { type: 'json_object' } }),
+        body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.1 }),
         signal: AbortSignal.timeout(25_000),
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { lastErr = `${r.status} ${data?.error?.message || ''}`.trim(); continue; }
-      const raw = String(data?.choices?.[0]?.message?.content || '').replace(/^```(?:json)?\s*|\s*```$/g, '');
-      try { return { json: JSON.parse(raw), model }; } catch { lastErr = 'resposta fora do formato'; }
+      // aceita JSON puro ou dentro de ```json … ``` (alguns modelos enfeitam)
+      const raw = String(data?.choices?.[0]?.message?.content || '');
+      const body = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+      try { return { json: JSON.parse(body), model }; } catch { lastErr = 'resposta fora do formato'; }
     } catch (e) {
       lastErr = e.name === 'TimeoutError' ? 'tempo esgotado' : e.message;
     }
@@ -112,7 +114,7 @@ async function aiRoutes({ method, path, body, req }, session, HttpError) {
     if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) throw new HttpError(400, 'Envie uma foto ou print (JPG, PNG ou WebP).');
     if (img.length > 950_000) throw new HttpError(413, 'Imagem grande demais. Tente um print mais recortado.');
     const out = await callAI(req, [
-      { role: 'system', content: `Você lê comprovantes brasileiros (nota fiscal, cupom, recibo, print de Pix, de compra no cartão, de app de delivery) e devolve só JSON.
+      { role: 'system', content: `Você lê comprovantes brasileiros (nota fiscal, cupom, recibo, print de Pix, de compra no cartão, de app de delivery) e devolve só JSON (sem texto antes ou depois, sem blocos de código).
 Formato: {"kind":"expense|income","name":"descrição curta e útil, ex.: Mercado do mês, Almoço, Uber","merchant":"nome do estabelecimento ou de quem recebeu","amount":123.45,"date":"YYYY-MM-DD","time":"HH:MM","category":"chave","paymentMethod":"chave ou null","card":"chave ou null","installments":1,"confidence":"alta|media|baixa"}
 Use o valor TOTAL pago. Se for Pix recebido, kind=income. Se não souber um campo, use null. Hoje é ${today}.
 ${RULES}` },
@@ -128,7 +130,7 @@ ${RULES}` },
     const raw = String(body.text || '').slice(0, 40_000);
     if (raw.trim().length < 20) throw new HttpError(400, 'Cole o texto da fatura ou do extrato.');
     const out = await callAI(req, [
-      { role: 'system', content: `Você transforma o texto de faturas de cartão e extratos bancários brasileiros em JSON.
+      { role: 'system', content: `Você transforma o texto de faturas de cartão e extratos bancários brasileiros em JSON (responda só o JSON, sem blocos de código).
 Formato: {"items":[{"date":"YYYY-MM-DD","name":"descrição limpa (sem códigos)","merchant":"estabelecimento","amount":12.34,"kind":"expense|income","category":"chave","installment":2,"installments":10}]}
 Regras: valores sempre positivos; estornos, créditos e pagamentos recebidos são income; ignore linhas de total, saldo, "pagamento da fatura", juros já somados e cabeçalhos.
 Parcelas "02/10" viram installment=2, installments=10. Datas sem ano: use o ano mais provável perto de ${today}.

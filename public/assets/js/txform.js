@@ -10,13 +10,14 @@ import { merchantMemory, mountMerchantManager, mkey } from './merchants.js';
 
 const MERCHANTS = ['iFood', 'Rappi', 'Zé Delivery', 'Uber', '99', '99Food', 'Uber Eats', 'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'C&A', 'Renner', 'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'Farmácia', 'Drogasil', 'Padaria', 'Assaí', 'Carrefour', 'Pão de Açúcar', 'Atacadão', 'McDonald\'s', 'Burger King', 'Vivo', 'Claro', 'Posto', 'Sympla', 'Ingresso.com'];
 // palavra no nome → categoria sugerida
-const HINTS = [
+export const HINTS = [
   [/emprestimo|consignado|financiamento|credito pessoal|parcela do banco|agiota/, 'emprestimo'],
   [/ifood|rappi|ze delivery|uber ?eats|delivery|aiqfome/, 'delivery'],
-  [/mercado|supermerc|assai|atacad|carrefour|pao de acucar|hortifruti|feira|sacolao/, 'mercado'],
+  [/magazine|magalu|amazon|mercado ?livre|americanas|casas bahia|kabum|aliexpress|shopee/, 'casa'],
+  [/mercado|supermerc|assai|atacad|carrefour|pao de acucar|hortifruti|feira|sacolao|sams club|makro/, 'mercado'],
   [/uber|99|taxi|gasolina|combust|posto|onibus|metro|estacion|pedagio|ipva/, 'transporte'],
   [/netflix|spotify|disney|prime|hbo|max|youtube|icloud|google one|assinatura|deezer|globoplay/, 'assinaturas'],
-  [/farmacia|remedio|drogaria|consulta|medic|dentista|exame|plano de saude|terapia/, 'saude'],
+  [/farmacia|remedio|drogaria|drogasil|raia|pague menos|panvel|consulta|medic|dentista|exame|plano de saude|terapia|laborat/, 'saude'],
   [/luz|energia|enel|agua|sabesp|internet|vivo|claro|tim|celular|gas\b|telefone/, 'contas'],
   [/aluguel|condominio|iptu|faxina|diarista|reforma|movel|decor/, 'casa'],
   [/restaurante|lanche|almoco|jantar|padaria|cafe|pizza|hamburg|bar\b/, 'alimentacao'],
@@ -28,7 +29,7 @@ const HINTS = [
   [/presente|aniversario/, 'presentes'],
   [/passagem|hotel|airbnb|viagem|hostel|voo/, 'viagem'],
 ];
-const INCOME_HINTS = [
+export const INCOME_HINTS = [
   [/emprestimo|consignado|credito pessoal/, 'emprestimo'],
   [/salario|pagamento|holerite/, 'salario'],
   [/freela|job|projeto|extra|bico/, 'freela'],
@@ -139,6 +140,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         </div>
         <p class="hint" id="scope-hint">${scope === 'mes' ? `Edite à vontade (nome, valor, data, forma de pagamento…): só ${esc(monthLabel(monthEntry.ym))} muda. Os outros meses continuam como estão.` : 'Nome, categoria, valor e tudo mais valem para todos os meses.'}</p>
       </div>` : ''}
+      ${editing || duplicate ? '' : '<button type="button" class="scan-cta" data-scan><span>📸</span><span><b>Ler comprovante</b><small>Tire foto ou escolha um print: o Patolino preenche para você.</small></span></button>'}
       ${editing ? '' : `<div class="seg lime" role="radiogroup" aria-label="Tipo de lançamento">
         ${radio('kind', 'expense', '💸 Gasto', isExp)}${radio('kind', 'income', '💰 Receita', !isExp)}
       </div>`}
@@ -648,6 +650,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   }
 
   root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-scan]')) { close(); import('./scan.js').then((m) => m.scanReceipt(openTxForm)); return; }
     if (e.target.closest('[data-m-all]')) { togglePanel(); return; }
     const chip = e.target.closest('[data-merchant]');
     if (chip) {

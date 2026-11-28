@@ -99,13 +99,15 @@ function toggleFabMenu(force) {
   if (menu) return;
   menu = document.createElement('div');
   menu.className = 'fab-menu';
-  menu.innerHTML = `<button class="fab-item" data-new="expense"><span class="fi-ico">💸</span><span><b>Novo gasto</b><small>tecla N</small></span></button><button class="fab-item" data-new="income"><span class="fi-ico">💰</span><span><b>Nova receita</b><small>tecla R</small></span></button>`;
+  menu.innerHTML = `<button class="fab-item" data-new="expense"><span class="fi-ico">💸</span><span><b>Novo gasto</b><small>tecla N</small></span></button><button class="fab-item" data-new="income"><span class="fi-ico">💰</span><span><b>Nova receita</b><small>tecla R</small></span></button><button class="fab-item" data-new="scan"><span class="fi-ico">📸</span><span><b>Ler comprovante</b><small>foto ou print</small></span></button><button class="fab-item" data-new="import"><span class="fi-ico">📥</span><span><b>Importar fatura</b><small>CSV, OFX ou texto</small></span></button>`;
   document.body.append(menu);
   fab.setAttribute('aria-expanded', 'true');
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('[data-new]');
     if (!b) return;
     toggleFabMenu(false);
+    if (b.dataset.new === 'scan') return import('./scan.js').then((m) => m.scanReceipt(openTxForm));
+    if (b.dataset.new === 'import') return import('./importer.js').then((m) => m.openImporter());
     openTxForm({ kind: b.dataset.new });
   });
   menu.querySelector('button').focus();

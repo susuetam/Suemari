@@ -131,7 +131,7 @@ function render(el) {
     </div>` : ''}
 
     <div class="card span-2">
-      <div class="card-head"><h3>🧾 Últimas compras no ${esc(look.name)}</h3><a href="/app/historico">Histórico →</a></div>
+      <div class="card-head"><h3>🧾 Últimas compras no ${esc(look.name)}</h3><div class="row" style="gap:.5rem"><button type="button" class="btn btn-soft btn-sm" data-import-fatura>📥 Importar fatura</button><a href="/app/historico">Histórico →</a></div></div>
       <div class="tx-list">${recent.length ? txDayList(recent.map((t) => ({ tx: t, date: t.date }))) : emptyState('💳', 'Nenhuma compra neste cartão ainda', 'Use “Lançar gasto” para registrar a primeira.')}</div>
     </div>
   </div>`;
@@ -384,6 +384,7 @@ mountPage({
     el.dataset.bound = '1';
     bindTxActions(el);
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-import-fatura]')) { import('../importer.js').then((m) => m.openImporter()); return; }
       const card = e.target.closest('.ccard');
       if (card) return card.classList.contains('active') ? flip(el) : pick(el, card.dataset.card);
       const p = e.target.closest('[data-pick]');

@@ -1,0 +1,86 @@
+// Ler comprovante com IA: foto ou print → formulário de lançamento já preenchido para conferir.
+import { state } from './store.js';
+import { api } from './api.js';
+import { modal, toast, toastError } from './ui.js';
+import { money, dateLabel } from './fmt.js';
+import { duckSvg } from './pet.js';
+
+/** Reduz a imagem no aparelho (até 1400px, JPEG) para mandar rápido e barato. */
+export function shrinkImage(file, max = 1400, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('Escolha uma foto ou print (imagem).'));
+    // FileReader (data:) em vez de blob:, que a política de segurança do site não permite
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não consegui ler esse arquivo.'));
+    reader.onload = () => { img.src = reader.result; };
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * r);
+      c.height = Math.round(img.naturalHeight * r);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      let q = quality;
+      let out = c.toDataURL('image/jpeg', q);
+      while (out.length > 900_000 && q > 0.4) { q -= 0.12; out = c.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.onerror = () => reject(new Error('Não consegui abrir essa imagem. Tente um print (PNG ou JPG).'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function pickFile() {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.display = 'none';
+    input.addEventListener('change', () => { resolve(input.files?.[0] || null); input.remove(); }, { once: true });
+    document.body.append(input);
+    input.click();
+  });
+}
+
+function loader() {
+  const outfit = state.fun?.pet?.outfit;
+  return modal({
+    title: '',
+    size: 'sm',
+    body: `<div class="scan-load"><div class="scan-duck">${duckSvg('feliz', outfit, { size: 120 })}<i class="scan-beam"></i></div>
+      <b>Lendo o comprovante…</b><p class="small muted">O Patolino está procurando valor, data e estabelecimento.</p></div>`,
+  });
+}
+
+/** Abre a câmera/galeria, lê o comprovante e abre o formulário preenchido. */
+export async function scanReceipt(openTxForm) {
+  const file = await pickFile();
+  if (!file) return;
+  let image;
+  try { image = await shrinkImage(file); } catch (err) { return toastError(err); }
+  const l = loader();
+  try {
+    const { receipt: r } = await api('/api/ai/receipt', { method: 'POST', body: { image, today: state.today } });
+    l.close();
+    const preset = {
+      kind: r.kind,
+      name: r.name || r.merchant || '',
+      merchant: r.kind === 'expense' ? r.merchant : '',
+      amountCents: r.amountCents,
+      date: r.date && r.date <= state.today ? r.date : state.today,
+      ...(r.time ? { time: r.time } : {}),
+      category: r.category,
+      ...(r.kind === 'expense' && r.paymentMethod ? { paymentMethod: r.paymentMethod } : {}),
+      ...(r.card ? { card: r.card } : {}),
+      ...(r.installments > 1 ? { installments: r.installments } : {}),
+    };
+    openTxForm({ kind: r.kind, preset });
+    toast(`Li ${money(r.amountCents)}${r.merchant ? ` em ${r.merchant}` : ''}${r.date ? `, ${dateLabel(r.date)}` : ''}. Confira e salve.`, { emoji: '📸', duration: 5200 });
+  } catch (err) {
+    l.close();
+    toastError(err);
+  }
+}
