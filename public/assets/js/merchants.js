@@ -1,6 +1,7 @@
 // Estabelecimentos salvos: a lista sai dos próprios lançamentos (o app "lembra" sozinho)
 // e pode ser editada (renomear em todos os lançamentos) ou limpa (tirar das sugestões).
 import { state, category, renameMerchant, hideMerchant } from './store.js';
+import { brandOf, brandIcon } from './brands.js';
 import { esc, norm } from './fmt.js';
 import { toast, toastError } from './ui.js';
 import { gi } from './glyphs.js';
@@ -55,7 +56,7 @@ export function mountMerchantManager(el, { onPick, onChange } = {}) {
         }
         return `<li class="mm-row">
           <button type="button" class="mm-name" ${onPick ? `data-mm-pick="${esc(m.label)}"` : 'tabindex="-1"'}>
-            <span class="mm-ico">${esc(cat?.emoji || '🏪')}</span><span class="mm-txt"><b>${esc(m.label)}</b><small>${esc(cat?.label || 'Sem categoria')} · ${m.n} ${m.n === 1 ? 'lançamento' : 'lançamentos'}</small></span>
+            <span class="mm-ico${brandOf(m.label) ? ' has-brand' : ''}">${brandOf(m.label) ? brandIcon(brandOf(m.label)) : esc(cat?.emoji || '🏪')}</span><span class="mm-txt"><b>${esc(m.label)}</b><small>${esc(cat?.label || 'Sem categoria')} · ${m.n} ${m.n === 1 ? 'lançamento' : 'lançamentos'}</small></span>
           </button>
           <button type="button" class="icon-btn" data-mm-edit="${esc(m.key)}" aria-label="Renomear ${esc(m.label)}">${gi('pencil')}</button>
           <button type="button" class="icon-btn" data-mm-ask="${esc(m.key)}" aria-label="Apagar ${esc(m.label)}">${gi('trash')}</button>

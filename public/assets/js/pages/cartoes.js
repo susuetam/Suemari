@@ -1,4 +1,5 @@
 import { mountPage } from '../shell.js';
+import { txIconHtml } from '../brands.js';
 import { state, category, updateCard, payInvoice, addAdvance, removeAdvance, userBy } from '../store.js';
 import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, CARD_KEYS, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, addMonths, parseMoney, centsToInput } from '../fmt.js';
@@ -127,7 +128,7 @@ function render(el) {
 
     ${subs.length ? `<div class="card span-2">
       <div class="card-head"><h3>🔁 Assinaturas no ${esc(look.name)}</h3><span class="tag">${money(subs.reduce((s, t) => s + monthCents(t, open.ym), 0))}/mês</span></div>
-      ${subs.map((t) => `<div class="sub-row"><span>${category('expense', t.category).emoji} ${esc(t.name)}</span><span class="muted small">dia ${Number(t.cardDueDate.slice(8))}</span><b class="num">${money(monthCents(t, open.ym))}</b></div>`).join('')}
+      ${subs.map((t) => `<div class="sub-row"><span>${txIconHtml(t, category('expense', t.category).emoji)} ${esc(t.name)}</span><span class="muted small">dia ${Number(t.cardDueDate.slice(8))}</span><b class="num">${money(monthCents(t, open.ym))}</b></div>`).join('')}
     </div>` : ''}
 
     <div class="card span-2">
@@ -142,7 +143,7 @@ function render(el) {
 
 function itemLine(e) {
   const t = e.tx;
-  return `<div class="inv-item"><span>${category('expense', t.category).emoji} ${esc(t.name)}${e.monthly ? ' <span class="tag lime">mensal</span>' : e.n > 1 ? ` <span class="tag">${e.inst}/${e.n}</span>` : ''}</span><b class="num">${money(e.cents)}</b></div>`;
+  return `<div class="inv-item"><span>${txIconHtml(t, category('expense', t.category).emoji)} ${esc(t.name)}${e.monthly ? ' <span class="tag lime">mensal</span>' : e.n > 1 ? ` <span class="tag">${e.inst}/${e.n}</span>` : ''}</span><b class="num">${money(e.cents)}</b></div>`;
 }
 
 function invoiceCard(inv, title, daysToClose) {

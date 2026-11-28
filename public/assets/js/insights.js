@@ -1,5 +1,6 @@
 // Relatórios divertidos: calendário de calor, revisão de assinaturas e atalho da retrospectiva.
 import { state, confirmSub, updateTx } from './store.js';
+import { txIconHtml } from './brands.js';
 import { esc, money, monthLabel, monthName, dateLabel, ymOf, addMonths } from './fmt.js';
 import { toast, toastError, confirmDialog, sound } from './ui.js';
 import { heatmap, subscriptionReview, WEEKDAYS } from './fun.js';
@@ -35,7 +36,7 @@ export function subsReviewCard() {
     ${r.streaming.length >= 3 ? `<div class="insight warn"><span>📺</span><p>Vocês pagam <b>${r.streaming.length} assinaturas/streamings</b> (${money(r.streamingTotal)}/mês). Será que usam todos?</p></div>` : ''}
     ${r.suspects.length ? `<p class="small muted" style="margin:.6rem 0">Essas estão rodando há um tempo e ninguém confirmou que ainda usa:</p>
       ${r.suspects.map((t) => `<div class="sub-suspect">
-        <div><b>${esc(t.name)}</b><small class="muted">desde ${esc(monthLabel(monthlyStartYm(t)))} · ${money(t.amountCents)}/mês = ${money(t.amountCents * 12)}/ano</small></div>
+        <div><b>${txIconHtml(t, '')} ${esc(t.name)}</b><small class="muted">desde ${esc(monthLabel(monthlyStartYm(t)))} · ${money(t.amountCents)}/mês = ${money(t.amountCents * 12)}/ano</small></div>
         <div class="row" style="gap:.4rem"><button class="btn btn-soft btn-sm" data-sub-ok="${t.id}">✅ Ainda usamos</button><button class="btn btn-ghost btn-sm" data-sub-end="${t.id}">⊘ Cancelar</button></div>
       </div>`).join('')}`
     : '<div class="insight good"><span>🕵️</span><p>Nada suspeito: todas as assinaturas foram confirmadas nos últimos 3 meses.</p></div>'}

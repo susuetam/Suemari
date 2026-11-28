@@ -1,5 +1,6 @@
 // Calendário de contas: o mês inteiro com os vencimentos marcados em cada dia (contas + faturas de cartão).
 import { state, category } from './store.js';
+import { txIconHtml } from './brands.js';
 import { cardInvoices, CARD_KEYS } from './domain.js';
 import { esc, money, daysInMonth, dateLabel } from './fmt.js';
 
@@ -12,7 +13,7 @@ export const setBillsView = (v) => { try { localStorage.setItem('suemari:billsVi
 /** Itens do calendário: contas do mês + faturas de cartão com valor. */
 function items(month, bills) {
   const out = bills.filter((b) => b.due && b.due.slice(0, 7) === month).map((b) => ({
-    day: b.due, name: b.tx.name, cents: b.cents, emoji: category('expense', b.tx.category).emoji,
+    day: b.due, name: b.tx.name, cents: b.cents, emoji: category('expense', b.tx.category).emoji, icon: txIconHtml(b.tx, ''),
     st: b.paid ? 'paid' : b.late ? 'late' : 'due',
   }));
   for (const key of CARD_KEYS) {
@@ -49,7 +50,7 @@ export function billCalendar(month, bills) {
     <div class="bc-legend tiny"><span><s class="due"></s>a pagar</span><span><s class="late"></s>atrasada</span><span><s class="paid"></s>paga</span><span class="bc-sum">Falta pagar <b class="num">${money(pend)}</b></span></div>
     <div class="bc-grid" role="grid">${WD.map((w) => `<span class="bc-wd" aria-hidden="true">${w}</span>`).join('')}${cells.join('')}</div>
     <div class="bc-day" aria-live="polite">${sel ? `<b>${esc(dateLabel(sel, { weekday: true }))}</b>${dayItems.length
-      ? dayItems.map((x) => `<div class="bc-item ${x.st}"><span>${esc(x.emoji)} ${esc(x.name)}</span><span class="num">${money(x.cents)}<small>${x.st === 'paid' ? 'paga' : x.st === 'late' ? 'atrasada' : 'a pagar'}</small></span></div>`).join('')
+      ? dayItems.map((x) => `<div class="bc-item ${x.st}"><span>${x.icon || esc(x.emoji)} ${esc(x.name)}</span><span class="num">${money(x.cents)}<small>${x.st === 'paid' ? 'paga' : x.st === 'late' ? 'atrasada' : 'a pagar'}</small></span></div>`).join('')
       : '<p class="small muted">Nenhuma conta vence neste dia.</p>'}` : '<p class="small muted">Toque num dia para ver as contas.</p>'}</div>
   </div>`;
 }

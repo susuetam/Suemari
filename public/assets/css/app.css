@@ -2030,3 +2030,23 @@ html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.acti
 }
 .rules > div > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
 .rules > div > span:first-child { flex: none; }
+
+/* =====================================================================
+   Ícones de marca (assinaturas, apps e lojas): figurinha na cor da marca
+   ===================================================================== */
+.bi { --bi-size: 1.3em; display: inline-grid; place-items: center; flex: none; width: var(--bi-size); height: var(--bi-size); border-radius: 30%; vertical-align: -.32em;
+  background: var(--bi-bg); color: var(--bi-fg); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .16), inset 0 1.5px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .18); }
+.bi svg { width: 74%; height: 74%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.bi svg .fl { fill: currentColor; stroke: none; }
+html[data-theme="dark"] .bi { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1.5px 0 rgba(255, 255, 255, .18), 0 1px 3px rgba(0, 0, 0, .5); }
+/* no cartão do lançamento, a figurinha ocupa o quadrado do ícone */
+.tx .t-ico.has-brand { background: transparent; }
+.tx .t-ico > .bi { width: 100%; height: 100%; border-radius: inherit; }
+.tx .t-ico > .bi svg { width: 60%; height: 60%; }
+.mm-ico.has-brand { background: transparent; }
+.mm-ico > .bi { width: 100%; height: 100%; border-radius: inherit; }
+.mm-ico > .bi svg { width: 62%; height: 62%; }
+.m-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.m-chip > .bi { --bi-size: 1.25em; }
+.st-emoji > .bi { --bi-size: 1em; border-radius: 26%; vertical-align: middle; }
+.check-row .c-name > .bi, .inv-item .bi, .sub-row .bi, .bc-item .bi, .tbl .bi, .sub-suspect .bi { margin-right: .1em; }

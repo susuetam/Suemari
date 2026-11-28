@@ -1,5 +1,6 @@
 // ✨ Retrospectiva ("Suemari Wrapped"): stories animados do mês ou do ano.
 import { mountPage } from '../shell.js';
+import { txIconHtml } from '../brands.js';
 import { state, category, userBy } from '../store.js';
 import { monthsWithData } from '../domain.js';
 import { esc, money, monthLabel, monthName, dateLabel, ymOf, addMonths } from '../fmt.js';
@@ -52,7 +53,7 @@ function slides(w) {
       ${w.topWd != null ? `<p class="st-line">E o dia da semana que mais pesa no bolso: <b>${esc(WEEKDAYS[w.topWd])}</b> 📅</p>` : ''}` });
   }
   if (w.biggest) {
-    out.push({ bg: 'g2', html: `<p class="st-kicker">O maior gasto</p><div class="st-emoji">${category('expense', w.biggest.tx.category).emoji}</div><h2>${esc(w.biggest.tx.masked ? 'Uma surpresa 🎁' : w.biggest.tx.name)}</h2><div class="st-num" data-n="${w.biggest.cents}">${money(w.biggest.cents)}</div>
+    out.push({ bg: 'g2', html: `<p class="st-kicker">O maior gasto</p><div class="st-emoji">${txIconHtml(w.biggest.tx, category('expense', w.biggest.tx.category).emoji)}</div><h2>${esc(w.biggest.tx.masked ? 'Uma surpresa 🎁' : w.biggest.tx.name)}</h2><div class="st-num" data-n="${w.biggest.cents}">${money(w.biggest.cents)}</div>
       ${w.merchants ? `<p class="st-line">Lugar onde mais gastaram: <b>${esc(w.merchants.key)}</b> (${money(w.merchants.cents)})</p>` : ''}` });
   }
   out.push({ bg: 'g1', html: `<p class="st-kicker">Cada um no seu estilo</p><div class="st-people">${w.byPerson.map((p) => {
