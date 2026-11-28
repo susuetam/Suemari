@@ -416,7 +416,7 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 @media (max-width: 700px) { .cards-top { flex-direction: column; align-items: stretch; } .cards-total { width: 100%; } }
 
 .cards-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
-@media (max-width: 900px) { .cards-hero { grid-template-columns: 1fr; gap: 1.2rem; } }
+@media (max-width: 900px) { .cards-hero { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } }
 
 .card-stage { position: relative; perspective: 1400px; width: min(460px, 100%); aspect-ratio: 1.586; margin: 2.6rem auto 1rem; }
 .card-stage::before { content: ""; position: absolute; inset: 18% 8% -14%; background: var(--glow); filter: blur(46px); opacity: .55; border-radius: 50%; animation: glow-breathe 4s ease-in-out infinite; }
@@ -1821,3 +1821,128 @@ html.reduce-motion .scan-beam { animation: none; top: 50%; }
   100% { transform: translateX(0); }
 }
 html.reduce-motion .marquee > .mq { animation: none; }
+
+/* =====================================================================
+   Telas estreitas (celular com tamanho Grande/Maior/Enorme ≈ 300–400px)
+   Nada sai da caixa: nomes quebram em até 2 linhas em vez de cortar,
+   valores descem para baixo do nome e etiquetas/abas se acomodam.
+   ===================================================================== */
+.recent-tabs button b { font-weight: inherit; }
+.recent-tabs .rt-e { font-style: normal; display: inline-flex; }
+/* Acesso (Ajustes) */
+.acc-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; }
+.acc-who { display: grid; min-width: 0; line-height: 1.3; }
+.acc-who .small { overflow-wrap: anywhere; }
+.acc-row > .tag { flex: none; white-space: nowrap; }
+/* ícones-figurinha no escuro: contorno claro para o traço escuro não sumir no fundo */
+html[data-theme="dark"] .gi:has(.a) { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .85)) drop-shadow(0 0 .4px rgba(255, 255, 255, .6)); }
+html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.active, .fab, .tx-day.is-today .d-badge, .peek-ribbon, .pc-send) .gi:has(.a) { filter: none; }
+
+@media (max-width: 420px) {
+  /* abas Tudo / Gastos / Receitas */
+  .recent-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; overflow: visible; }
+  .recent-tabs button { min-width: 0; gap: .2rem; padding: .38rem .15rem; font-size: .74rem; letter-spacing: -.01em; }
+  .recent-tabs button span { min-width: 1.3em; padding: 0 .3em; font-size: .7rem; }
+  .recent-tabs .rt-e { display: none; }
+
+  /* cartão de lançamento: ícone + nome/data · valor embaixo do nome */
+  .tx, .tx.no-actions, .tx.surprise-row { grid-template-columns: 40px minmax(0, 1fr); column-gap: .7rem; padding: .8rem .8rem .6rem; }
+  .tx { grid-template-areas: "ico head" "ico amt" "meta meta" "foot foot"; }
+  .tx.no-actions { grid-template-areas: "ico head" "ico amt" "meta meta" "foot foot"; }
+  .tx.surprise-row, .tx.surprise-row.no-actions { grid-template-areas: "ico head" "ico amt" "peek peek"; }
+  .tx .t-ico { width: 40px; height: 40px; border-radius: 13px; }
+  .tx .t-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .tx .t-name.marquee { mask-image: none; -webkit-mask-image: none; }
+  .tx .t-name > .mq { animation: none !important; transform: none !important; }
+  .tx .t-amount { text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding-top: 0; font-size: 1.05rem; }
+  .tx .t-amount small { display: inline; margin: 0; }
+  .tx .t-foot { flex-wrap: wrap; row-gap: .4rem; }
+  .tx .t-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .peek-text { font-size: .78rem; padding-left: 46px; }
+
+  /* cabeçalho do dia */
+  .tx-list > .tx-day, .tx-day { gap: .6rem; }
+  .d-title b { white-space: normal; }
+  .d-title b.marquee { mask-image: none; -webkit-mask-image: none; }
+  .d-title b > .mq { animation: none !important; transform: none !important; }
+  .d-net { font-size: .78rem; padding: .28rem .55rem; }
+
+  /* contas do mês */
+  .check-row { column-gap: .55rem; }
+  .check-row .c-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .check-row .c-name.marquee { mask-image: none; -webkit-mask-image: none; }
+  .check-row .c-name > .mq { animation: none !important; transform: none !important; }
+  .check-row .c-meta { column-gap: .35rem; }
+  .check-row .c-meta > span { white-space: nowrap; }
+  .check-row .c-amt small { white-space: normal; }
+
+  /* para onde foi o dinheiro: nome e valor em cima, barra embaixo */
+  .hbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lb val" "tr tr"; row-gap: .3rem; column-gap: .5rem; }
+  .hbar .hb-label { grid-area: lb; }
+  .hbar .hb-val { grid-area: val; min-width: 0; }
+  .hbar .hb-track { grid-area: tr; height: 8px; }
+
+  /* acerto do casal */
+  .split-main { gap: .35rem; }
+  .split-main .avatar.lg { width: 48px; height: 48px; font-size: 1.4rem; }
+  .split-arrow { min-width: 0; flex: 1; }
+  .split-arrow b { font-size: 1.05rem; white-space: nowrap; }
+
+  /* comentário do Patolino: botões descem para baixo do texto */
+  .pet-tip { flex-wrap: wrap; }
+  .pt-text { flex: 1 1 100%; }
+  .pt-nav { margin-left: auto; }
+
+  /* acesso */
+  .acc-row { grid-template-columns: auto minmax(0, 1fr); }
+  .acc-row { row-gap: .25rem; }
+  .acc-row > .tag { grid-column: 2; justify-self: start; }
+
+  .card-head h3, .card h3 { overflow-wrap: anywhere; }
+
+  /* cartões: botões cabem na largura */
+  .card-actions .btn { white-space: normal; line-height: 1.15; font-size: .84rem; padding-left: .5rem; padding-right: .5rem; text-align: center; }
+  .card-actions .btn-lime { font-size: .95rem; }
+  /* metas: desafios, cofrinhos e duelos */
+  .ch-top { grid-template-columns: auto minmax(0, 1fr); }
+  .ch-top > .tag { grid-column: 2; grid-row: 2; justify-self: start; }
+  .jar-body { grid-template-columns: 70px minmax(0, 1fr); gap: .6rem; }
+  .jar-svg { width: 70px; }
+  .jar-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .goal .g-top { grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: .55rem; }
+  .goal .g-top > .g-acts { flex-direction: column; align-self: start; }
+  .goal .g-top > .g-acts .icon-btn { width: 32px; height: 32px; }
+  .duel { gap: .3rem; }
+  .duel .side { flex-direction: column !important; gap: .25rem; padding: .45rem .3rem; text-align: center !important; }
+  .duel .side > .num, .duel .side > :not(.avatar) { font-size: .78rem; white-space: nowrap; overflow: visible; text-overflow: clip; }
+  .duel .vs { font-size: .72rem; }
+}
+
+/* =====================================================================
+   Patolino comemorando (substitui o confete): ao lançar, adiantar, quitar…
+   ===================================================================== */
+.pp-party { position: fixed; inset: 0; z-index: 99; pointer-events: none; overflow: hidden; }
+.pp-actor { position: absolute; left: 0; top: 0; will-change: transform; transform: translate(-999px, -999px); filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); }
+.pp-actor svg.duck { display: block; width: 100%; height: 100%; overflow: visible; }
+.pp-actor .duck-shadow { display: none; }
+.pp-glow { position: absolute; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; opacity: 0; transform: scale(.4);
+  background: radial-gradient(circle, color-mix(in srgb, var(--lime) 55%, transparent) 0%, color-mix(in srgb, #ffd60a 22%, transparent) 38%, transparent 68%);
+  transition: opacity .5s ease, transform .7s var(--ease-pop); }
+.pp-glow::before { content: ""; position: absolute; inset: 15%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, #fff 22%, transparent) 0 8deg, transparent 8deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: pp-spin 6s linear infinite; }
+.pp-party.lit .pp-glow { opacity: 1; transform: scale(1); }
+.pp-party.big.lit .pp-glow { transform: scale(1.25); }
+.pp-ring { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 4px solid var(--lime); opacity: 0; }
+.pp-ring.go { animation: pp-ring .75s cubic-bezier(.2, .8, .3, 1) forwards; }
+.pp-fx { position: absolute; inset: 0; }
+.pp-sp { position: absolute; left: 0; top: 0; display: block; will-change: transform, opacity; }
+.pp-sp svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pp-bubble { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translate(-50%, 10px) scale(.4); transform-origin: 50% 100%; opacity: 0;
+  max-width: min(78vw, 260px); width: max-content; padding: .55rem .85rem; border-radius: 18px; background: #fff; color: #141414; border: 2.5px solid #141414;
+  font-weight: 900; font-size: .95rem; line-height: 1.2; text-align: center; box-shadow: 0 6px 0 #141414; transition: opacity .2s, transform .35s var(--ease-pop); }
+.pp-bubble::after { content: ""; position: absolute; left: 50%; top: 100%; width: 14px; height: 14px; margin: -6px 0 0 -7px; background: #fff; border: solid #141414; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.pp-party.talk .pp-bubble { opacity: 1; transform: translate(-50%, 0) scale(1); }
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+@keyframes pp-ring { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(6); border-width: 1px; } }

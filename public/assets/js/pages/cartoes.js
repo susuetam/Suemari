@@ -337,11 +337,11 @@ function openAdvance(el, ymPref) {
       close();
       if (c === inv.remaining) {
         const card = await payInvoice(key, inv.ym, true);
-        confetti({ count: 120 });
+        confetti({ count: 120, say: 'Fatura quitada! Limite livre!' });
         if (card.paidInvoices[inv.ym]?.onTime) pointsPop('+5 pts', el.querySelector('.limit-box'));
         toast(`Fatura de ${monthLabel(inv.ym)} quitada com adiantamento! Limite liberado. 💳`, { emoji: '🎉' });
       } else {
-        confetti({ count: 50 });
+        confetti({ count: 60, say: 'Adiantou! Limite liberado ⚡' });
         toast(`${money(c)} adiantados no ${L.name}. Limite liberado! ⚡`, { emoji: '⚡' });
       }
       const box = el.querySelector('.limit-box');
@@ -369,7 +369,7 @@ async function togglePaidInvoice(ym, btn) {
     const card = await payInvoice(key, ym, !wasPaid);
     if (wasPaid) return toast('Pagamento da fatura desmarcado.', { emoji: '↩️' });
     const info = card.paidInvoices[ym];
-    if (info?.onTime) { pointsPop('+5 pts', btn); confetti({ count: 90 }); toast(`Fatura do ${LOOK[key].name} paga em dia! Limite liberado. 💳`, { emoji: '🎉' }); }
+    if (info?.onTime) { pointsPop('+5 pts', btn); confetti({ count: 100, say: 'Fatura paga em dia! 💳' }); toast(`Fatura do ${LOOK[key].name} paga em dia! Limite liberado. 💳`, { emoji: '🎉' }); }
     else toast(`Fatura do ${LOOK[key].name} marcada como paga.`, { emoji: '✅' });
   } catch (err) { toastError(err); }
 }
