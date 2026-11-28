@@ -7,6 +7,7 @@ import { openTxForm } from './txform.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { toggleTheme, themeIcon } from './theme.js';
 import { autoIconize } from './glyphs.js';
+import { mountPullToRefresh } from './pull.js';
 
 const NAV = [
   { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
@@ -142,6 +143,7 @@ export async function mountPage(opts) {
     bindShellEvents(root, (d) => { swapDir = d || (swapDir || 1); });
     onChange(draw);
     draw();
+    mountPullToRefresh();
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano

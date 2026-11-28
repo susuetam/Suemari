@@ -1616,3 +1616,15 @@ html.reduce-motion .surprise-row .t-ico > .gi { animation: none; }
   .tx .t-meta { align-self: start; }
   .tx .t-foot { align-self: stretch; justify-content: space-between; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 }
+
+/* ---- puxar para atualizar ---- */
+html { overscroll-behavior-y: none; }
+.ptr { --y: 0px; --p: 0; position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) - 44px); z-index: 90; pointer-events: none; transform: translate(-50%, var(--y)); opacity: 0; }
+.ptr.show { opacity: 1; }
+.ptr.back { transition: transform .3s var(--ease-pop), opacity .3s; }
+.ptr-bubble { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; color: var(--ink); background: var(--paper); border: 1px solid var(--border); box-shadow: 0 8px 22px rgba(0, 0, 0, .14); transform: rotate(calc(var(--p) * 300deg)) scale(calc(.6 + var(--p) * .4)); transition: background .2s, color .2s; }
+.ptr.ready .ptr-bubble, .ptr.loading .ptr-bubble { background: var(--lime); border-color: transparent; color: #0a0a0a; }
+.ptr.loading .ptr-bubble { animation: ptr-spin .8s linear infinite; }
+.ptr-bubble .gi:has(.a) { color: inherit; }
+@keyframes ptr-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+html.reduce-motion .ptr.loading .ptr-bubble { animation-duration: 2s; }
