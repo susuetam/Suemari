@@ -1838,7 +1838,7 @@ html.reduce-motion .marquee > .mq { animation: none; }
 html[data-theme="dark"] .gi:has(.a) { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .85)) drop-shadow(0 0 .4px rgba(255, 255, 255, .6)); }
 html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.active, .fab, .tx-day.is-today .d-badge, .peek-ribbon, .pc-send) .gi:has(.a) { filter: none; }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   /* abas Tudo / Gastos / Receitas */
   .recent-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; overflow: visible; }
   .recent-tabs button { min-width: 0; gap: .2rem; padding: .38rem .15rem; font-size: .74rem; letter-spacing: -.01em; }
