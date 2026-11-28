@@ -2114,3 +2114,27 @@ html.reduce-motion .fi-bar s { animation: none; }
 .more-row > .btn { flex: 1 1 160px; justify-content: center; }
 .more-row .show-more { margin-top: 0; }
 .more-row:empty { display: none; }
+
+/* modo foco: botão de fechar dentro do card e conteúdo mais para cima */
+.tf-stage { padding-top: calc(env(safe-area-inset-top, 0px) + max(18px, 4vh)); align-content: start; }
+@media (min-width: 761px) and (min-height: 700px) { .tf-stage { padding-top: max(40px, 9vh); } }
+.tf-hero { position: relative; transform-origin: top left; }
+.tf-hero .tf-card { transform-origin: initial; }
+.tf-card .tx .t-head { padding-right: 46px; }
+@media (min-width: 521px) { .tf-card .tx .t-amount { margin-right: 46px; } .tf-card .tx .t-head { padding-right: 0; } }
+.tf-x {
+  position: absolute; z-index: 2; top: 12px; right: 12px; left: auto;
+  width: 36px; height: 36px; border-radius: 12px; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper)); color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  opacity: 0; transform: scale(.4) rotate(-90deg);
+  transition: opacity .25s .18s, transform .45s .18s var(--ease-pop), background .2s, color .2s, box-shadow .2s;
+}
+.tf-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; transition: transform .35s var(--ease-pop); }
+.tx-focus.in .tf-x { opacity: 1; transform: none; }
+.tx-focus.out .tf-x { opacity: 0; transform: scale(.5) rotate(90deg); transition-delay: 0s; transition-duration: .15s; }
+.tf-x:hover { background: var(--ink); color: var(--paper); box-shadow: 0 6px 16px rgba(0, 0, 0, .22); }
+.tf-x:hover svg { transform: rotate(90deg); }
+.tf-x:active { transform: scale(.9); }
+.tf-x:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 2px; }

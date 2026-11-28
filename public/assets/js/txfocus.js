@@ -122,9 +122,11 @@ function openFocus(row) {
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', `Detalhes de ${tx.name}`);
   box.innerHTML = `<div class="tf-back" data-tf-close></div>
-    <button type="button" class="tf-x" data-tf-close aria-label="Fechar">✕</button>
     <div class="tf-scroll"><div class="tf-stage">
-      <div class="tf-card"></div>
+      <div class="tf-hero">
+        <div class="tf-card"></div>
+        <button type="button" class="tf-x" data-tf-close aria-label="Fechar" title="Fechar (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </div>
       <div class="tf-insights"></div>
       <div class="tf-details"></div>
       <p class="tf-hint">${matchMedia('(pointer: coarse)').matches ? 'Toque fora ou arraste para baixo para fechar' : 'Clique fora ou aperte Esc para fechar'}</p>
@@ -136,7 +138,7 @@ function openFocus(row) {
   bindTxActions(box.querySelector('.tf-card'));
 
   // zoom: o card sai exatamente de onde estava e cresce até o centro (FLIP)
-  const card = box.querySelector('.tf-card');
+  const card = box.querySelector('.tf-hero'); // card + botão de fechar se movem juntos
   const to = card.getBoundingClientRect();
   const dx = from.left - to.left;
   const dy = from.top - to.top;
