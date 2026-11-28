@@ -292,6 +292,19 @@ test('logout encerra a sessão', async () => {
   assert.equal(m.data.hasPassword, true, 'Mari criou a senha no teste da surpresa');
 });
 
+test('conta do casal ainda não paga não tem "quem pagou"', async () => {
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+  let r = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Luz', category: 'contas', amount: 120, date: '2026-11-26', dueDate: '2026-12-30', status: 'pendente', owner: 'casal', paymentMethod: 'boleto', payer: SUE } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.transaction.payer, null, 'pendente: ninguém pagou ainda');
+  const id = r.data.transaction.id;
+  r = await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: true } });
+  assert.equal(r.data.transaction.payer, SUE, 'quem tocou em Paguei vira quem pagou');
+  r = await call(`/api/transactions/${id}/pay`, { method: 'POST', body: { paid: false } });
+  assert.equal(r.data.transaction.payer, null, 'desmarcar limpa quem pagou');
+});
+
 test('força bruta: limite gravado no banco e por conta', async () => {
   cookie = '';
   let last;

@@ -272,7 +272,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         <div class="seg" role="radiogroup" aria-label="Quem pagou">
           ${state.users.map((u) => radio('payer', u.email, `${avatarHtml(u.avatar)} ${esc(u.name)}`, (base.payer || state.me.email) === u.email)).join('')}
         </div>
-        <span class="hint">Entra no “Acerto do casal”: cada um banca metade dos gastos do casal.</span>
+        <span class="hint" id="payer-hint">Entra no “Acerto do casal”: cada um banca metade dos gastos do casal.</span>
       </div>` : ''}
 
       <div class="field surprise-field">
@@ -399,7 +399,25 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       const pending = due >= state.today;
       $('#f-paid', root).checked = !pending;
     }
-    $('#paid-label', root).textContent = $('#f-paid', root).checked ? 'Já está pago ✅' : 'Ainda vou pagar ⏳ (vai aparecer em “Contas a vencer”)';
+    const paidNow = $('#f-paid', root).checked;
+    $('#paid-label', root).textContent = paidNow ? 'Já está pago ✅' : 'Ainda vou pagar ⏳ (vai aparecer em “Contas a vencer”)';
+    syncPayer();
+  }
+
+  /** "Quem pagou?" só vale para conta já paga: se ainda vai pagar, fica bloqueado. */
+  function syncPayer() {
+    const pf = $('#payer-field', root);
+    const paid = $('#f-paid', root);
+    if (!pf || !paid) return;
+    const pm = val('paymentMethod');
+    const monthly = ['pix_auto', 'debito_auto'].includes(pm) || (pm === 'credito' && form().elements.recurrence?.value === 'mensal');
+    const locked = !paid.checked && !monthly;
+    pf.classList.toggle('is-locked', locked);
+    pf.querySelectorAll('input[name="payer"]').forEach((i) => { i.disabled = locked; });
+    pf.querySelector('.label').textContent = locked ? 'Quem pagou? (ainda ninguém)' : 'Quem pagou?';
+    $('#payer-hint', root).textContent = locked
+      ? 'Ainda não foi pago. Quando alguém tocar em “Paguei”, fica registrado quem pagou e entra no Acerto do casal.'
+      : 'Entra no “Acerto do casal”: cada um banca metade dos gastos do casal.';
   }
 
   /** Calcula o próximo vencimento ("todo dia X") a partir da data do gasto. */
@@ -501,7 +519,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       date: val('date'),
       time: val('time') || null,
       owner: val('owner'),
-      payer: k === 'expense' && val('owner') === 'casal' ? val('payer') || state.me.email : null,
+      payer: k === 'expense' && val('owner') === 'casal' && !$('#payer-field', root)?.classList.contains('is-locked') ? val('payer') || state.me.email : null,
       surpriseUntil: form().elements.surprise?.checked ? val('surpriseUntil') || null : null,
       description: val('description'),
     };

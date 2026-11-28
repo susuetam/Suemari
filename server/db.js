@@ -65,7 +65,11 @@ function normalize(data) {
   // estabelecimentos: grafia oficial/padronizada e os que foram tirados da lista
   d.merchants ||= {};
   d.merchants.hidden = Array.isArray(d.merchants.hidden) ? d.merchants.hidden : [];
-  for (const t of d.transactions) if (t.merchant) { const c = canonicalMerchant(t.merchant); if (c !== t.merchant) t.merchant = c; }
+  for (const t of d.transactions) {
+    if (t.merchant) { const c = canonicalMerchant(t.merchant); if (c !== t.merchant) t.merchant = c; }
+    // conta do casal ainda não paga não tem "quem pagou"
+    if (t.kind === 'expense' && t.status === 'pendente' && t.recurrence !== 'mensal' && t.payer) t.payer = null;
+  }
   d.sessions ||= {};
   const now = Date.now();
   for (const [k, s] of Object.entries(d.sessions)) if (s.exp < now) delete d.sessions[k];

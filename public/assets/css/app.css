@@ -1628,3 +1628,12 @@ html { overscroll-behavior-y: none; }
 .ptr-bubble .gi:has(.a) { color: inherit; }
 @keyframes ptr-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 html.reduce-motion .ptr.loading .ptr-bubble { animation-duration: 2s; }
+
+/* "Quem pagou?" bloqueado enquanto a conta não foi paga */
+#payer-field.is-locked .seg { opacity: .45; filter: grayscale(1); pointer-events: none; }
+#payer-field.is-locked .seg input:checked + label { background: transparent; color: inherit; }
+#payer-field.is-locked .label { color: var(--muted); }
+/* iOS: campos de data/hora têm largura mínima própria e vazavam para fora do formulário */
+input.input[type="date"], input.input[type="time"], input.input[type="month"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appearance: none; appearance: none; display: block; }
+input.input[type="date"]::-webkit-date-and-time-value, input.input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+.modal form .grid2 > *, .modal form .row > * { min-width: 0; }

@@ -52,9 +52,17 @@ function findGoal(id) {
   return g;
 }
 
+/** Conta do casal ainda não paga não tem "quem pagou" (senão entra no acerto antes da hora). */
+const isPendingOnce = (t) => t.kind === 'expense' && t.status === 'pendente' && t.recurrence !== 'mensal';
+function fixPayer(t, email) {
+  if (t.kind !== 'expense' || t.owner !== 'casal') t.payer = null;
+  else if (isPendingOnce(t)) t.payer = null;
+  else if (!t.payer) t.payer = email;
+  return t;
+}
+
 function newTransaction(body, email) {
-  const t = v.transaction(body);
-  if (t.kind === 'expense' && t.owner === 'casal' && !t.payer) t.payer = email;
+  const t = fixPayer(v.transaction(body), email);
   const now = new Date().toISOString();
   return {
     id: store.id('tx'),
@@ -301,6 +309,7 @@ async function privateRoutes(ctx, session) {
       Object.assign(tx, clean, { updatedAt: new Date().toISOString() });
       unhideMerchant(tx.merchant);
       if (tx.status === 'pendente') Object.assign(tx, { paidAt: null, paidBy: null, paidOnTime: false });
+      fixPayer(tx, email);
       await store.save();
       return { transaction: tx };
     }
@@ -362,8 +371,11 @@ async function privateRoutes(ctx, session) {
       else tx.paidMonths[ym] = { paidAt: today, paidBy: email, onTime: today <= monthlyDueDate(tx, ym) };
     } else if (body.paid === false) {
       Object.assign(tx, { status: 'pendente', paidAt: null, paidBy: null, paidOnTime: false });
+      fixPayer(tx, email);
     } else {
       Object.assign(tx, { status: 'pago', paidAt: today, paidBy: email, paidOnTime: !!tx.dueDate && today <= tx.dueDate });
+      // quem marcou "Paguei" é quem pagou (pode escolher outra pessoa do casal)
+      if (tx.owner === 'casal') tx.payer = db.users[body.payer] ? body.payer : email;
     }
     tx.updatedAt = new Date().toISOString();
     await store.save();
