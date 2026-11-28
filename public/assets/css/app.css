@@ -1580,6 +1580,11 @@ html[data-theme="dark"] .peek-knob .gi:has(.a) { color: #141414; }
 .tx-list > .tx-day:not(:first-child) { margin-top: 1.5rem; }
 .tx-list > .tx-day:first-child { margin-top: .25rem; }
 .tx-day + .tx, .tx + .tx { margin-top: 0; }
+/* o 1º dia fica à mesma distância do que vem acima (abas Tudo/Gastos/Receitas, título do card)
+   que um dia fica do outro: 1.75rem da lista + .25rem do cabeçalho = 32px.
+   As margens irmãs colapsam, então a margem de baixo das abas/título deixa de somar. */
+.tx-list:not(:first-child):has(> .tx-day:first-child) { margin-top: 1.75rem; }
+:is(.recent-tabs, .card-head):has(+ .tx-list > .tx-day:first-child) { margin-bottom: 0; }
 .d-badge { width: 44px; height: 46px; border-radius: 13px; }
 .d-badge b { font-size: 1.15rem; padding-top: .25rem; }
 .tx { padding: .875rem; row-gap: .5rem; column-gap: .75rem; border-radius: 18px; }
