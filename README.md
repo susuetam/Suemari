@@ -256,7 +256,10 @@ JSON com sessão por cookie. Toda rota fora de `/api/auth/*` exige login.
 ## Segurança
 
 - **Senhas e sessões:** senhas com scrypt e salt, cookie `HttpOnly` + `SameSite=Lax` + `Secure` em produção.
-- **Proteção de acesso:** checagem de origem contra CSRF e limite de 8 tentativas de login a cada 15 minutos.
+- **Proteção de acesso:** checagem de origem contra CSRF. Login, código de acesso e "espiar surpresa" têm limite de tentativas gravado no banco (vale entre instâncias da Vercel): 8 erros por aparelho e 20 por conta a cada 15 minutos. Senha nova com no mínimo 8 caracteres.
+- **Sem painel de admin e sem chaves no navegador:** a chave do banco e o acesso à IA ficam só no servidor. Nada de `localStorage` decide permissão; tudo é checado na API.
+- **Patolino (IA):** só lê os dados que o casal já vê, não executa ações e trata nomes e recados como dados, nunca como ordens.
+- **Banco:** as tabelas do Suemari não são acessíveis pela API pública do Supabase; só por funções que exigem o `SUEMARI_DB_SECRET`, liberadas apenas para a chave publishable.
 - **Navegador:** Content Security Policy sem scripts inline, proteção contra path traversal e todo texto escapado antes de ir para a tela.
 - **Dados:** valores sempre em centavos inteiros. Lançamentos surpresa são mascarados no servidor para a outra pessoa.
 - **E-mails:** os e-mails reais não ficam no código, só na variável `SUEMARI_ALLOWED_EMAILS`.

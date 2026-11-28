@@ -99,9 +99,12 @@ async function authRoutes(ctx) {
   if (method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {
     const email = auth.normalizeEmail(body.email);
     const key = `${ip}|${email}`;
-    if (auth.limited(key)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    // por aparelho/IP e também por conta (trocar de IP não libera mais tentativas)
+    const acct = `acct|${email}`;
+    if (auth.limited(key) || auth.limited(acct, 20)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    const failBoth = async () => { await auth.fail(key); if (auth.isAllowed(email)) await auth.fail(acct); };
     if (!auth.isAllowed(email)) {
-      auth.fail(key);
+      await failBoth();
       throw new HttpError(403, 'Este e-mail não tem acesso ao Suemari. O app é exclusivo do casal. 💛');
     }
     const user = db.users[email];
@@ -110,10 +113,10 @@ async function authRoutes(ctx) {
     if (path === '/api/auth/setup') {
       if (!auth.setupCode) throw new HttpError(503, 'Defina a variável SUEMARI_SETUP_CODE na hospedagem e publique de novo.');
       if (!auth.safeEqual(String(body.code || '').trim(), auth.setupCode)) {
-        auth.fail(key);
+        await failBoth();
         throw new HttpError(401, 'Código de acesso incorreto. Ele aparece no terminal onde o servidor está rodando.');
       }
-      if (password.length < 6) throw new HttpError(400, 'A senha precisa ter pelo menos 6 caracteres.');
+      if (password.length < 8) throw new HttpError(400, 'A senha precisa ter pelo menos 8 caracteres.');
       if (password.length > 200) throw new HttpError(400, 'Senha longa demais.');
       user.pass = auth.hashPassword(password);
       // redefinir a senha derruba as sessões antigas dessa pessoa
@@ -121,7 +124,7 @@ async function authRoutes(ctx) {
     } else {
       if (!user.pass) throw new HttpError(409, 'Primeiro acesso: crie sua senha.');
       if (!auth.verifyPassword(password, user.pass)) {
-        auth.fail(key);
+        await failBoth();
         throw new HttpError(401, 'E-mail ou senha incorretos.');
       }
     }
@@ -221,7 +224,7 @@ async function privateRoutes(ctx, session) {
     if (!from) throw new HttpError(400, 'Qual estabelecimento você quer renomear?');
     if (!to) throw new HttpError(400, 'Digite o novo nome do estabelecimento.');
     let n = 0;
-    for (const t of db.transactions) if (t.merchant && merchantKey(t.merchant) === from) { t.merchant = to; t.updatedAt = new Date().toISOString(); n++; }
+    for (const t of db.transactions) if (t.merchant && !isHiddenFor(t, email) && merchantKey(t.merchant) === from) { t.merchant = to; t.updatedAt = new Date().toISOString(); n++; }
     db.merchants.hidden = db.merchants.hidden.filter((k) => k !== from && k !== merchantKey(to));
     await store.save();
     return { renamed: n, name: to, merchants: db.merchants, transactions: db.transactions.map((t) => maskFor(t, email)) };
@@ -258,10 +261,10 @@ async function privateRoutes(ctx, session) {
     const tx = findTx(m[1]);
     if (!isHiddenFor(tx, email)) return { transaction: tx };
     const author = db.users[tx.createdBy];
-    const key = `peek|${ctx.ip}|${tx.createdBy}`;
+    const key = `peek|${tx.createdBy}`; // por conta: não adianta trocar de IP
     if (auth.limited(key)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
     if (!author?.pass || !auth.verifyPassword(String(body.password || ''), author.pass)) {
-      auth.fail(key);
+      await auth.fail(key);
       throw new HttpError(403, `Senha incorreta. Só a senha de ${author?.name || 'quem lançou'} abre esta surpresa.`);
     }
     return { transaction: tx };
@@ -280,6 +283,7 @@ async function privateRoutes(ctx, session) {
   // "ainda usamos essa assinatura?"
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/confirm$/))) {
     const tx = findTx(m[1]);
+    guardSurprise(tx, email);
     tx.confirmedAt = todayISO();
     tx.confirmedBy = email;
     await store.save();

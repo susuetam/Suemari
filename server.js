@@ -37,11 +37,14 @@ const SECURITY_HEADERS = {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    "object-src 'none'",
   ].join('; '),
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
 // Rotas "bonitas" → arquivos em /public
@@ -124,7 +127,8 @@ async function handleApi(req, res, url) {
     }
   }
   const body = method === 'GET' ? {} : await readBody(req);
-  const ip = (config.HOSTED && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+  // na Vercel, x-real-ip / x-vercel-forwarded-for são preenchidos pela própria plataforma (não dá para forjar)
+  const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
 
   // Chat do Patolino: não mexe no banco, então roda fora da trava de gravação.
   if (method === 'POST' && url.pathname === '/api/patolino/chat') {

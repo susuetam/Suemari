@@ -37,19 +37,33 @@ function safeEqual(a, b) {
 }
 
 // ---------- limite de tentativas ----------
-const attempts = new Map(); // chave -> { n, until }
+// Fica gravado no banco (não só na memória): na Vercel cada requisição pode cair numa instância
+// nova, e um contador em memória zerava a cada tentativa. As chaves são guardadas como hash.
 const WINDOW = 15 * 60 * 1000;
 const MAX_FAILS = 8;
-function limited(key) {
-  const a = attempts.get(key);
-  return a && a.n >= MAX_FAILS && a.until > Date.now();
+const hkey = (key) => crypto.createHash('sha256').update(String(key)).digest('hex').slice(0, 32);
+function bucket() {
+  const db = store.get();
+  db.security ||= {};
+  const f = (db.security.fails ||= {});
+  const now = Date.now();
+  for (const [k, a] of Object.entries(f)) if (!a || a.until < now) delete f[k];
+  return f;
 }
-function fail(key) {
-  const a = attempts.get(key);
-  if (!a || a.until < Date.now()) attempts.set(key, { n: 1, until: Date.now() + WINDOW });
-  else a.n += 1;
+function limited(key, max = MAX_FAILS) {
+  const a = bucket()[hkey(key)];
+  return !!a && a.n >= max && a.until > Date.now();
 }
-const clearFails = (key) => attempts.delete(key);
+/** Conta uma falha e grava (await antes de responder o erro). */
+async function fail(key) {
+  const f = bucket();
+  const k = hkey(key);
+  const a = f[k];
+  if (!a || a.until < Date.now()) f[k] = { n: 1, until: Date.now() + WINDOW };
+  else { a.n += 1; if (a.n >= MAX_FAILS) a.until = Date.now() + WINDOW; }
+  try { await store.save(); } catch { /* não derruba a resposta de erro */ }
+}
+const clearFails = (key) => { delete bucket()[hkey(key)]; };
 
 // ---------- sessões ----------
 function createSession(email) {

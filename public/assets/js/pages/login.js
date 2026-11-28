@@ -68,7 +68,7 @@ $('#f-setup').addEventListener('submit', (e) => {
     const code = $('#code').value.trim();
     const password = $('#new-password').value;
     if (!code) return error('Informe o código de acesso.');
-    if (password.length < 6) return error('A senha precisa ter pelo menos 6 caracteres.');
+    if (password.length < 8) return error('A senha precisa ter pelo menos 8 caracteres.');
     if (password !== $('#confirm').value) return error('As senhas não conferem.');
     await api('/api/auth/setup', { method: 'POST', body: { email, code, password } });
     goIn();

@@ -65,9 +65,10 @@ revoke all on function public.suemari_check(text) from public, anon, authenticat
 revoke all on function public.suemari_read(text, text) from public;
 revoke all on function public.suemari_init(text, text, jsonb, bigint) from public;
 revoke all on function public.suemari_write(text, text, jsonb, bigint) from public;
-grant execute on function public.suemari_read(text, text) to anon, authenticated;
-grant execute on function public.suemari_init(text, text, jsonb, bigint) to anon, authenticated;
-grant execute on function public.suemari_write(text, text, jsonb, bigint) to anon, authenticated;
+-- só o papel anon (a chave publishable usada pelo servidor); usuários do Supabase Auth não precisam
+grant execute on function public.suemari_read(text, text) to anon;
+grant execute on function public.suemari_init(text, text, jsonb, bigint) to anon;
+grant execute on function public.suemari_write(text, text, jsonb, bigint) to anon;
 
 -- Por fim, registre o SEU segredo (troque o texto abaixo por um segredo longo e aleatório,
 -- e use exatamente o mesmo valor na variável SUEMARI_DB_SECRET da hospedagem):

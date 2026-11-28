@@ -133,6 +133,9 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     const week = weekId(body.week);
     if (!CHALLENGE_KEYS.has(body.key)) throw new HttpError(400, 'Desafio desconhecido.');
     const day = body.date ? v.date(body.date, 'dia', { required: true }) : todayISO();
+    // só vale marcar dias da própria semana do desafio, e nunca no futuro (evita farmar pontos)
+    const weekEnd = new Date(Date.parse(`${week}T12:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
+    if (!body.undo && (day > todayISO() || day < week || day > weekEnd)) throw new HttpError(400, 'Só dá para marcar dias desta semana, até hoje.');
     const w = (f.challenges[week] ||= { checkins: {} });
     const list = ((w.checkins[body.key] ||= {})[email] ||= []);
     const i = list.indexOf(day);

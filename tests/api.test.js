@@ -229,6 +229,8 @@ test('diversão: cofrinho, mural, aposta e surpresa', async () => {
   r = await call(`/api/transactions/${secretId}/peek`, { method: 'POST', body: { password: 'segredo1' } });
   assert.equal(r.data.transaction.name, 'Anel');
   assert.equal((await call('/api/bootstrap')).data.transactions.find((t) => t.id === secretId).masked, true, 'continua secreto depois');
+  assert.equal((await call(`/api/transactions/${secretId}/confirm`, { method: 'POST' })).status, 403, 'confirmar não vaza a surpresa');
+  assert.equal((await call('/api/fun/challenges/checkin', { method: 'POST', body: { week: '2026-11-23', key: 'cozinhar', date: '2099-01-01' } })).status, 400, 'check-in no futuro é recusado');
   cookie = sueCookie;
 });
 
@@ -288,4 +290,15 @@ test('logout encerra a sessão', async () => {
   assert.equal((await call('/api/bootstrap')).status, 401);
   const m = await call('/api/auth/check', { method: 'POST', body: { email: MARI } });
   assert.equal(m.data.hasPassword, true, 'Mari criou a senha no teste da surpresa');
+});
+
+test('força bruta: limite gravado no banco e por conta', async () => {
+  cookie = '';
+  let last;
+  for (let i = 0; i < 9; i++) last = await call('/api/auth/login', { method: 'POST', body: { email: MARI, password: `errada-${i}` } });
+  assert.equal(last.status, 429, 'bloqueia depois de várias senhas erradas');
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: MARI, password: 'senhaMari' } })).status, 429, 'nem a senha certa passa durante o bloqueio');
+  const fails = store.get().security?.fails || {};
+  assert.ok(Object.keys(fails).length >= 2, 'contadores ficam no banco (sobrevivem a outra instância)');
+  assert.ok(!JSON.stringify(fails).includes(MARI), 'chaves guardadas como hash');
 });
