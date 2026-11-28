@@ -38,8 +38,42 @@
       vp.setAttribute('content', s === 1 ? 'width=device-width, initial-scale=1, viewport-fit=cover' : 'width=' + Math.round(deviceWidth() / s) + ', viewport-fit=cover');
     } else {
       root.style.zoom = s === 1 ? '' : String(s);
+      scaleMedia(s);
     }
   }
+  // No computador o zoom aumenta tudo, mas as media queries continuam vendo a largura real da
+  // janela: com "Enorme" o app achava que tinha espaço para 2 colunas e o conteúdo espremia/vazava.
+  // Aqui as larguras das media queries são multiplicadas pela escala, então o layout se adapta
+  // à largura efetiva (janela ÷ escala), igual acontece no celular.
+  var mqOrig = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var mqScale = 1;
+  function walkMedia(rules, s) {
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (r.media && r.cssRules && typeof r.media.mediaText === 'string' && r.constructor && /Media/.test(r.constructor.name)) {
+        var o = mqOrig.get(r);
+        if (o == null) { o = r.media.mediaText; mqOrig.set(r, o); }
+        if (/(min|max)-width/.test(o)) {
+          var t = s === 1 ? o : o.replace(/((?:min|max)-width\s*:\s*)([\d.]+)px/g, function (_, k, v) { return k + (Number(v) * s).toFixed(2) + 'px'; });
+          if (r.media.mediaText !== t) r.media.mediaText = t;
+        }
+      }
+      if (r.cssRules) walkMedia(r.cssRules, s);
+    }
+  }
+  function scaleMedia(s) {
+    mqScale = s;
+    if (!mqOrig) return;
+    var sheets = document.styleSheets;
+    for (var i = 0; i < sheets.length; i++) {
+      var rules = null;
+      try { rules = sheets[i].cssRules; } catch (e) { continue; } // folha de outro domínio (fontes)
+      if (rules) walkMedia(rules, s);
+    }
+  }
+  // as folhas de estilo terminam de carregar depois deste script
+  document.addEventListener('DOMContentLoaded', function () { if (mqScale !== 1 || document.documentElement.style.zoom) scaleMedia(mqScale); });
+  window.addEventListener('load', function () { if (mqScale !== 1) scaleMedia(mqScale); });
   var uiScale = 1;
   try { uiScale = Number(localStorage.getItem('suemari:scale')) || 1; } catch (e) { /* ok */ }
   applyScale(uiScale);
