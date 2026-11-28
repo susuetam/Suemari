@@ -110,7 +110,10 @@ function render(el, { month }) {
           ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
         </div>
         <div class="tx-list" id="recent">${recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
-        ${rest > 0 ? `<button type="button" class="btn btn-soft btn-block show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
+        ${rest > 0 || recentLimit > 8 ? `<div class="more-row">
+          ${rest > 0 ? `<button type="button" class="btn btn-soft show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
+          ${recentLimit > 8 && recent.length > 8 ? `<button type="button" class="btn btn-ghost show-less" data-less>Mostrar menos</button>` : ''}
+        </div>` : ''}
       </div>
     </div>
 
@@ -256,6 +259,13 @@ mountPage({
         if (cd) { pickDay(cd.dataset.calday); render(el, { month: currentMonth() }); return; }
         const rt = e.target.closest('[data-rtab]');
         if (rt) { recentTab = rt.dataset.rtab; recentLimit = 8; render(el, { month: currentMonth() }); }
+        if (e.target.closest('[data-less]')) {
+          recentLimit = 8;
+          render(el, { month: currentMonth() });
+          // volta para o topo da lista, para não ficar perdido lá embaixo
+          el.querySelector('#recent')?.closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
         if (e.target.closest('[data-more]')) {
           const before = el.querySelectorAll('#recent .tx').length;
           recentLimit += 15;

@@ -2108,3 +2108,8 @@ html.reduce-motion.tf-open #page { transform: none; }
 @keyframes fi-grow { from { transform: scaleX(0); } }
 html.reduce-motion .fi-bar s { animation: none; }
 .fi-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* mostrar mais / mostrar menos */
+.more-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.more-row > .btn { flex: 1 1 160px; justify-content: center; }
+.more-row .show-more { margin-top: 0; }

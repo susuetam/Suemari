@@ -197,7 +197,10 @@ function renderList(month) {
   const listEl = $('#list');
   listEl.innerHTML = html;
   listEl.querySelectorAll('.tx').forEach((r, i) => { if (i < 14) { r.style.animationDelay = `${i * 22}ms`; r.classList.add('fade-row'); } });
-  $('#more').innerHTML = list.length > limit ? `<button class="btn btn-soft" data-more style="margin-top:1rem">Carregar mais (${list.length - limit})</button>` : '';
+  $('#more').innerHTML = list.length > limit || limit > 60 ? `<div class="more-row" style="margin-top:1rem">
+    ${list.length > limit ? `<button class="btn btn-soft" data-more>Carregar mais (${list.length - limit})</button>` : ''}
+    ${limit > 60 && list.length > 60 ? '<button class="btn btn-ghost" data-less>Mostrar menos</button>' : ''}
+  </div>` : '';
 }
 
 function exportCsv(month) {
@@ -268,6 +271,11 @@ mountPage({
       if (one) { f[one.dataset.clearOne] = ''; return redraw(false); }
       if (e.target.closest('[data-toggle-adv]')) { showMore = !showMore; return redraw(false); }
       if (e.target.closest('[data-more]')) { limit += 60; renderList(curMonth); }
+      if (e.target.closest('[data-less]')) {
+        limit = 60;
+        renderList(curMonth);
+        document.querySelector('#list, .tx-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
       if (e.target.closest('[data-csv]')) exportCsv(curMonth);
       if (e.target.closest('[data-clear]')) { Object.assign(f, EMPTY); redraw(false); }
     });

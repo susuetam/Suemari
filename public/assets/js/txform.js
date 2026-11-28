@@ -118,7 +118,12 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     if (!panel) return;
     const show = force ?? panel.hidden;
     panel.hidden = !show;
-    box.querySelector('[data-m-all]')?.setAttribute('aria-expanded', String(show));
+    const btn = box.querySelector('[data-m-all]');
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(show));
+      btn.dataset.label ||= btn.textContent;
+      btn.textContent = show ? 'Ver menos' : btn.dataset.label;
+    }
     if (show && panel._mm) panel._mm.redraw();
     else if (show) {
       panel._mm = mountMerchantManager(panel, {
