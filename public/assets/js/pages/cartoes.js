@@ -3,7 +3,7 @@ import { state, category, updateCard, payInvoice, addAdvance, removeAdvance, use
 import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, CARD_KEYS, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, addMonths, parseMoney, centsToInput } from '../fmt.js';
 import { $, modal, confirmDialog, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
-import { txRow, bindTxActions } from '../txrow.js';
+import { txDayList, txRow, bindTxActions } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { avatarHtml } from '../avatars.js';
 
@@ -132,7 +132,7 @@ function render(el) {
 
     <div class="card span-2">
       <div class="card-head"><h3>🧾 Últimas compras no ${esc(look.name)}</h3><a href="/app/historico">Histórico →</a></div>
-      <div class="tx-list">${recent.length ? recent.map((t) => txRow(t)).join('') : emptyState('💳', 'Nenhuma compra neste cartão ainda', 'Use “Lançar gasto” para registrar a primeira.')}</div>
+      <div class="tx-list">${recent.length ? txDayList(recent.map((t) => ({ tx: t, date: t.date }))) : emptyState('💳', 'Nenhuma compra neste cartão ainda', 'Use “Lançar gasto” para registrar a primeira.')}</div>
     </div>
   </div>`;
 

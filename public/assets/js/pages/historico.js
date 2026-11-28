@@ -187,7 +187,7 @@ function renderList(month) {
     let cur = null, chunk = [];
     const flush = () => {
       if (!chunk.length) return;
-      const net = chunk.reduce((s, e) => s + (e.tx.kind === 'income' ? e.cents : -e.cents), 0);
+      const net = chunk.reduce((s, e) => s + (e.tx.masked ? 0 : e.tx.kind === 'income' ? e.cents : -e.cents), 0);
       html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span><span class="num">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span></div>${chunk.map((e) => txRow(e.tx, showEntry ? e : null)).join('')}`;
       chunk = [];
     };

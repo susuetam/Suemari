@@ -269,3 +269,24 @@ function openReactions(tx, anchor) {
 }
 
 setRowRenderer(txRow);
+
+/**
+ * Lista agrupada por dia: cabeçalho com a data e o saldo do dia, com espaço entre os dias.
+ * @param items [{ tx, entry?, date, cents? }] já ordenados por data
+ */
+export function txDayList(items, { actions = true, total = true } = {}) {
+  let html = '', cur = null, chunk = [];
+  const flush = () => {
+    if (!chunk.length) return;
+    const net = chunk.reduce((s, it) => s + (it.tx.masked ? 0 : (it.tx.kind === 'income' ? 1 : -1) * (it.cents ?? it.entry?.cents ?? it.tx.amountCents)), 0);
+    html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span>${total ? `<span class="num">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>` : ''}</div>`
+      + chunk.map((it) => txRow(it.tx, it.entry || null, { actions })).join('');
+    chunk = [];
+  };
+  for (const it of items) {
+    if (it.date !== cur) { flush(); cur = it.date; }
+    chunk.push(it);
+  }
+  flush();
+  return html;
+}

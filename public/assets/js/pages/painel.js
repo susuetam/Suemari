@@ -3,7 +3,7 @@ import { state, partner, category, createTxBulk, currentMonth } from '../store.j
 import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
-import { txRow, bindTxActions, togglePay } from '../txrow.js';
+import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
 import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
@@ -106,7 +106,7 @@ function render(el, { month }) {
         <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
           ${[['tudo', 'Tudo', sorted.length], ['gastos', '💸 Gastos', nExp], ['receitas', '💰 Receitas', nInc]].map(([v, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${l} <span>${n}</span></button>`).join('')}
         </div>
-        <div class="tx-list" id="recent">${recent.length ? recent.map((e) => txRow(e.tx, e)).join('') : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
+        <div class="tx-list" id="recent">${recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
         ${rest > 0 ? `<button type="button" class="btn btn-soft btn-block show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
       </div>
     </div>
