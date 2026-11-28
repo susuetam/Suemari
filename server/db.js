@@ -188,6 +188,33 @@ function exclusive(fn) {
   return run;
 }
 
+/**
+ * Contador compartilhado entre servidores (ex.: limite diário do chat do Patolino).
+ * No Supabase usa uma linha própria (`rowId`) com a mesma versão otimista do banco;
+ * no modo arquivo há um servidor só, então basta a memória. Devolve o valor já somado.
+ */
+const memCounters = new Map();
+async function bump(rowId, field) {
+  if (MODE === 'file') {
+    const k = `${rowId}|${field}`;
+    const n = (memCounters.get(k) || 0) + 1;
+    memCounters.set(k, n);
+    return n;
+  }
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let rows = await rpc('suemari_read', { p_id: rowId });
+    if (!rows || !rows.length) {
+      await rpc('suemari_init', { p_id: rowId, p_data: {}, p_version: 0 });
+      rows = await rpc('suemari_read', { p_id: rowId });
+    }
+    const data = rows[0].data || {};
+    const n = (Number(data[field]) || 0) + 1;
+    const v = await rpc('suemari_write', { p_id: rowId, p_data: { ...data, [field]: n }, p_expected: Number(rows[0].version) || 0 });
+    if (v !== null && v !== undefined) return n;
+  }
+  throw new ConflictError();
+}
+
 const id = (prefix) => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 
-module.exports = { load, refresh, save, exclusive, get: () => db, id, DB_FILE, MODE, ConflictError };
+module.exports = { load, refresh, save, exclusive, bump, get: () => db, id, DB_FILE, MODE, ConflictError };

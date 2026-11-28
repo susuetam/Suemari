@@ -328,7 +328,7 @@ export function subscriptionReview(state) {
 export function heatmap(state, ym) {
   const days = daysInMonth(ym);
   const byDay = new Map();
-  for (const e of monthEntries(state, ym, 'expense')) byDay.set(e.date, (byDay.get(e.date) || 0) + e.cents);
+  for (const e of monthEntries(state, ym, 'expense')) if (!e.tx.masked) byDay.set(e.date, (byDay.get(e.date) || 0) + e.cents); // surpresa não pinta o dia
   const list = Array.from({ length: days }, (_, i) => {
     const d = `${ym}-${String(i + 1).padStart(2, '0')}`;
     return { date: d, cents: byDay.get(d) || 0, wd: weekday(d), future: d > state.today };
@@ -381,12 +381,13 @@ export function wrapped(state, period) {
   delivery.forEach((e) => delWd[weekday(e.date)]++);
   const delTopWd = delivery.length ? delWd.indexOf(Math.max(...delWd)) : null;
   const byDay = new Map();
-  exp.forEach((e) => byDay.set(e.date, (byDay.get(e.date) || 0) + e.cents));
+  const open = exp.filter((e) => !e.tx.masked); // surpresas ficam fora dos recordes por dia e por gasto
+  open.forEach((e) => byDay.set(e.date, (byDay.get(e.date) || 0) + e.cents));
   const priciest = [...byDay.entries()].sort((a, b) => b[1] - a[1])[0] || null;
   const wdTotals = Array(7).fill(0);
   exp.filter((e) => e.tx.type === 'variavel').forEach((e) => { wdTotals[weekday(e.date)] += e.cents; });
   const topWd = wdTotals.some(Boolean) ? wdTotals.indexOf(Math.max(...wdTotals)) : null;
-  const biggest = [...exp].sort((a, b) => b.cents - a.cents)[0] || null;
+  const biggest = [...open].sort((a, b) => b.cents - a.cents)[0] || null;
   const merchants = sumBy(exp.filter((e) => e.tx.merchant), (e) => e.tx.merchant)[0] || null;
   const ev = pointEvents(state).filter((e) => months.includes(e.ym));
   const pts = Object.fromEntries(state.users.map((u) => [u.email, ev.filter((e) => e.email === u.email).reduce((s, e) => s + e.pts, 0)]));

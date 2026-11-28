@@ -70,7 +70,7 @@
 - **Humor:** muda conforme o mês (feliz, radiante, em festa, preocupado, triste, com sono).
 - **Animações:** pés, asas, corpo, cabeça, olhos e bico são partes separadas, animadas com a Web Animations API em `patoanim.js`.
 - **Interação:** os olhos seguem o dedo ou o mouse. Toque na cabeça para cafuné, na barriga para risada e no pé para um pulo.
-- **Chat:** em `patochat.js`. O navegador monta um resumo dos dados (sem os lançamentos surpresa) e o servidor pergunta à IA pelo Vercel AI Gateway. Sem IA disponível, um motor local em português responde as perguntas mais comuns.
+- **Chat:** em `patochat.js`. Conversa simples (oi, piada, obrigado) é respondida no próprio navegador. Para o resto, o navegador monta um resumo dos dados (sem os lançamentos surpresa) e o servidor pergunta à IA pelo Vercel AI Gateway, com cache de prompt e limite diário por pessoa. Sem IA disponível, um motor local em português responde as perguntas mais comuns.
 
 ### Ícones
 
@@ -109,7 +109,8 @@ Cria a pasta `data-demo/` com quatro meses de lançamentos, cartões, metas, cof
 ### Testes
 
 ```bash
-npm test   # 28 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
+npm test        # 30 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas, surpresas e chat do Patolino
+npm run check   # sintaxe de todo .js + regras da CSP + testes + atualiza docs/MAPA.md (silencioso se estiver tudo certo)
 ```
 
 ---
@@ -166,7 +167,8 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 | `SUEMARI_DB_SECRET` | — | Segredo da tabela no Supabase |
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
-| `PATOLINO_MODEL` | `anthropic/claude-sonnet-5,anthropic/claude-haiku-4.5` | Modelos tentados pelo chat, em ordem |
+| `PATOLINO_MODEL` | `anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5` | Modelos tentados pelo chat, em ordem |
+| `PATOLINO_DAILY_LIMIT` | `60` | Perguntas à IA por pessoa por dia (contadas no banco). Passou disso, responde o motor local |
 
 ---
 
@@ -219,7 +221,9 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 ├── scripts/
 │   ├── demo.js               # sobe o servidor com dados de exemplo
 │   ├── seed-demo.js          # gera os dados de exemplo
-│   └── bake-icons.mjs        # troca emojis por ícones nas páginas HTML
+│   ├── bake-icons.mjs        # troca emojis por ícones nas páginas HTML
+│   ├── check.mjs             # npm run check: sintaxe, CSP, testes e mapa
+│   └── mapa.mjs              # gera docs/MAPA.md
 ├── supabase/schema.sql       # tabela e funções do modo Supabase
 ├── tests/                    # node:test (API e regras)
 └── vercel.json
@@ -276,3 +280,4 @@ As próximas melhorias e os problemas ficam nas [Issues](https://github.com/susu
 - **Nova ideia ou problema:** abra uma issue pelos modelos *Melhoria ou ideia* ou *Problema*.
 - **Commits:** citam a issue. `Fecha #12` no texto do commit fecha a issue sozinho quando ele chega no `main`.
 - **Publicação:** todo push no `main` publica o app e a demo na Vercel automaticamente.
+- **Com o Claude:** o `CLAUDE.md` resume as regras do projeto, `docs/MAPA.md` mostra onde está cada coisa e `docs/decisoes.md` guarda o porquê das escolhas. O `npm run check` roda sozinho no fim de cada resposta que mudou arquivos.

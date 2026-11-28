@@ -4,12 +4,17 @@
  * só com o que a pessoa já pode ver) para um modelo de IA via Vercel AI Gateway.
  * Sem credencial disponível, responde { ai: false } e o navegador usa o motor local.
  */
+const db = require('./db');
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
-const MODELS = (process.env.PATOLINO_MODEL || 'anthropic/claude-sonnet-5,anthropic/claude-haiku-4.5').split(',').map((s) => s.trim()).filter(Boolean);
+const MODELS = (process.env.PATOLINO_MODEL || 'anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5').split(',').map((s) => s.trim()).filter(Boolean);
 
-// limite simples por pessoa (protege o crédito da IA)
+// Limites por pessoa (protegem o crédito da IA):
+// - rajada: 12 perguntas por minuto, na memória do servidor (barato, segura o clique repetido);
+// - diário: PATOLINO_DAILY_LIMIT perguntas por dia, contado no banco, então vale mesmo com
+//   vários servidores da Vercel no ar (a memória sozinha zera a cada instância nova).
+const DAILY = Math.max(1, Number(process.env.PATOLINO_DAILY_LIMIT) || 60);
 const hits = new Map();
-function rateOk(email) {
+function burstOk(email) {
   const now = Date.now();
   const list = (hits.get(email) || []).filter((t) => now - t < 60_000);
   if (list.length >= 12) return false;
@@ -40,9 +45,19 @@ async function chat({ body, req }, session) {
   if (process.env.SUEMARI_DEMO === '1') return { ai: false, reason: 'demonstração' };
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return { ai: false, reason: 'sem credencial' };
-  if (!rateOk(session.email)) return { ai: false, reason: 'muitas perguntas seguidas' };
+  if (!burstOk(session.email)) return { ai: false, reason: 'muitas perguntas seguidas' };
+  try {
+    const used = await db.bump(`rate-patolino-${new Date().toISOString().slice(0, 10)}`, session.email);
+    if (used > DAILY) return { ai: false, reason: 'limite diário de perguntas' };
+  } catch (e) {
+    // sem conseguir contar, não arrisca o crédito: responde pelo motor local
+    console.warn('[patolino] contador indisponível:', e.message);
+    return { ai: false, reason: 'contador indisponível' };
+  }
 
-  const messages = [{ role: 'system', content: `${SYSTEM(name, session.user?.name || 'o casal', body?.today || '')}\n\nDADOS DO APP (JSON):\n${context}` }, ...clean];
+  // cache_control: dentro de uma conversa o sistema + dados se repetem a cada pergunta; com o cache
+  // da Anthropic (via Gateway) as repetições custam uma fração da entrada normal por ~5 minutos.
+  const messages = [{ role: 'system', content: `${SYSTEM(name, session.user?.name || 'o casal', body?.today || '')}\n\nDADOS DO APP (JSON):\n${context}`, cache_control: { type: 'ephemeral' } }, ...clean];
   let lastErr = '';
   for (const model of MODELS) {
     try {
@@ -58,7 +73,12 @@ async function chat({ body, req }, session) {
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { lastErr = `${r.status} ${data?.error?.message || ''}`.trim(); continue; }
       const reply = data?.choices?.[0]?.message?.content;
-      if (reply) return { ai: true, reply: String(reply).trim(), model };
+      if (reply) {
+        // uma linha por resposta nos logs da Vercel: base para medir consumo e acerto do cache
+        const u = data.usage || {};
+        console.log(`[patolino] uso model=${model} in=${u.prompt_tokens ?? '?'} cache=${u.prompt_tokens_details?.cached_tokens ?? 0} out=${u.completion_tokens ?? '?'}`);
+        return { ai: true, reply: String(reply).trim(), model };
+      }
       lastErr = 'resposta vazia';
     } catch (e) {
       lastErr = e.name === 'AbortError' ? 'tempo esgotado' : e.message;

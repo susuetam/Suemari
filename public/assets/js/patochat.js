@@ -86,6 +86,22 @@ function whoIn(q) {
 }
 const list = (arr) => arr.map((x) => `- ${x}`).join('\n');
 
+/**
+ * Conversa simples (oi, quem é você, piada, obrigado) que não depende dos dados.
+ * Responde aqui mesmo, sem gastar IA. Só mensagens curtas, para não engolir uma pergunta de verdade
+ * ("obrigado, e quanto gastei no mercado?" vai para a IA).
+ */
+export function smallTalk(question) {
+  const q = norm(question).replace(/[!?.,]+/g, ' ').trim();
+  if (q.length > 30) return null;
+  const pet = petState(state);
+  if (/^(oi|ola|ei|eai|e ai|bom dia|boa tarde|boa noite|hey|opa)\b/.test(q)) return `Quack! Oi, ${state.me.name}! Pode me perguntar sobre gastos, cartões, contas que vencem, metas, cofrinhos… O que quer saber?`;
+  if (/quem e voce|seu nome|como voce se chama|o que voce faz/.test(q)) return `Eu sou o ${pet.name}, o pato de estimação de vocês! Estou no nível ${pet.level.n} e conheço todos os lançamentos do app. Pergunte tipo "quanto gastei com mercado?" ou "como tá a fatura do Itaú?".`;
+  if (/piada|me faz rir|engracad/.test(q)) return pickJoke();
+  if (/^(obrigad|valeu|brigad)/.test(q)) return 'De nada! Quack quack. Tô sempre aqui.';
+  return null;
+}
+
 export function localAnswer(question) {
   const q = norm(question);
   const ym = whichMonth(q);
@@ -93,12 +109,9 @@ export function localAnswer(question) {
   const all = monthEntries(state, ym).filter(visible);
   const exp = all.filter((e) => e.tx.kind === 'expense');
   const t = totals(all);
-  const pet = petState(state);
 
-  if (/^(oi|ola|ei|eai|e ai|bom dia|boa tarde|boa noite|hey|opa)\b/.test(q) && q.length < 25) return `Quack! Oi, ${state.me.name}! Pode me perguntar sobre gastos, cartões, contas que vencem, metas, cofrinhos… O que quer saber?`;
-  if (/quem e voce|seu nome|como voce se chama|o que voce faz/.test(q)) return `Eu sou o ${pet.name}, o pato de estimação de vocês! Estou no nível ${pet.level.n} e conheço todos os lançamentos do app. Pergunte tipo "quanto gastei com mercado?" ou "como tá a fatura do Itaú?".`;
-  if (/piada|me faz rir|engracad/.test(q)) return pickJoke();
-  if (/obrigad|valeu|brigad/.test(q)) return 'De nada! Quack quack. Tô sempre aqui.';
+  const chat = smallTalk(question);
+  if (chat) return chat;
 
   // dá pra comprar?
   const amt = q.match(/(\d[\d.]*(?:,\d{1,2})?)/);
@@ -215,9 +228,11 @@ function tips(exp) {
 const JOKES = ['Por que o pato não usa cartão de crédito? Porque ele prefere pagar no bico!', 'Qual é o investimento favorito do pato? Renda fixa… de pão!', 'O que o pato disse no fim do mês? Quack, cadê o dinheiro?', 'Pato que guarda dinheiro é o quê? Um pato-rimônio!'];
 const pickJoke = () => JOKES[Math.floor(Math.random() * JOKES.length)];
 
-/** Pergunta ao Patolino: tenta a IA; se não der, responde com o motor local. */
+/** Pergunta ao Patolino: conversa simples responde local; o resto tenta a IA e, se não der, o motor local. */
 export async function askPato(history) {
   const last = history[history.length - 1]?.content || '';
+  const chat = smallTalk(last);
+  if (chat) return { text: chat, ai: false };
   try {
     const r = await api('/api/patolino/chat', { method: 'POST', body: { messages: history, context: buildContext(), today: state.today, petName: petState(state).name } });
     if (r.ai && r.reply) return { text: r.reply, ai: true };

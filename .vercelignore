@@ -2,3 +2,7 @@ data/
 data-demo/
 tests/
 *.log
+docs/
+.claude/
+CLAUDE.md
+scripts/hooks/

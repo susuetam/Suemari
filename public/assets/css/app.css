@@ -120,6 +120,7 @@
 /* ---------- lista de lançamentos ---------- */
 .tx-list { display: grid; }
 .tx-day { display: flex; justify-content: space-between; align-items: baseline; padding: .9rem .2rem .35rem; font-size: .8rem; font-weight: 800; color: var(--muted); text-transform: capitalize; border-bottom: 1px solid var(--border); }
+.tx-day-gift { margin-left: .4rem; }
 .tx {
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: .8rem; align-items: center;
   padding: .7rem .3rem; border-bottom: 1px solid var(--border); transition: background .15s;

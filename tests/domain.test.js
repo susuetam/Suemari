@@ -149,3 +149,21 @@ test('receita todo dia X entra em todos os meses', async () => {
   assert.equal(monthEntries(state, '2026-12', 'income')[0].date, '2026-12-05');
   void totals;
 });
+
+test('surpresa escondida não aparece no calendário de calor nem nos recordes da retrospectiva', async () => {
+  const { heatmap, wrapped } = await import(pathToFileURL(path.join(__dirname, '../public/assets/js/fun.js')).href);
+  const state = {
+    today: '2026-10-20',
+    users: [{ email: A, name: 'A' }, { email: B, name: 'B' }],
+    transactions: [
+      base({ amountCents: 1200, date: '2026-10-05' }),
+      base({ amountCents: 50000, date: '2026-10-05', createdBy: B, owner: B, masked: true }),
+    ],
+    goals: [],
+  };
+  const day = heatmap(state, '2026-10').list.find((d) => d.date === '2026-10-05');
+  assert.equal(day.cents, 1200);
+  const w = wrapped(state, '2026-10');
+  assert.equal(w.biggest.cents, 1200);
+  assert.equal(w.priciest[1], 1200);
+});

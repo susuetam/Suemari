@@ -187,8 +187,12 @@ function renderList(month) {
     let cur = null, chunk = [];
     const flush = () => {
       if (!chunk.length) return;
-      const net = chunk.reduce((s, e) => s + (e.tx.kind === 'income' ? e.cents : -e.cents), 0);
-      html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span><span class="num">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span></div>${chunk.map((e) => txRow(e.tx, showEntry ? e : null)).join('')}`;
+      // surpresas não entram no total do dia: senão o valor escondido aparece por diferença
+      const open = chunk.filter((e) => !e.tx.masked);
+      const net = open.reduce((s, e) => s + (e.tx.kind === 'income' ? e.cents : -e.cents), 0);
+      const gift = open.length < chunk.length ? `<span class="tx-day-gift" title="Mais uma surpresa, que não entra nesta conta">+ 🎁</span>` : '';
+      const sum = open.length ? `${net >= 0 ? '+' : '−'}${money(Math.abs(net))}` : '';
+      html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span><span class="num">${sum}${gift}</span></div>${chunk.map((e) => txRow(e.tx, showEntry ? e : null)).join('')}`;
       chunk = [];
     };
     for (const e of shown) { if (e.date !== cur) { flush(); cur = e.date; } chunk.push(e); }
