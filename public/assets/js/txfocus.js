@@ -1,7 +1,8 @@
 // Modo foco: tocar num lançamento dá um zoom no card, o fundo fica desfocado e aparecem os detalhes.
 import { state, category, method, onChange } from './store.js';
 import { esc, money, dateLabel, monthLabel, addMonths } from './fmt.js';
-import { isMonthly, entriesFor, occurrence } from './domain.js';
+import { isMonthly, entriesFor, occurrence, monthEntries } from './domain.js';
+import { mkey } from './merchants.js';
 import { avatarHtml } from './avatars.js';
 import { txRow, bindTxActions, txTime } from './txrow.js';
 import { sound } from './ui.js';
@@ -48,8 +49,63 @@ function details(tx, entry) {
   return `${note ? `<p class="fd-note">“${esc(note)}”</p>` : ''}<div class="fd-list">${rows.join('')}</div>`;
 }
 
+const pct = (x) => `${Math.round(x * 100)}%`;
+const ord = (n) => `${n}º`;
+
+/** Curiosidades: onde esse lançamento se encaixa no mês (ranking, categoria, estabelecimento, média). */
+function insights(tx, entry) {
+  const ym = entry?.ym || tx.date.slice(0, 7);
+  const cents = entry?.cents ?? tx.amountCents;
+  const isExp = tx.kind === 'expense';
+  const all = monthEntries(state, ym, tx.kind).filter((e) => !e.tx.masked);
+  const tiles = [];
+  const tile = (big, small, bar = null, tone = '') => tiles.push(`<div class="fi-tile ${tone}"><b>${big}</b><span>${small}</span>${bar !== null ? `<i class="fi-bar"><s style="width:${Math.max(3, Math.min(100, bar * 100)).toFixed(1)}%"></s></i>` : ''}</div>`);
+  const mon = esc(monthLabel(ym).split(' ')[0]);
+
+  if (isExp) {
+    const rank = [...all].sort((a, b) => b.cents - a.cents).findIndex((e) => e.tx.id === tx.id) + 1;
+    if (rank > 0 && rank <= 10 && all.length > 2) tile(rank === 1 ? '🏆 Maior' : ord(rank), `${rank === 1 ? 'gasto' : 'maior gasto'} de ${mon}`, null, rank <= 3 ? 'hot' : '');
+    const cat = all.filter((e) => e.tx.category === tx.category);
+    const catSum = cat.reduce((s, e) => s + e.cents, 0);
+    if (catSum > cents && cat.length > 1) tile(pct(cents / catSum), `de ${esc(category('expense', tx.category).label)} em ${mon}`, cents / catSum);
+    if (tx.merchant) {
+      const k = mkey(tx.merchant);
+      const here = all.filter((e) => e.tx.merchant && mkey(e.tx.merchant) === k).sort((a, b) => (a.date + a.tx.createdAt).localeCompare(b.date + b.tx.createdAt));
+      if (here.length > 1) {
+        const pos = here.findIndex((e) => e.tx.id === tx.id) + 1;
+        tile(`${pos}ª vez`, `em ${esc(tx.merchant)} no mês · ${money(here.reduce((s, e) => s + e.cents, 0))} no total`);
+      }
+    }
+    // média da categoria nos 3 meses anteriores
+    const prev = [1, 2, 3].flatMap((i) => monthEntries(state, addMonths(ym, -i), 'expense')).filter((e) => !e.tx.masked && e.tx.category === tx.category && !isMonthly(e.tx));
+    if (prev.length >= 3 && !isMonthly(tx)) {
+      const avg = prev.reduce((s, e) => s + e.cents, 0) / prev.length;
+      const d = cents - avg;
+      if (Math.abs(d) >= Math.max(500, avg * 0.1)) tile(`${d > 0 ? '▲' : '▼'} ${money(Math.abs(Math.round(d)))}`, `${d > 0 ? 'acima' : 'abaixo'} da média de ${esc(category('expense', tx.category).label)}`, null, d > 0 ? 'warn' : 'good');
+    }
+    if (entry && entry.n > 1) {
+      const left = (entry.n - entry.inst) * Math.round(tx.amountCents / entry.n);
+      tile(`${entry.inst}/${entry.n}`, entry.inst === entry.n ? 'última parcela! 🎉' : `faltam ${entry.n - entry.inst} parcelas · ${money(left)}`, entry.inst / entry.n, entry.inst === entry.n ? 'good' : '');
+    }
+    const isBill = tx.type === 'fixo' || tx.dueDate;
+    const oc = isBill ? occurrence(tx, entry, state.today) : null;
+    if (oc?.due && !oc.paid) {
+      const days = Math.round((Date.parse(oc.due) - Date.parse(state.today)) / 864e5);
+      tile(days < 0 ? `${-days} dia${days === -1 ? '' : 's'}` : days === 0 ? 'Hoje' : `${days} dia${days === 1 ? '' : 's'}`, days < 0 ? 'de atraso' : days === 0 ? 'é o vencimento' : 'até vencer', null, days < 0 ? 'bad' : days <= 3 ? 'warn' : '');
+    }
+  } else {
+    const sum = all.reduce((s, e) => s + e.cents, 0);
+    if (sum > cents) tile(pct(cents / sum), `da renda de ${mon}`, cents / sum, 'good');
+  }
+  return tiles.length ? `<div class="fi-head">✨ Curiosidades</div><div class="fi-grid">${tiles.slice(0, 4).join('')}</div>` : '';
+}
+
 function paint(box, tx, entry) {
   box.querySelector('.tf-card').innerHTML = txRow(tx, entry);
+  const ins = insights(tx, entry);
+  const insBox = box.querySelector('.tf-insights');
+  insBox.innerHTML = ins;
+  insBox.hidden = !ins;
   box.querySelector('.tf-details').innerHTML = details(tx, entry);
 }
 
@@ -69,6 +125,7 @@ function openFocus(row) {
     <button type="button" class="tf-x" data-tf-close aria-label="Fechar">✕</button>
     <div class="tf-scroll"><div class="tf-stage">
       <div class="tf-card"></div>
+      <div class="tf-insights"></div>
       <div class="tf-details"></div>
       <p class="tf-hint">${matchMedia('(pointer: coarse)').matches ? 'Toque fora ou arraste para baixo para fechar' : 'Clique fora ou aperte Esc para fechar'}</p>
     </div></div>`;
@@ -86,7 +143,7 @@ function openFocus(row) {
   const s = from.width / to.width;
   if (!reduce()) {
     card.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, borderRadius: '20px' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1.15)' });
-    box.querySelector('.tf-details').animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 140, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+    box.querySelectorAll('.tf-insights .fi-tile, .tf-details').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 140 + i * 60, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
   }
   requestAnimationFrame(() => box.classList.add('in'));
   try { sound?.('pop'); } catch { /* ok */ }
@@ -127,7 +184,7 @@ function openFocus(row) {
     if (e.target.closest('[data-tf-close]')) return close();
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act && CLOSE_ACTS.has(act)) close(); // editar/excluir etc. seguem normalmente após fechar
-    else if (!e.target.closest('.tf-card, .tf-details') && e.target.closest('.tf-scroll')) close();
+    else if (!e.target.closest('.tf-card, .tf-details, .tf-insights') && e.target.closest('.tf-scroll')) close();
   });
 
   // arrastar para baixo fecha (quando está no topo)
