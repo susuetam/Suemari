@@ -1,7 +1,7 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
 import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
-import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound } from './ui.js';
+import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
 import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
@@ -192,6 +192,7 @@ export function bindTxActions(container) {
       row.classList.add('removing');
       try {
         const deleted = await deleteTx(tx.id);
+        settleFixed(); // a lista encolhe: garante que a barra inferior fique no lugar
         const parent = deleted.overrideOf && state.transactions.find((t) => t.id === deleted.overrideOf);
         if (parent && deleted.overrideYm) await skipMonth(parent.id, deleted.overrideYm, false);
         toast(`“${deleted.name}” excluído.`, {

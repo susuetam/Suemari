@@ -1770,3 +1770,7 @@ html.reduce-motion .scan-beam { animation: none; top: 50%; }
 .rem-sub { font-size: .92rem; }
 .rem-np { display: grid; gap: .6rem; padding-left: .2rem; }
 .rem-np[hidden] { display: none; }
+
+/* janelas seguram a rolagem sozinhas (sem travar o body, que faz a barra inferior pular no iPhone) */
+.modal-backdrop { overscroll-behavior: contain; }
+.modal { overscroll-behavior: contain; }

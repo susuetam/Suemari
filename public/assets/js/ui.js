@@ -28,6 +28,26 @@ export function toast(message, { emoji = '✨', type = '', action, onAction, dur
 export const toastError = (err) => toast(err?.message || String(err), { emoji: '⚠️', type: 'error', duration: 5000 });
 
 // ---------- modal ----------
+// Trava a rolagem do fundo enquanto há janela aberta.
+// No iPhone, mexer no overflow do body faz a barra inferior (position: fixed) "pular" de lugar
+// ao fechar; lá a janela já segura a rolagem sozinha (overscroll-behavior), então não mexemos.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let locks = 0;
+function lockScroll() {
+  locks += 1;
+  if (!IOS && locks === 1) document.documentElement.style.overflow = 'hidden';
+}
+function unlockScroll() {
+  locks = Math.max(0, locks - 1);
+  if (locks) return;
+  if (!IOS) document.documentElement.style.overflow = '';
+  settleFixed();
+}
+/** Faz o navegador recolocar elementos fixos (barra inferior, botão +) no lugar certo. */
+export function settleFixed() {
+  requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY)));
+}
+
 export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
@@ -43,8 +63,9 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey);
-    document.body.style.overflow = '';
-    prevFocus?.focus?.();
+    unlockScroll();
+    // volta o foco sem rolar a página (e só se o botão ainda existe: ex. linha excluída)
+    if (prevFocus?.isConnected) prevFocus.focus?.({ preventScroll: true });
     // saída suave (some na hora se a pessoa preferir menos movimento)
     if (document.documentElement.classList.contains('reduce-motion')) return back.remove();
     back.classList.add('closing');
@@ -63,7 +84,7 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   back.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', onKey);
   document.body.append(back);
-  document.body.style.overflow = 'hidden';
+  lockScroll();
   const root = back.querySelector('.modal');
   onMount?.(root, close);
   setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus(), 30);
