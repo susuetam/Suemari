@@ -112,11 +112,11 @@ export function splitCard() {
   const s = splitBalance(state);
   if (!s.items && !state.fun?.settlements?.length) {
     return `<div class="card split-card"><div class="card-head"><h3>🤝 Acerto do casal</h3></div>
-      <p class="small muted">Ao lançar um gasto <b>do casal</b>, diga quem pagou. Aqui aparece quem está devendo para quem, metade de cada.</p></div>`;
+      <p class="small muted">Ao lançar um gasto <b>do casal</b>, diga quem pagou. Aqui aparece quem está devendo para quem, ${s.share.mode === 'igual' ? 'metade de cada' : 'na proporção combinada'}.</p></div>`;
   }
   const last = (state.fun?.settlements || []).slice(-3).reverse();
   return `<div class="card split-card">
-    <div class="card-head"><h3>🤝 Acerto do casal</h3><span class="tag">gastos do casal, metade cada</span></div>
+    <div class="card-head"><h3>🤝 Acerto do casal</h3><a class="tag" href="/app/ajustes#divisao" title="Mudar a divisão">${s.share.mode === 'igual' ? 'metade cada' : state.users.map((u) => `${esc(u.name)} ${s.share[u.email]}%`).join(' · ')}</a></div>
     ${s.amount >= 100 ? `<div class="split-main">
         ${av(s.debtor, 'lg')}<div class="split-arrow"><span>deve</span><b class="num">${money(s.amount)}</b><i></i></div>${av(s.creditor, 'lg')}
       </div>

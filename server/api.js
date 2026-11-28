@@ -6,6 +6,7 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
+const { pushRoutes } = require('./push');
 const { canonicalMerchant, merchantKey } = require('./merchants');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
@@ -298,6 +299,9 @@ async function privateRoutes(ctx, session) {
     return { transaction: tx };
   }
   if ((m = path.match(/^\/api\/transactions\/([\w-]+)(\/(pay|month|skip))?$/)) && method !== 'GET' && m[1] !== 'bulk') guardSurprise(findTx(m[1]), email);
+
+  const push = await pushRoutes(ctx, email, HttpError);
+  if (push !== undefined) return push;
 
   const fun = await funRoutes(ctx, email, HttpError, todayISO);
   if (fun !== undefined) return fun;

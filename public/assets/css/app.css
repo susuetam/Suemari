@@ -1637,3 +1637,17 @@ html.reduce-motion .ptr.loading .ptr-bubble { animation-duration: 2s; }
 input.input[type="date"], input.input[type="time"], input.input[type="month"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appearance: none; appearance: none; display: block; }
 input.input[type="date"]::-webkit-date-and-time-value, input.input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .modal form .grid2 > *, .modal form .row > * { min-width: 0; }
+
+/* ---- divisão do casal ---- */
+.split-edit { display: grid; gap: .6rem; margin-top: .25rem; }
+.split-edit[hidden] { display: none; }
+.split-bar { --pa: 50%; position: relative; display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 .9rem; border-radius: 14px; overflow: hidden; font-size: .86rem; font-weight: 700;
+  background: linear-gradient(90deg, var(--lime) 0 var(--pa), color-mix(in srgb, #ff86b6 55%, var(--paper)) var(--pa) 100%); color: #141414; transition: background .2s; }
+.split-bar b { font-variant-numeric: tabular-nums; }
+#sp-range { width: 100%; accent-color: var(--ink); }
+
+/* ---- lembretes ---- */
+.rem-status { margin: .25rem 0 .5rem; }
+.rem-on { display: grid; gap: .6rem; justify-items: start; }
+.rem-ios { padding: .8rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--lime) 18%, var(--paper)); font-size: .88rem; line-height: 1.45; }
+.rem-ios ol { margin: .4rem 0 0; padding-left: 1.2rem; }

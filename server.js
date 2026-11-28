@@ -10,7 +10,9 @@ const path = require('node:path');
 const config = require('./server/config');
 const store = require('./server/db');
 const auth = require('./server/auth');
-const { authRoutes, privateRoutes, HttpError } = require('./server/api');
+const { authRoutes, privateRoutes, HttpError, todayISO } = require('./server/api');
+const { runReminders } = require('./server/push');
+const { aiRoutes } = require('./server/ai');
 const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
 
@@ -129,6 +131,23 @@ async function handleApi(req, res, url) {
   const body = method === 'GET' ? {} : await readBody(req);
   // na Vercel, x-real-ip / x-vercel-forwarded-for são preenchidos pela própria plataforma (não dá para forjar)
   const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+
+  // Lembrete diário (Cron da Vercel). Só aceita o segredo CRON_SECRET que a própria Vercel envia.
+  if (method === 'GET' && url.pathname === '/api/cron/reminders') {
+    const secret = process.env.CRON_SECRET || '';
+    if (!secret || !auth.safeEqual(String(req.headers.authorization || ''), `Bearer ${secret}`)) throw new HttpError(401, 'Não autorizado.');
+    const out = await store.exclusive(async () => { await store.refresh(); return runReminders(todayISO); });
+    return sendJson(res, 200, out);
+  }
+
+  // Leitura de comprovante/fatura por IA: não grava nada, roda fora da trava do banco.
+  if (url.pathname.startsWith('/api/ai/')) {
+    const session = auth.sessionFrom(req);
+    if (!session) throw new HttpError(401, 'Faça login para continuar.');
+    const out = await aiRoutes({ method, path: url.pathname, body, req }, session, HttpError);
+    if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
+    return sendJson(res, 200, out);
+  }
 
   // Chat do Patolino: não mexe no banco, então roda fora da trava de gravação.
   if (method === 'POST' && url.pathname === '/api/patolino/chat') {

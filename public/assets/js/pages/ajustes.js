@@ -1,5 +1,7 @@
 import { mountPage } from '../shell.js';
-import { state, updateProfile } from '../store.js';
+import { state, updateProfile, funApi } from '../store.js';
+import { splitShare } from '../fun.js';
+import { reminderCardHtml, bindReminderCard } from '../reminders.js';
 import { esc } from '../fmt.js';
 import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
@@ -16,6 +18,25 @@ function applyMotion(pref) {
   return reduce;
 }
 
+function splitSectionHtml() {
+  const sh = splitShare(state);
+  const [a, b] = state.users;
+  return `<div class="card settings-section" id="divisao">
+    <h3>🤝 Divisão do casal</h3>
+    <p class="small muted">Quanto cada um banca nos gastos <b>do casal</b>. Vale para o Acerto do casal (quem deve quanto para quem).</p>
+    <div class="seg" role="radiogroup" aria-label="Tipo de divisão">
+      <input type="radio" id="sp-igual" name="spmode" value="igual" ${sh.mode === 'igual' ? 'checked' : ''}><label for="sp-igual">⚖️ Metade cada</label>
+      <input type="radio" id="sp-prop" name="spmode" value="proporcional" ${sh.mode === 'proporcional' ? 'checked' : ''}><label for="sp-prop">📊 Proporcional</label>
+    </div>
+    <div class="split-edit" id="sp-edit" ${sh.mode === 'igual' ? 'hidden' : ''}>
+      <div class="split-bar" id="sp-bar" style="--pa:${sh[a.email]}%"><span class="sb-a">${esc(a.name)} <b id="sp-a">${sh[a.email]}%</b></span><span class="sb-b"><b id="sp-b">${sh[b.email]}%</b> ${esc(b.name)}</span></div>
+      <input type="range" id="sp-range" min="5" max="95" step="5" value="${sh[a.email]}" aria-label="Porcentagem de ${esc(a.name)}">
+      <p class="hint">Dica: dá para dividir pela renda de cada um. Ex.: quem ganha 60% da renda do casal banca 60% das contas.</p>
+    </div>
+    <div><button class="btn btn-primary" data-save-split>Salvar divisão</button></div>
+  </div>`;
+}
+
 function render(el) {
   avatar ||= state.me.avatar;
   el.innerHTML = `
@@ -30,6 +51,8 @@ function render(el) {
     </div>
 
     <div class="stack">
+      ${splitSectionHtml()}
+      ${reminderCardHtml()}
       <div class="card settings-section">
         <h3>🏪 Estabelecimentos salvos</h3>
         <p class="small muted">Aparecem como sugestão no lançamento. Renomear corrige em todos os lançamentos; apagar só tira da lista.</p>
@@ -75,6 +98,8 @@ function render(el) {
   </div>`;
   const mm = el.querySelector('#aj-merchants');
   if (mm) mountMerchantManager(mm);
+  bindReminderCard(el);
+  if (location.hash === '#divisao') setTimeout(() => el.querySelector('#divisao')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
 }
 
 mountPage({
@@ -94,12 +119,29 @@ mountPage({
         return;
       }
       if (e.target.name === 'theme') { setTheme(e.target.value, lastPointer); return; }
+      if (e.target.name === 'spmode') { el.querySelector('#sp-edit').hidden = e.target.value === 'igual'; return; }
       if (e.target.name !== 'motion') return;
       const reduced = applyMotion(e.target.value);
       if (!reduced) confetti({ count: 70 });
       toast(reduced ? 'Animações reduzidas.' : 'Animações ligadas! ✨', { emoji: reduced ? '🐢' : '✨' });
     });
+    el.addEventListener('input', (e) => {
+      if (e.target.id !== 'sp-range') return;
+      const v = Number(e.target.value);
+      el.querySelector('#sp-a').textContent = `${v}%`;
+      el.querySelector('#sp-b').textContent = `${100 - v}%`;
+      el.querySelector('#sp-bar').style.setProperty('--pa', `${v}%`);
+    });
     el.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-save-split]')) {
+        const mode = el.querySelector('input[name=spmode]:checked')?.value || 'igual';
+        const v = Number(el.querySelector('#sp-range').value);
+        try {
+          await funApi('/split', 'PUT', mode === 'igual' ? { mode } : { mode, share: { [state.users[0].email]: v } });
+          toast(mode === 'igual' ? 'Divisão: metade cada.' : `Divisão salva: ${state.users[0].name} ${v}% · ${state.users[1].name} ${100 - v}%.`, { emoji: '🤝' });
+        } catch (err) { toastError(err); }
+        return;
+      }
       const av = e.target.closest('[data-av]');
       if (av) {
         avatar = av.dataset.av;

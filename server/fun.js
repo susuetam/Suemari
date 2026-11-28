@@ -25,6 +25,10 @@ function normalizeFun(d) {
   f.bets ||= {};
   f.notes ||= [];
   f.settlements ||= [];
+  f.wishes ||= [];
+  // divisão do casal: % que cada um banca nos gastos do casal (padrão 50/50)
+  if (!f.split || typeof f.split !== 'object') f.split = { mode: 'igual', share: {} };
+  f.reminders ||= { daysBefore: 2 };
   return f;
 }
 
@@ -178,6 +182,73 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     const n = f.notes.find((x) => x.id === m[1]);
     if (!n) throw new HttpError(404, 'Recado não encontrado.');
     n.likes = n.likes.includes(email) ? n.likes.filter((e) => e !== email) : [...n.likes, email];
+    return done();
+  }
+
+  // ---- lista de desejos ----
+  const wishUrl = (u) => {
+    if (!u) return '';
+    const x = String(u).trim().slice(0, 300);
+    if (!/^https?:\/\/[^\s<>"']+$/i.test(x)) throw new v.ValidationError('link', 'Link inválido (use http:// ou https://).');
+    return x;
+  };
+  const prio = (p) => ([1, 2, 3].includes(Number(p)) ? Number(p) : 2);
+  if (method === 'POST' && path === '/api/fun/wishes') {
+    if (f.wishes.length >= 120) throw new HttpError(400, 'A lista de desejos está cheia. Apague alguns itens antigos.');
+    const w = {
+      id: store.id('wish'), name: text(body.name, 'desejo', 60), emoji: v.str(body.emoji, 'emoji', { max: 8 }) || '',
+      priceCents: body.price ? money(body.price, 'preço') : null, url: wishUrl(body.url), priority: prio(body.priority),
+      votes: { [email]: 'quero' }, by: email, createdAt: now(), boughtAt: null, jarId: null,
+    };
+    f.wishes.unshift(w);
+    return done({ wish: w });
+  }
+  if ((m = path.match(/^\/api\/fun\/wishes\/([\w-]+)$/))) {
+    const w = f.wishes.find((x) => x.id === m[1]);
+    if (!w) throw new HttpError(404, 'Desejo não encontrado.');
+    if (method === 'PUT') {
+      if (body.name !== undefined) w.name = text(body.name, 'desejo', 60);
+      if (body.emoji !== undefined) w.emoji = v.str(body.emoji, 'emoji', { max: 8 }) || '';
+      if (body.price !== undefined) w.priceCents = body.price ? money(body.price, 'preço') : null;
+      if (body.url !== undefined) w.url = wishUrl(body.url);
+      if (body.priority !== undefined) w.priority = prio(body.priority);
+      if (body.vote !== undefined) {
+        if (!['quero', 'talvez', 'nao', null].includes(body.vote)) throw new HttpError(400, 'Voto inválido.');
+        if (body.vote) w.votes[email] = body.vote; else delete w.votes[email];
+      }
+      if (body.bought !== undefined) w.boughtAt = body.bought ? todayISO() : null;
+      return done({ wish: w });
+    }
+    if (method === 'DELETE') { f.wishes = f.wishes.filter((x) => x.id !== w.id); return done(); }
+  }
+  // transforma o desejo em cofrinho (juntar dinheiro para ele)
+  if ((m = path.match(/^\/api\/fun\/wishes\/([\w-]+)\/jar$/)) && method === 'POST') {
+    const w = f.wishes.find((x) => x.id === m[1]);
+    if (!w) throw new HttpError(404, 'Desejo não encontrado.');
+    if (!w.priceCents) throw new HttpError(400, 'Coloque o preço do desejo para criar o cofrinho.');
+    const existing = w.jarId && f.jars.find((j) => j.id === w.jarId);
+    if (existing) return done({ jar: existing, wish: w });
+    const jar = { id: store.id('jar'), name: w.name.slice(0, 40), emoji: w.emoji || '✨', targetCents: w.priceCents, color: '#c6f432', photo: null, deposits: [], createdBy: email, createdAt: now(), doneAt: null };
+    f.jars.push(jar);
+    w.jarId = jar.id;
+    return done({ jar, wish: w });
+  }
+
+  // ---- divisão do casal (proporcional) ----
+  if (method === 'PUT' && path === '/api/fun/split') {
+    const emails = EMAILS();
+    if (body.mode === 'igual') { f.split = { mode: 'igual', share: {} }; return done(); }
+    const a = Math.round(Number(body.share?.[emails[0]]));
+    if (!Number.isFinite(a) || a < 5 || a > 95) throw new HttpError(400, 'Escolha uma divisão entre 5% e 95%.');
+    f.split = { mode: 'proporcional', share: { [emails[0]]: a, [emails[1]]: 100 - a }, updatedBy: email, updatedAt: now() };
+    return done();
+  }
+
+  // ---- lembretes ----
+  if (method === 'PUT' && path === '/api/fun/reminders') {
+    const d = Number(body.daysBefore);
+    if (![0, 1, 2, 3, 5, 7].includes(d)) throw new HttpError(400, 'Escolha quantos dias antes avisar.');
+    f.reminders.daysBefore = d;
     return done();
   }
 

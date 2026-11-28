@@ -7,7 +7,15 @@ import {
 import { ymOf, addMonths, addDays, daysInMonth, daysBetween, localDate, norm } from './fmt.js';
 import { normalizeOutfit, isUnlocked, DUCK_COLORS, ITEMS } from './pet.js';
 
-const fun = (state) => state.fun || { pet: { name: 'Patolino', accessory: 'nenhum' }, jars: [], challenges: {}, bets: {}, notes: [], settlements: [] };
+const fun = (state) => ({ pet: { name: 'Patolino', accessory: 'nenhum' }, jars: [], challenges: {}, bets: {}, notes: [], settlements: [], wishes: [], split: { mode: 'igual', share: {} }, reminders: { daysBefore: 2 }, ...(state.fun || {}) });
+
+/** % que cada pessoa banca nos gastos do casal (padrão 50/50). */
+export function splitShare(state) {
+  const [a, b] = state.users.map((u) => u.email);
+  const sp = fun(state).split;
+  const pa = sp?.mode === 'proporcional' && Number.isFinite(sp.share?.[a]) ? sp.share[a] : 50;
+  return { [a]: pa, [b]: 100 - pa, mode: pa === 50 ? 'igual' : 'proporcional' };
+}
 const isMine = (tx, email) => tx.owner === email || (tx.owner === 'casal' && tx.createdBy === email);
 const weekday = (d) => new Date(`${d}T12:00:00Z`).getUTCDay();
 export const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -202,7 +210,9 @@ export function splitBalance(state) {
     items.push(e);
   }
   // quanto "a" tem a receber de "b"
-  let owedToA = (paid[a] - paid[b]) / 2;
+  // cada um deveria bancar a sua % do total; a diferença é o que um deve ao outro
+  const share = splitShare(state);
+  let owedToA = paid[a] - ((paid[a] + paid[b]) * share[a]) / 100;
   for (const s of fun(state).settlements) {
     if (s.from === b && s.to === a) owedToA -= s.amountCents;
     if (s.from === a && s.to === b) owedToA += s.amountCents;
@@ -210,7 +220,7 @@ export function splitBalance(state) {
   owedToA = Math.round(owedToA);
   const debtor = owedToA > 0 ? b : owedToA < 0 ? a : null;
   const creditor = owedToA > 0 ? a : owedToA < 0 ? b : null;
-  return { paid, amount: Math.abs(owedToA), debtor, creditor, items: items.length };
+  return { paid, amount: Math.abs(owedToA), debtor, creditor, items: items.length, share };
 }
 
 // ---------------------------------------------------------------------------
