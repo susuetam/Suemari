@@ -1,5 +1,6 @@
 // Blocos divertidos do Painel: pato, previsão + "dá pra comprar?", acerto do casal, mural e aposta.
 import { state, userBy, partner, funApi, category } from './store.js';
+import { patoTips } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, monthLabel, monthName, dateLabel, ymOf, addMonths, daysBetween, localDate } from './fmt.js';
 import { $, modal, toast, toastError, confetti, sound, pointsPop } from './ui.js';
 import { avatarHtml } from './avatars.js';
@@ -13,6 +14,17 @@ const nameOf = (email) => userBy(email)?.name || '—';
 // ---------------------------------------------------------------------------
 // 🦆 Pato
 // ---------------------------------------------------------------------------
+let tipIdx = 0;
+function tipHtml() {
+  const tips = patoTips(state);
+  const i = tipIdx % tips.length;
+  const t = tips[i];
+  return `<div class="pet-tip ${t.tone}" id="pet-tip">
+    <span class="pt-text">${esc(t.text)}</span>
+    <span class="pt-nav">${t.href ? `<a class="pt-go" href="${esc(t.href)}">Ver</a>` : ''}${tips.length > 1 ? `<button type="button" class="pt-next" data-tip-next aria-label="Próximo comentário">${i + 1}/${tips.length} ›</button>` : ''}</span>
+  </div>`;
+}
+
 export function petCard() {
   const p = petState(state);
   const lv = p.level;
@@ -21,6 +33,7 @@ export function petCard() {
     <div class="pet-info">
       <div class="pet-name"><b>${esc(p.name)}</b><span class="tag">nível ${lv.n} · ${esc(lv.emoji)} ${esc(lv.name)}</span></div>
       <div class="pet-bubble">${esc(p.msg)}</div>
+      ${tipHtml()}
       <div class="pet-xp" title="${lv.next ? `Faltam ${lv.toNext} pts para o próximo nível` : 'Nível máximo!'}"><i style="width:${Math.round(lv.ratio * 100)}%"></i></div>
       <div class="pet-foot"><span class="tiny muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo! 💎'} · cresce com os pontos do casal</span>
         <span class="pet-links"><a class="btn btn-soft btn-sm" href="/app/patolino#chat">💬 Conversar</a><a class="btn btn-soft btn-sm" href="/app/patolino">✨ Brincar</a></span></div>
@@ -226,6 +239,7 @@ export function betCard(month) {
 export function bindWidgets(el) {
   el.addEventListener('click', async (e) => {
     if (e.target.closest('[data-pet-poke]')) return pokePet(el);
+    if (e.target.closest('[data-tip-next]')) { tipIdx++; const box = el.querySelector('#pet-tip'); if (box) { box.outerHTML = tipHtml(); el.querySelector('#pet-tip')?.classList.add('swap'); } return; }
     if (e.target.closest('[data-afford]')) return openAfford();
     if (e.target.closest('[data-mural-all]')) { muralAll = !muralAll; el.querySelector('.mural-card').outerHTML = muralCard(); return; }
     const settle = e.target.closest('[data-settle]');

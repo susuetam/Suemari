@@ -1,5 +1,6 @@
 // Formulário de gasto/receita (criar, editar, duplicar) em um modal.
 import { state, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
+import { budgetSnapshot, budgetCrossings } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
 import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
 import { cardInvoiceDue, isMonthly } from './domain.js';
@@ -605,6 +606,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     busy = true;
     $$('[data-save]', root).forEach((b) => (b.disabled = true));
     const anchor = root.querySelector(`[data-save="${mode}"]`);
+    const budgetBefore = budgetSnapshot(state);
     try {
       let saved;
       if (editing && scope === 'mes') {
@@ -626,6 +628,10 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
               : `${saved.name}: ${money(saved.amountCents)}${saved.installments > 1 ? ` em ${saved.installments}x` : ''} no ${m.label.toLowerCase()}${saved.card ? ` ${state.catalog.CARDS.find((c) => c.key === saved.card)?.label || ''}` : ''}.`,
           { emoji: saved.kind === 'income' ? '💰' : '📝' },
         );
+      }
+      // avisa quando um teto do mês passa de 80% ou estoura com este lançamento
+      for (const c of budgetCrossings(budgetBefore, budgetSnapshot(state))) {
+        setTimeout(() => toast(c.level === 'estourou' ? `O teto “${c.g.title}” estourou (${Math.round(c.ratio * 100)}%).` : `Atenção: o teto “${c.g.title}” chegou a ${Math.round(c.ratio * 100)}%.`, { emoji: c.level === 'estourou' ? '🚨' : '⚠️', type: c.level === 'estourou' ? 'bad' : '' }), 900);
       }
       onSaved?.(saved);
       if (mode === 'again') {

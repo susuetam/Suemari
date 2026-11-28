@@ -1718,3 +1718,13 @@ html[data-theme="dark"] .view-toggle button[aria-selected="true"] .gi:has(.a) { 
 .bc-item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-item .num { display: grid; justify-items: end; font-weight: 800; white-space: nowrap; }
 .bc-item small { font-size: .7rem; font-weight: 600; color: var(--muted); }
+
+/* ---- Patolino comenta sozinho ---- */
+.pet-tip { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; margin: .1rem 0 .55rem; padding: .6rem .75rem; border-radius: 14px; font-size: .86rem; line-height: 1.4; background: color-mix(in srgb, var(--ink) 5%, var(--paper)); border-left: 4px solid var(--lime-deep); }
+.pet-tip.warn { border-left-color: #f5a524; background: color-mix(in srgb, #f5a524 10%, var(--paper)); }
+.pet-tip.bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--paper)); }
+.pet-tip.info { border-left-color: #6cc6ff; background: color-mix(in srgb, #6cc6ff 12%, var(--paper)); }
+.pet-tip.swap { animation: rise .35s var(--ease-pop) both; }
+.pt-text { min-width: 0; }
+.pt-nav { flex: none; display: flex; gap: .35rem; align-items: center; }
+.pt-go, .pt-next { border: 0; background: var(--paper); color: var(--ink); border-radius: 999px; padding: .22rem .55rem; font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; text-decoration: none; box-shadow: 0 0 0 1px var(--border) inset; white-space: nowrap; }
