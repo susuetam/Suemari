@@ -217,8 +217,19 @@ test('diversão: cofrinho, mural, aposta e surpresa', async () => {
   assert.ok(r.data.transaction.payer, 'gasto do casal guarda quem pagou');
   const boot = await call('/api/bootstrap');
   assert.equal(boot.data.transactions.find((t) => t.id === r.data.transaction.id).name, 'Anel');
-  r = await call(`/api/transactions/${r.data.transaction.id}/react`, { method: 'POST', body: { emoji: '❤️' } });
+  const secretId = r.data.transaction.id;
+  r = await call(`/api/transactions/${secretId}/react`, { method: 'POST', body: { emoji: '❤️' } });
   assert.equal(Object.values(r.data.transaction.reactions)[0], '❤️');
+  // a outra pessoa só vê o segredo com a senha de quem lançou (e nada fica salvo)
+  const sueCookie = cookie;
+  cookie = '';
+  await call('/api/auth/setup', { method: 'POST', body: { email: MARI, code: '424242', password: 'senhaMari' } });
+  assert.equal((await call('/api/bootstrap')).data.transactions.find((t) => t.id === secretId).masked, true);
+  assert.equal((await call(`/api/transactions/${secretId}/peek`, { method: 'POST', body: { password: 'senhaMari' } })).status, 403, 'a própria senha não abre');
+  r = await call(`/api/transactions/${secretId}/peek`, { method: 'POST', body: { password: 'segredo1' } });
+  assert.equal(r.data.transaction.name, 'Anel');
+  assert.equal((await call('/api/bootstrap')).data.transactions.find((t) => t.id === secretId).masked, true, 'continua secreto depois');
+  cookie = sueCookie;
 });
 
 test('rejeita dados inválidos', async () => {
@@ -276,5 +287,5 @@ test('logout encerra a sessão', async () => {
   await call('/api/auth/logout', { method: 'POST' });
   assert.equal((await call('/api/bootstrap')).status, 401);
   const m = await call('/api/auth/check', { method: 'POST', body: { email: MARI } });
-  assert.equal(m.data.hasPassword, false);
+  assert.equal(m.data.hasPassword, true, 'Mari criou a senha no teste da surpresa');
 });

@@ -252,6 +252,21 @@ async function privateRoutes(ctx, session) {
   }
 
   // reação ao lançamento do outro (😂 🤨 ❤️ …)
+  // Espiar uma surpresa: só com a senha de quem lançou (ela digita no aparelho da outra pessoa).
+  // Nada é gravado: a surpresa continua escondida para quem recarregar a página.
+  if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/peek$/))) {
+    const tx = findTx(m[1]);
+    if (!isHiddenFor(tx, email)) return { transaction: tx };
+    const author = db.users[tx.createdBy];
+    const key = `peek|${ctx.ip}|${tx.createdBy}`;
+    if (auth.limited(key)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    if (!author?.pass || !auth.verifyPassword(String(body.password || ''), author.pass)) {
+      auth.fail(key);
+      throw new HttpError(403, `Senha incorreta. Só a senha de ${author?.name || 'quem lançou'} abre esta surpresa.`);
+    }
+    return { transaction: tx };
+  }
+
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/react$/))) {
     const tx = findTx(m[1]);
     guardSurprise(tx, email);

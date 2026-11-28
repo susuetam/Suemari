@@ -6,6 +6,7 @@ import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { ICON, checkBox } from './icons.js';
+import { peekSlider, setRowRenderer } from './peek.js';
 
 /** Horário do gasto: o informado no formulário ou, nos antigos, a hora em que foi lançado. */
 export function txTime(tx) {
@@ -38,6 +39,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
         <div class="t-when">📅 ${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}</div>
         <div class="t-meta"><span class="tag lime">🎀 revela em ${esc(dateLabel(tx.surpriseUntil))}</span><span class="tag">nada de espiar!</span></div></div>
       <div class="t-amount num">R$ •••<small>segredo</small></div>
+      ${peekSlider(tx)}
     </div>`;
   }
   const c = category(tx.kind, tx.category);
@@ -265,3 +267,5 @@ function openReactions(tx, anchor) {
     try { await reactTx(tx.id, b.dataset.rx); } catch (err) { toastError(err); }
   });
 }
+
+setRowRenderer(txRow);
