@@ -8,6 +8,7 @@ import { avatarHtml, avatarText } from './avatars.js';
 import { toggleTheme, themeIcon } from './theme.js';
 import { autoIconize } from './glyphs.js';
 import { mountPullToRefresh } from './pull.js';
+import { mountMarquee } from './marquee.js';
 
 const NAV = [
   { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
@@ -146,6 +147,7 @@ export async function mountPage(opts) {
     onChange(draw);
     draw();
     mountPullToRefresh();
+    mountMarquee();
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano
