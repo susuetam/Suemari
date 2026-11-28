@@ -17,6 +17,17 @@ export function hbars(items, { color = 'var(--ink)', total = null, empty = 'Sem 
     .join('')}</div>`;
 }
 
+// cor do texto que dá contraste com o fundo do segmento (fundos claros/"tinta" no escuro ficavam com texto branco sumido)
+function onColor(c) {
+  if (/var\(--ink\)/.test(c)) return 'var(--paper)';
+  if (/var\(--(paper|bg|lime)/.test(c)) return '#141414';
+  const m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(c || '');
+  if (!m) return '#fff';
+  const h = m[1].length === 3 ? m[1].replace(/./g, (x) => x + x) : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#141414' : '#fff';
+}
+
 /** Barra 100% empilhada com rótulos: [{label, cents, color}] */
 export function splitBar(parts) {
   const total = parts.reduce((s, p) => s + p.cents, 0);
@@ -24,7 +35,7 @@ export function splitBar(parts) {
   return `
   <div class="legend">${parts.map((p) => `<span><i style="background:${p.color}"></i>${esc(p.label)}: <b class="num" style="color:var(--ink)">${money(p.cents)}</b> (${pct(p.cents / total)})</span>`).join('')}</div>
   <div class="split-bar" role="img" aria-label="${esc(parts.map((p) => `${p.label} ${pct(p.cents / total)}`).join(', '))}">
-    ${parts.filter((p) => p.cents > 0).map((p) => `<div style="flex:${p.cents};background:${p.color}" title="${esc(p.label)}: ${money(p.cents)}">${p.cents / total > 0.12 ? pct(p.cents / total) : ''}</div>`).join('')}
+    ${parts.filter((p) => p.cents > 0).map((p) => `<div style="flex:${p.cents};background:${p.color};color:${onColor(p.color)}" title="${esc(p.label)}: ${money(p.cents)}">${p.cents / total > 0.12 ? pct(p.cents / total) : ''}</div>`).join('')}
   </div>`;
 }
 

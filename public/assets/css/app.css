@@ -1873,13 +1873,13 @@ html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.acti
   .check-row .c-name.marquee { mask-image: none; -webkit-mask-image: none; }
   .check-row .c-name > .mq { animation: none !important; transform: none !important; }
   .check-row .c-meta { column-gap: .35rem; }
-  .check-row .c-meta > span { white-space: nowrap; }
+  .check-row .c-meta > span + span { white-space: nowrap; }
   .check-row .c-amt small { white-space: normal; }
 
   /* para onde foi o dinheiro: nome e valor em cima, barra embaixo */
   .hbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lb val" "tr tr"; row-gap: .3rem; column-gap: .5rem; }
   .hbar .hb-label { grid-area: lb; }
-  .hbar .hb-val { grid-area: val; min-width: 0; }
+  .hbar .hb-val { grid-area: val; min-width: max-content; }
   .hbar .hb-track { grid-area: tr; height: 8px; }
 
   /* acerto do casal */
@@ -1954,3 +1954,79 @@ html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.acti
 .me-row > .avatar { flex: none; }
 .me-email { min-width: 0; }
 .me-email b { display: block; overflow-wrap: anywhere; line-height: 1.25; }
+
+/* =====================================================================
+   Checkup de layout (todas as larguras e tamanhos de interface)
+   ===================================================================== */
+/* Computador com a barra lateral e pouco espaço (tela média ou tamanho Grande/Enorme):
+   duas colunas ficariam estreitas demais e o conteúdo vazava dos cartões. */
+@media (min-width: 901px) and (max-width: 1120px) {
+  .grid.cols-2, .grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .span-2 { grid-column: auto; }
+  .cards-hero { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .filter-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filter-top .search { grid-column: 1 / -1; }
+}
+/* colunas de grade nunca maiores que o próprio cartão */
+.settings-section, .stack, .card-side, .pet-info, .rules, .legend, .champ { min-width: 0; }
+.settings-section { grid-template-columns: minmax(0, 1fr); }
+.challenges { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.filter-top > * { min-width: 0; }
+.filter-top select.input { width: 100%; }
+/* tabelas largas rolam dentro do cartão em vez de vazar */
+.card table.tbl, details.table-view table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.card table.tbl > :is(thead, tbody), details.table-view table > :is(thead, tbody) { display: table; width: 100%; min-width: max-content; }
+/* barras de categoria: valor + % nunca saem da linha */
+.hbar .hb-val { white-space: nowrap; min-width: max-content; }
+@media (min-width: 481px) { .hbar { grid-template-columns: minmax(70px, 160px) minmax(0, 1fr) auto; } }
+/* legendas e linhas com números quebram em vez de vazar */
+.legend { flex-wrap: wrap; }
+.legend > span { min-width: 0; overflow-wrap: anywhere; }
+.rules > .small, .rules > div { min-width: 0; }
+.sub-suspect .row { flex-wrap: wrap; row-gap: .4rem; }
+/* rótulos dentro das barras de divisão: segmento estreito não corta o número */
+.split-bar > div { min-width: 2.9rem; justify-content: center; text-overflow: clip; padding-left: .3rem; padding-right: .3rem; }
+/* Patolino */
+.pet-name { min-width: 0; }
+.pet-name > * { min-width: 0; overflow-wrap: anywhere; }
+/* mural: o bilhete inclinado não passa da borda */
+.notes { padding: 0 3px; }
+/* toque: botões pequenos ganham área maior no celular */
+@media (hover: none) {
+  .rx-add, .rx { min-height: 32px; min-width: 40px; justify-content: center; }
+  .note-like, .note-del { min-height: 32px; min-width: 32px; padding: .2rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
+}
+/* abas do Patolino e barra de salvar em telas bem estreitas */
+@media (max-width: 380px) {
+  .pato-tabs button { font-size: .74rem; gap: .2rem; padding: .55rem .1rem; letter-spacing: -.01em; }
+  .pato-tabs button .gi { font-size: .95rem; }
+  .psb-text { font-size: .74rem; }
+}
+
+.pet-name .tag { white-space: normal; text-align: left; line-height: 1.25; max-width: 100%; }
+.settings-section .row { flex-wrap: wrap; }
+.settings-section .row > .btn { white-space: normal; text-align: center; }
+.rules > div { overflow-wrap: anywhere; }
+.rules b.pts { flex: none; }
+@media (max-width: 380px) {
+  .mm-txt b, .mm-txt small { white-space: normal; overflow-wrap: anywhere; }
+  .mm-ico { width: 28px; height: 28px; font-size: .9rem; }
+  .mm-row { gap: .15rem; }
+  .psb-text { white-space: normal; line-height: 1.15; }
+  .psb-text > span { overflow: visible; }
+}
+@media (max-width: 330px) { .pato-tabs button .gi { display: none; } }
+/* coluna lateral do Painel (computador): os cartões se arrumam pela largura da própria coluna */
+.grid.main-side > * { container-type: inline-size; }
+@container (max-width: 460px) {
+  .pet-card { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pet-info { width: 100%; }
+  .pet-bubble::before { display: none; }
+  .pet-tip { flex-wrap: wrap; }
+  .pt-text { flex: 1 1 100%; }
+  .pt-nav { margin-left: auto; }
+  .split-main .avatar.lg { width: 52px; height: 52px; font-size: 1.5rem; }
+  .split-arrow { min-width: 0; flex: 1; }
+}
+.rules > div > span:nth-child(2) { flex: 1 1 auto; min-width: 0; }
+.rules > div > span:first-child { flex: none; }
