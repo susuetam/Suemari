@@ -27,15 +27,15 @@
 
 | Tela | O que tem |
 |---|---|
-| **Painel** | Receitas, despesas, saldo e quanto foi guardado. Previsão do fim do mês e "dá pra comprar?". Contas do mês com check de pago. Lançamentos com abas Tudo/Gastos/Receitas. Mini placar, Patolino, metas, para onde foi o dinheiro, acerto do casal e mural de recados. |
+| **Painel** | Receitas, despesas, saldo e quanto foi guardado. Previsão do fim do mês e "dá pra comprar?". Contas do mês com check de pago, em lista ou calendário (com as faturas dos cartões). Patolino comenta sozinho (contas vencendo, teto perto do limite, delivery demais). Lançamentos com abas Tudo/Gastos/Receitas. Mini placar, Patolino, metas, para onde foi o dinheiro, acerto do casal e mural de recados. |
 | **Histórico** | Busca, filtros e ordenação. Edição completa de qualquer lançamento, inclusive de um mês só de uma conta recorrente. Duplicar, excluir com desfazer, reações e exportação em CSV. |
-| **Cartões** | Itaú, PicPay e Banco do Brasil com arte vetorial e dono do cartão. Limite usado e livre, faturas futuras com parcelas e assinaturas, adiantamento de fatura e melhor dia de compra. |
+| **Cartões** | Itaú, PicPay e Banco do Brasil com arte vetorial e dono do cartão. Limite usado e livre, faturas futuras com parcelas e assinaturas, adiantamento de fatura, melhor dia de compra e importação de fatura. |
 | **Relatórios** | Comparativo de 6 meses, categorias com variação, fixo × variável, por pessoa, por forma de pagamento, mapa de calor dos dias e detetive de assinaturas. |
-| **Metas** | Tetos de gasto, metas de economia e duelos ("quem pede menos iFood?"). Cofrinhos de sonho com foto e desafios da semana. |
+| **Metas** | Tetos de gasto, metas de economia e duelos ("quem pede menos iFood?"). Cofrinhos de sonho com foto, desafios da semana e lista de desejos com voto dos dois (vira cofrinho com um toque). |
 | **Placar** | Pontos do mês, níveis, ofensiva, medalhas, campeões de cada mês e a aposta do mês entre o casal. |
 | **Patolino** | O pato do casal, com 9 brincadeiras × 5 estilos (45 animações), guarda-roupa com 74 peças e chat que responde sobre os dados. |
 | **Retrospectiva** | Resumo do período em formato de stories. |
-| **Ajustes** | Nome, avatar, tema claro/escuro, sons e backup. |
+| **Ajustes** | Nome, avatar, divisão do casal (metade ou proporcional), lembretes no celular, tema, sons e backup. |
 
 **Lançamentos:**
 - **Gasto ou receita:** valor certo ou estimado, categoria, fixo ou variável, forma de pagamento, vencimento e de quem é (cada pessoa ou o casal, com quem pagou).
@@ -43,6 +43,10 @@
 - **Recorrentes:** assinaturas e débitos automáticos se repetem todo mês. Receitas como salário e pensão podem cair "todo dia X".
 - **Estabelecimentos salvos:** os que vocês digitam viram sugestão e trazem a categoria junto. Marcas conhecidas são corrigidas para a grafia oficial ("assai" vira "Assaí", "Mc donald" vira "McDonald's") e os demais ganham iniciais maiúsculas ("Bar do Russo"). Dá para renomear ou apagar da lista no próprio formulário ou em Ajustes. As regras ficam em `server/merchants.js`.
 - **Surpresa:** um gasto pode ficar escondido da outra pessoa até a data da revelação.
+- **Ler comprovante:** foto ou print de nota, cupom, Pix ou compra no cartão; a IA preenche o formulário para conferir.
+- **Importar fatura/extrato:** CSV ou OFX lidos no próprio aparelho (ou texto colado, lido pela IA), com prévia, categoria sugerida e duplicados desmarcados.
+- **Aviso de orçamento:** ao lançar, avisa quando um teto do mês passa de 80% ou estoura.
+- **Lembretes:** notificação diária às 8h das contas e faturas perto de vencer (no iPhone, com o app adicionado à Tela de Início). Disparada pelo Cron da Vercel em `/api/cron/reminders`.
 
 **Atalhos:** `N` novo gasto, `R` nova receita, `[` recolhe o menu lateral, `Esc` fecha janelas.
 
@@ -166,6 +170,8 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 | `SUEMARI_DB_SECRET` | — | Segredo da tabela no Supabase |
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
+| `CRON_SECRET` | — | Protege o lembrete diário (a Vercel envia no cabeçalho do Cron) |
+| `SUEMARI_VISION_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` | Modelos que leem comprovantes e faturas |
 | `PATOLINO_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite,anthropic/claude-haiku-5.5` | Modelos tentados pelo chat, em ordem. Os dois primeiros funcionam no plano gratuito do AI Gateway (com cartão cadastrado); os da Anthropic exigem créditos pagos |
 
 ---
