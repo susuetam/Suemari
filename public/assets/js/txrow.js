@@ -88,7 +88,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     </div>` : '';
   const rx = reactionsHtml(tx, actions);
   return `
-  <div class="tx${actions ? '' : ' no-actions'}${isExp ? '' : ' is-income'}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''}>
+  <div class="tx${actions ? '' : ' no-actions'}${isExp ? '' : ' is-income'}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''} tabindex="0">
     <div class="t-ico${brandOf(tx.merchant, tx.name) && !tx.masked ? ' has-brand' : ''}" aria-hidden="true">${txIconHtml(tx, c.emoji)}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-head">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>

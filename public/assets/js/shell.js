@@ -9,6 +9,7 @@ import { toggleTheme, themeIcon } from './theme.js';
 import { autoIconize } from './glyphs.js';
 import { mountPullToRefresh } from './pull.js';
 import { mountMarquee } from './marquee.js';
+import { mountTxFocus } from './txfocus.js';
 
 const NAV = [
   { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
@@ -148,6 +149,7 @@ export async function mountPage(opts) {
     draw();
     mountPullToRefresh();
     mountMarquee();
+    mountTxFocus();
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano

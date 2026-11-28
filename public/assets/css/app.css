@@ -2058,3 +2058,39 @@ html[data-theme="dark"] .bi { box-shadow: inset 0 0 0 1.2px color-mix(in srgb, v
 .m-chip > .bi { --bi-size: 1.25em; }
 .st-emoji > .bi { --bi-size: 1em; border-radius: 26%; vertical-align: middle; }
 .check-row .c-name > .bi, .inv-item .bi, .sub-row .bi, .bc-item .bi, .tbl .bi, .sub-suspect .bi { margin-right: .1em; }
+
+/* ---- modo foco do lançamento (zoom + fundo desfocado) ---- */
+.tx[data-tx]:not(.surprise-row) { cursor: pointer; transition: transform .18s var(--ease-pop), box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.tx[data-tx]:not(.surprise-row):active { transform: scale(.985); }
+.tx[data-tx]:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 2px; }
+.tx.tf-source { visibility: hidden; }
+.tx-focus { position: fixed; inset: 0; z-index: 120; }
+.tf-back { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 35%, rgba(10, 10, 10, .38)); -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); opacity: 0; transition: opacity .35s, backdrop-filter .4s, -webkit-backdrop-filter .4s; }
+.tx-focus.in .tf-back { opacity: 1; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.tx-focus.out .tf-back { opacity: 0; transition-duration: .28s; }
+#page { transition: transform .45s var(--ease-pop), filter .4s; }
+html.tf-open #page { transform: scale(.97); filter: saturate(.85); }
+.tf-x { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); color: var(--paper); font: inherit; font-size: 1.1rem; font-weight: 900; cursor: pointer; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); opacity: 0; transform: scale(.6) rotate(-90deg); transition: opacity .3s .1s, transform .4s .1s var(--ease-pop); }
+.tx-focus.in .tf-x { opacity: 1; transform: none; }
+.tx-focus.out .tf-x { opacity: 0; transform: scale(.6); transition-delay: 0s; }
+.tf-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.tf-stage { width: min(460px, calc(100% - 28px)); margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 72px) 0 calc(env(safe-area-inset-bottom, 0px) + 40px); display: grid; gap: .85rem; min-height: 100%; align-content: center; }
+.tf-card { transform-origin: top left; }
+.tf-card .tx { margin: 0; cursor: default; box-shadow: 0 24px 60px rgba(0, 0, 0, .28), 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); background: var(--paper); }
+.tf-card .tx:active { transform: none; }
+.tf-card .tx .t-name { white-space: normal; overflow: visible; text-overflow: clip; font-size: 1.12rem; line-height: 1.25; }
+.tf-card .tx .t-amount { font-size: 1.25rem; }
+.tf-card .tx .t-meta .tag { max-width: none; }
+.tf-details { background: var(--paper); border-radius: 20px; padding: .9rem 1rem; box-shadow: 0 18px 50px rgba(0, 0, 0, .18); }
+.fd-note { margin: 0 0 .7rem; padding: .6rem .75rem; border-radius: 12px; background: var(--bg); font-style: italic; color: var(--ink); font-size: .92rem; }
+.fd-list { display: grid; }
+.fd-row { display: grid; grid-template-columns: 28px auto minmax(0, 1fr); gap: .5rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); font-size: .9rem; }
+.fd-row:last-child { border-bottom: 0; }
+.fd-ico { width: 28px; height: 28px; border-radius: 9px; background: var(--bg); display: grid; place-items: center; font-size: .95rem; }
+.fd-ico > .gi { width: 17px; height: 17px; }
+.fd-l { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.fd-v { justify-self: end; text-align: right; font-weight: 700; display: inline-flex; align-items: center; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.fd-v .avatar { width: 22px; height: 22px; font-size: .7rem; }
+.tf-hint { text-align: center; font-size: .75rem; color: color-mix(in srgb, var(--ink) 70%, transparent); margin: .2rem 0 0; font-weight: 600; }
+html.reduce-motion .tf-back, html.reduce-motion .tf-x { transition: none; }
+html.reduce-motion.tf-open #page { transform: none; }
