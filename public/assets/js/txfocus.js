@@ -5,12 +5,17 @@ import { isMonthly, entriesFor, occurrence, monthEntries } from './domain.js';
 import { mkey } from './merchants.js';
 import { avatarHtml } from './avatars.js';
 import { txRow, bindTxActions, txTime } from './txrow.js';
-import { sound } from './ui.js';
+import { iconize } from './glyphs.js';
 
 const reduce = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IGNORE = 'button, a, input, select, textarea, label, summary, .peek, .peek-track, [data-act], [contenteditable]';
 const CLOSE_ACTS = new Set(['edit', 'dup', 'del', 'end', 'resume', 'skip']);
 let open = null;
+// mola suave (com um leve "quique" no fim); navegadores antigos usam a curva de reserva
+const SPRING = CSS.supports?.('transition-timing-function', 'linear(0, 1)')
+  ? 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.102, 1.085 31.1%, 1.008 40.4%, 0.992 43.6%, 0.983 46.6%, 0.984 52.3%, 1.002 66.1%, 1.002 75.9%, 1)'
+  : 'cubic-bezier(.2,.9,.25,1.12)';
+const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
 
 const userName = (email) => state.users.find((u) => u.email === email)?.name || '';
 const userAv = (email) => { const u = state.users.find((x) => x.email === email); return u ? `<span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span>` : ''; };
@@ -107,6 +112,7 @@ function paint(box, tx, entry) {
   insBox.innerHTML = ins;
   insBox.hidden = !ins;
   box.querySelector('.tf-details').innerHTML = details(tx, entry);
+  if (box.isConnected) iconize(box);
 }
 
 function openFocus(row) {
@@ -132,9 +138,8 @@ function openFocus(row) {
       <p class="tf-hint">${matchMedia('(pointer: coarse)').matches ? 'Toque fora ou arraste para baixo para fechar' : 'Clique fora ou aperte Esc para fechar'}</p>
     </div></div>`;
   paint(box, tx, entry);
-  document.body.append(box);
-  document.documentElement.classList.add('tf-open');
-  row.classList.add('tf-source');
+  iconize(box); // troca os emojis por ícones já agora (senão eles "pulam" no meio da animação)
+  focusRoot().append(box); // dentro de uma camada isolada: não recalcula o layout da página inteira
   bindTxActions(box.querySelector('.tf-card'));
 
   // zoom: o card sai exatamente de onde estava e cresce até o centro (FLIP)
@@ -144,11 +149,16 @@ function openFocus(row) {
   const dy = from.top - to.top;
   const s = from.width / to.width;
   if (!reduce()) {
-    card.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})`, borderRadius: '20px' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1.15)' });
-    box.querySelectorAll('.tf-insights .fi-tile, .tf-details').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 140 + i * 60, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }));
+    // só transform/opacity (rodam na GPU, sem travar)
+    card.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(${s})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 620, easing: SPRING });
+    box.querySelectorAll('.fi-head, .tf-insights .fi-tile, .tf-details, .tf-hint').forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: 'translate3d(0, 28px, 0) scale(.94)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+      { duration: 560, delay: 120 + i * 55, easing: SPRING, fill: 'backwards' },
+    ));
   }
-  requestAnimationFrame(() => box.classList.add('in'));
-  try { sound?.('pop'); } catch { /* ok */ }
+  // marcações que mexem na página toda ficam para o quadro seguinte (o zoom já começou na GPU)
+  row.classList.add('tf-source');
+  requestAnimationFrame(() => { box.classList.add('in'); document.documentElement.classList.add('tf-open'); });
 
   const off = onChange(() => {
     const t = state.transactions.find((x) => x.id === tx.id);
@@ -176,8 +186,12 @@ function openFocus(row) {
       if (prevFocus?.isConnected) prevFocus.focus?.({ preventScroll: true });
     };
     if (reduce() || !back || !back.width) { setTimeout(done, reduce() ? 0 : 200); return; }
-    card.animate([{ transform: 'none' }, { transform: `translate(${back.left - now.left}px, ${back.top - now.top}px) scale(${back.width / now.width})`, borderRadius: '20px' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-    setTimeout(done, 290);
+    box.querySelectorAll('.fi-head, .tf-insights .fi-tile, .tf-details, .tf-hint').forEach((el) => el.animate(
+      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 20px, 0) scale(.96)' }],
+      { duration: 180, easing: 'ease-in', fill: 'forwards' },
+    ));
+    card.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${back.left - now.left}px, ${back.top - now.top}px, 0) scale(${back.width / now.width})` }], { duration: 380, easing: EASE_OUT, fill: 'forwards' })
+      .finished.then(done, done);
   }
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -209,9 +223,16 @@ function openFocus(row) {
   open = { close };
 }
 
+function focusRoot() {
+  let r = document.getElementById('tf-root');
+  if (!r) { r = document.createElement('div'); r.id = 'tf-root'; document.body.append(r); }
+  return r;
+}
+
 export function mountTxFocus() {
   if (window.__txFocus) return;
   window.__txFocus = true;
+  focusRoot();
   document.addEventListener('click', (e) => {
     const row = e.target.closest('.tx[data-tx]');
     if (!row || row.closest('.tx-focus') || row.classList.contains('surprise-row') || e.target.closest(IGNORE)) return;

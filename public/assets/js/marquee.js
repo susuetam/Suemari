@@ -37,7 +37,7 @@ function measure(el) {
 function scan() {
   queued = false;
   document.querySelectorAll(SEL).forEach((el) => {
-    if (el.dataset.mq) return;
+    if (el.dataset.mq || el.closest('.tx-focus')) return;
     el.dataset.mq = '1';
     ro?.observe(el);
     measure(el);

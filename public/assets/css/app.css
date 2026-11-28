@@ -2138,3 +2138,16 @@ html.reduce-motion .fi-bar s { animation: none; }
 .tf-x:hover svg { transform: rotate(90deg); }
 .tf-x:active { transform: scale(.9); }
 .tf-x:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 2px; }
+
+/* modo foco mais leve: o desfoque fica fixo (só a opacidade anima), a página atrás
+   não é mais escalada/filtrada e as animações de fundo pausam enquanto o foco está aberto */
+.tf-back, .tx-focus.in .tf-back { -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35); transition: opacity .32s cubic-bezier(.22,1,.36,1); will-change: opacity; }
+.tx-focus.out .tf-back { transition-duration: .3s; }
+#page { transition: none; }
+html.tf-open #page { transform: none; filter: none; }
+html.tf-open .marquee > .mq, html.tf-open .surprise-row .t-ico > .gi, html.tf-open .pet-stage *, html.tf-open .fab { animation-play-state: paused !important; }
+.tf-hero { will-change: transform; backface-visibility: hidden; }
+.tf-scroll { contain: layout paint; }
+@media (max-width: 760px) { .tf-back, .tx-focus.in .tf-back { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); } }
+#tf-root { position: fixed; inset: 0; z-index: 120; pointer-events: none; contain: strict; }
+#tf-root > .tx-focus { pointer-events: auto; }
