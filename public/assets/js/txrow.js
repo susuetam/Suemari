@@ -1,6 +1,6 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
 import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
-import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths } from './fmt.js';
+import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound } from './ui.js';
 import { openTxForm } from './txform.js';
 import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
@@ -270,6 +270,23 @@ function openReactions(tx, anchor) {
 
 setRowRenderer(txRow);
 
+const WD_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+/** Cabeçalho de um dia: selo de calendário, nome do dia (Hoje/Ontem) e saldo do dia. */
+export function dayHeader(date, net = null) {
+  const [y, m, d] = date.split('-').map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const rel = date === state.today ? 'Hoje' : date === addDays(state.today, -1) ? 'Ontem' : date === addDays(state.today, 1) ? 'Amanhã' : '';
+  const full = dateLabel(date, { weekday: true });
+  const title = rel || full.charAt(0).toUpperCase() + full.slice(1);
+  const sub = rel ? full : (y !== Number(state.today.slice(0, 4)) ? String(y) : '');
+  const tone = net == null ? '' : net > 0 ? 'pos' : net < 0 ? 'neg' : '';
+  return `<div class="tx-day${rel === 'Hoje' ? ' is-today' : ''}${date > state.today ? ' is-future' : ''}">
+    <span class="d-badge" aria-hidden="true"><b>${d}</b><i>${WD_SHORT[wd]}</i></span>
+    <span class="d-title"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+    ${net == null ? '' : `<span class="d-net num ${tone}">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>`}
+  </div>`;
+}
+
 /**
  * Lista agrupada por dia: cabeçalho com a data e o saldo do dia, com espaço entre os dias.
  * @param items [{ tx, entry?, date, cents? }] já ordenados por data
@@ -279,7 +296,7 @@ export function txDayList(items, { actions = true, total = true } = {}) {
   const flush = () => {
     if (!chunk.length) return;
     const net = chunk.reduce((s, it) => s + (it.tx.masked ? 0 : (it.tx.kind === 'income' ? 1 : -1) * (it.cents ?? it.entry?.cents ?? it.tx.amountCents)), 0);
-    html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span>${total ? `<span class="num">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>` : ''}</div>`
+    html += dayHeader(cur, total ? net : null)
       + chunk.map((it) => txRow(it.tx, it.entry || null, { actions })).join('');
     chunk = [];
   };

@@ -3,7 +3,7 @@ import { state, category, method, ownerInfo } from '../store.js';
 import { monthEntries, entriesFor, allEntries } from '../domain.js';
 import { esc, money, norm, dateLabel, monthLabel, addDays, addMonths, ymOf, parseMoney, centsToInput } from '../fmt.js';
 import { $, emptyState, toast } from '../ui.js';
-import { txRow, bindTxActions, txTime } from '../txrow.js';
+import { txRow, bindTxActions, txTime, dayHeader } from '../txrow.js';
 import { avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
 
@@ -188,7 +188,7 @@ function renderList(month) {
     const flush = () => {
       if (!chunk.length) return;
       const net = chunk.reduce((s, e) => s + (e.tx.masked ? 0 : e.tx.kind === 'income' ? e.cents : -e.cents), 0);
-      html += `<div class="tx-day"><span>${esc(dateLabel(cur, { weekday: true }))}</span><span class="num">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span></div>${chunk.map((e) => txRow(e.tx, showEntry ? e : null)).join('')}`;
+      html += `${dayHeader(cur, net)}${chunk.map((e) => txRow(e.tx, showEntry ? e : null)).join('')}`;
       chunk = [];
     };
     for (const e of shown) { if (e.date !== cur) { flush(); cur = e.date; } chunk.push(e); }

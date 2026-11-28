@@ -1524,13 +1524,23 @@ body:has(.pato-savebar.show) .fab, body:has(.pato-savebar.show) .fab-menu { opac
 .mm-row.confirm small { color: var(--muted); font-size: .74rem; }
 .mm-empty { margin: .6rem .2rem .2rem; color: var(--muted); font-size: .85rem; }
 
-/* ---- espaço entre os dias da lista ---- */
-.tx-day { text-transform: none; }
-.tx-day > span:first-child { display: inline-block; }
-.tx-day > span:first-child::first-letter { text-transform: uppercase; }
-.tx-day:not(:first-child) { margin-top: 1.6rem; position: relative; }
-.tx-day:not(:first-child)::before { content: ""; position: absolute; left: .3rem; right: .3rem; top: -.85rem; border-top: 1.5px dashed var(--border); }
-.tx-day + .tx { margin-top: .2rem; }
+/* ---- cabeçalho de cada dia: selo de calendário + título + saldo ---- */
+.tx-list > .tx-day, .tx-day { display: flex; align-items: center; gap: .75rem; padding: .2rem .25rem .55rem; border: 0; text-transform: none; font-size: inherit; color: var(--ink); }
+.tx-day:not(:first-child) { margin-top: 1.5rem; }
+.tx-day + .tx { margin-top: 0; }
+.d-badge { flex: none; width: 46px; height: 50px; display: grid; grid-template-rows: 1fr auto; place-items: center; border-radius: 14px; overflow: hidden; background: var(--paper); box-shadow: 0 1px 0 var(--border), 0 6px 16px rgba(0, 0, 0, .08); border: 1px solid var(--border); }
+.d-badge b { font-size: 1.25rem; font-weight: 900; letter-spacing: -.03em; line-height: 1; padding-top: .3rem; font-variant-numeric: tabular-nums; }
+.d-badge i { width: 100%; font-style: normal; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; text-align: center; padding: .15rem 0 .2rem; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); }
+.tx-day.is-today .d-badge { background: var(--lime); border-color: transparent; color: #0a0a0a; box-shadow: 0 6px 18px color-mix(in srgb, var(--lime) 45%, transparent); }
+.tx-day.is-today .d-badge i { background: rgba(0, 0, 0, .12); color: #0a0a0a; }
+.tx-day.is-future .d-badge { border-style: dashed; background: transparent; box-shadow: none; }
+.d-title { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.d-title b { font-size: .98rem; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-title small { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.d-net { flex: none; padding: .32rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 800; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--muted); }
+.d-net.neg { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.d-net.pos { color: var(--good, #2f9e44); background: color-mix(in srgb, var(--good, #2f9e44) 12%, transparent); }
+html[data-theme="dark"] .d-badge { background: color-mix(in srgb, #fff 6%, var(--paper)); box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
 
 /* ---- espiar surpresa: barra de arrastar + senha + revelação ---- */
 .peek { grid-area: peek; margin-top: .7rem; }
