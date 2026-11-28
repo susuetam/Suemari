@@ -1572,3 +1572,42 @@ html[data-theme="dark"] .peek-knob .gi:has(.a) { color: #141414; }
 .peek-timer i { display: block; height: 100%; background: #141414; transform-origin: left; animation: peek-timer linear both; }
 @keyframes peek-timer { to { transform: scaleX(0); } }
 .tx.no-actions .t-foot:not(:has(.rx, button)) { display: none; }
+
+/* ---- ritmo das listas de lançamentos (escala de 4px) ----
+   card→card 8px · cabeçalho→1º card 8px · entre dias 32px · padding interno 14px */
+.tx-list { gap: .5rem; }
+.tx-list > .tx-day, .tx-day { padding: .25rem .1rem; margin: 0; min-height: 0; }
+.tx-list > .tx-day:not(:first-child) { margin-top: 1.5rem; }
+.tx-list > .tx-day:first-child { margin-top: .25rem; }
+.tx-day + .tx, .tx + .tx { margin-top: 0; }
+.d-badge { width: 44px; height: 46px; border-radius: 13px; }
+.d-badge b { font-size: 1.15rem; padding-top: .25rem; }
+.tx { padding: .875rem; row-gap: .5rem; column-gap: .75rem; border-radius: 18px; }
+.tx .t-head, .tx .t-amount { padding-top: .125rem; }
+.tx .t-meta { row-gap: .375rem; }
+.tx .t-foot { min-height: 0; margin-top: 0; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.tx .t-foot .icon-btn { width: 34px; height: 34px; }
+/* bloco do ícone sempre visível (inclusive Safari/iOS) */
+.tx .t-ico { flex: none; align-self: start; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+.tx .t-ico > .gi { width: 24px; height: 24px; vertical-align: 0; display: block; }
+.surprise-row .t-ico { animation: none; background: linear-gradient(135deg, #ffd6e7, #e9fbb0); }
+.surprise-row .t-ico > .gi { animation: duck-hop 2s infinite; }
+html.reduce-motion .surprise-row .t-ico > .gi { animation: none; }
+/* surpresa: sem linha vazia de meta (as tags ficam dentro de .t-main) */
+.tx.surprise-row, .tx.surprise-row.no-actions { grid-template-areas: "ico head amt" "peek peek peek"; }
+.tx.surprise-row .peek { margin-top: .25rem; }
+@media (max-width: 520px) {
+  .tx { padding: .75rem; column-gap: .625rem; }
+  .tx .t-ico { width: 40px; height: 40px; border-radius: 13px; }
+  .tx .t-ico > .gi { width: 22px; height: 22px; }
+  .tx.surprise-row, .tx.surprise-row.no-actions { grid-template-areas: "ico head amt" "peek peek peek"; }
+  .tx { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .d-badge { width: 40px; height: 44px; }
+  .tx-day { gap: .625rem; }
+}
+@media (min-width: 761px) {
+  .tx { grid-template-areas: "ico head amt" "ico meta meta" "ico foot foot"; }
+  .tx.no-actions { grid-template-areas: "ico head amt" "ico meta meta"; }
+  .tx .t-meta { align-self: start; }
+  .tx .t-foot { align-self: stretch; justify-content: space-between; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+}
