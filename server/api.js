@@ -6,7 +6,7 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
-const { pushRoutes } = require('./push');
+const { pushRoutes, notifyPartner } = require('./push');
 const { canonicalMerchant, merchantKey } = require('./merchants');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
@@ -251,6 +251,7 @@ async function privateRoutes(ctx, session) {
     unhideMerchant(tx.merchant);
     db.transactions.push(tx);
     await store.save();
+    await notifyPartner(email, [tx]).catch((e) => console.warn('[push] aviso de lançamento:', e.message));
     return { transaction: tx };
   }
 
@@ -260,6 +261,7 @@ async function privateRoutes(ctx, session) {
     const created = items.map((it) => newTransaction(it, email));
     db.transactions.push(...created);
     await store.save();
+    await notifyPartner(email, created).catch((e) => console.warn('[push] aviso de lançamento:', e.message));
     return { transactions: created };
   }
 

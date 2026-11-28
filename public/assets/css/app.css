@@ -1766,3 +1766,7 @@ html.reduce-motion .scan-beam { animation: none; top: 50%; }
 .ir-amt { font-weight: 800; font-size: .88rem; white-space: nowrap; }
 @media (max-width: 520px) { .imp-row { grid-template-columns: auto minmax(0, 1fr) auto; } .ir-cat { grid-column: 2 / -1; grid-row: 2; } }
 .fab-menu .fab-item { width: min(270px, calc(100vw - 2rem)); }
+.rem-sep { height: 1px; background: var(--border); margin: .2rem 0; }
+.rem-sub { font-size: .92rem; }
+.rem-np { display: grid; gap: .6rem; padding-left: .2rem; }
+.rem-np[hidden] { display: none; }

@@ -315,3 +315,34 @@ test('força bruta: limite gravado no banco e por conta', async () => {
   assert.ok(Object.keys(fails).length >= 2, 'contadores ficam no banco (sobrevivem a outra instância)');
   assert.ok(!JSON.stringify(fails).includes(MARI), 'chaves guardadas como hash');
 });
+
+test('aviso no celular da outra pessoa quando alguém lança', async () => {
+  const crypto = require('node:crypto');
+  const push = require('../server/push');
+  // aparelho fake da Mari
+  const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
+  const authSecret = crypto.randomBytes(16);
+  const db = store.get();
+  db.push ||= {}; db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys: { p256dh: push.b64u(ua.getPublicKey()), auth: push.b64u(authSecret) }, email: MARI }];
+  const sent = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url, opts) => {
+    if (String(url).startsWith('https://push.example.com/')) { sent.push({ url, opts }); return new Response('', { status: 201 }); }
+    return realFetch(url, opts);
+  };
+  try {
+    db.security = {}; // limpa bloqueios de tentativas de testes anteriores
+    cookie = '';
+    await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+    await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Mercado', category: 'mercado', amount: 234.56, date: '2026-11-27', owner: 'casal', paymentMethod: 'pix' } });
+    assert.equal(sent.length, 1, 'Mari recebe um aviso');
+    assert.equal(sent[0].opts.headers['Content-Encoding'], 'aes128gcm');
+    // surpresa: avisa sem contar o que é
+    await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Anel secreto', category: 'presentes', amount: 900, date: '2026-11-27', owner: 'casal', paymentMethod: 'pix', surpriseUntil: '2099-01-01' } });
+    assert.equal(sent.length, 2);
+    // Mari desliga o aviso: nada é enviado
+    db.fun.notify = { [MARI]: { partnerTx: false } };
+    await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Uber', category: 'transporte', amount: 20, date: '2026-11-27', owner: SUE, paymentMethod: 'pix' } });
+    assert.equal(sent.length, 2, 'respeita a preferência');
+  } finally { global.fetch = realFetch; db.fun.notify = {}; db.push.subs = []; }
+});

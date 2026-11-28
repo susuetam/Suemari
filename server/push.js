@@ -108,6 +108,17 @@ const validEndpoint = (u) => {
 async function pushRoutes({ method, path: p, body }, email, HttpError) {
   if (!p.startsWith('/api/push/')) return undefined;
   const ps = pushState();
+  if (method === 'PUT' && p === '/api/push/prefs') {
+    const db = store.get();
+    db.fun ||= {};
+    db.fun.notify ||= {};
+    const cur = prefsFor(email);
+    const min = body.minCents === undefined ? cur.minCents : Math.round(Number(body.minCents));
+    if (!Number.isFinite(min) || min < 0 || min > 100_000_00) throw new HttpError(400, 'Valor mínimo inválido.');
+    db.fun.notify[email] = { partnerTx: body.partnerTx === undefined ? cur.partnerTx : !!body.partnerTx, income: body.income === undefined ? cur.income : !!body.income, minCents: min };
+    await store.save();
+    return { prefs: db.fun.notify[email], fun: db.fun };
+  }
   if (method === 'GET' && p === '/api/push/key') {
     const had = !!ps.vapid;
     const key = vapid().publicKey;
@@ -206,4 +217,45 @@ async function runReminders(todayISO) {
   return { ...r, items: items.length };
 }
 
-module.exports = { pushRoutes, runReminders, sendTo, upcoming, encrypt, vapid, b64u, unb64u };
+// ---------------------------------------------------------------------------
+// Aviso para a outra pessoa quando alguém lança (respeita surpresa e preferências)
+// ---------------------------------------------------------------------------
+function prefsFor(email) {
+  const f = store.get().fun || {};
+  const p = (f.notify || {})[email] || {};
+  return { partnerTx: p.partnerTx !== false, minCents: Number.isFinite(p.minCents) ? p.minCents : 0, income: p.income !== false };
+}
+
+async function notifyPartner(authorEmail, txs) {
+  const db = store.get();
+  const ps = pushState();
+  const author = db.users[authorEmail];
+  const partner = Object.keys(db.users).find((e) => e !== authorEmail);
+  if (!author || !partner || !ps.subs.some((s) => s.email === partner)) return;
+  const pref = prefsFor(partner);
+  if (!pref.partnerTx) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const list = txs.filter((t) => (t.kind === 'income' ? pref.income : true) && (t.surpriseUntil > today || t.amountCents >= pref.minCents));
+  if (!list.length) return;
+  const PAY = { pix: 'Pix', debito: 'débito', credito: 'crédito', dinheiro: 'dinheiro', boleto: 'boleto', transferencia: 'transferência', vale: 'vale', pix_auto: 'Pix automático', debito_auto: 'débito automático' };
+  let msg;
+  if (list.length === 1) {
+    const t = list[0];
+    if (t.surpriseUntil && t.surpriseUntil > today) {
+      msg = { title: `${author.name} lançou uma surpresa`, body: 'Nada de espiar até o dia da revelação! 🤫' };
+    } else {
+      const who = t.owner === 'casal' ? 'do casal' : t.owner === authorEmail ? `de ${author.name}` : `de ${db.users[t.owner]?.name || 'vocês'}`;
+      msg = t.kind === 'income'
+        ? { title: `${author.name} lançou uma receita: ${money(t.amountCents)}`, body: `${t.name}${t.payDay ? ` · todo dia ${t.payDay}` : ''}` }
+        : { title: `${author.name} lançou ${money(t.amountCents)}${t.installments > 1 ? ` em ${t.installments}x` : ''}`, body: [t.name, t.merchant && t.merchant !== t.name ? t.merchant : '', PAY[t.paymentMethod] || '', `gasto ${who}`].filter(Boolean).join(' · ') };
+    }
+  } else {
+    const visible = list.filter((t) => !(t.surpriseUntil > today));
+    const total = visible.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amountCents, 0);
+    msg = { title: `${author.name} lançou ${list.length} lançamentos`, body: total ? `${money(total)} em gastos. Toque para ver.` : 'Toque para ver.' };
+  }
+  await sendTo(partner, { ...msg, url: '/app/painel', tag: `tx-${Date.now()}` });
+}
+
+module.exports = {
+  notifyPartner, pushRoutes, runReminders, sendTo, upcoming, encrypt, vapid, b64u, unb64u };

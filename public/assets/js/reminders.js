@@ -2,6 +2,7 @@
 import { state, funApi } from './store.js';
 import { api } from './api.js';
 import { toast, toastError } from './ui.js';
+import { esc } from './fmt.js';
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -45,15 +46,28 @@ export async function disablePush() {
 
 const DAYS = [[0, 'No dia'], [1, '1 dia antes'], [2, '2 dias antes'], [3, '3 dias antes'], [5, '5 dias antes'], [7, '1 semana antes']];
 
+const MINS = [[0, 'Qualquer valor'], [2000, 'Acima de R$ 20'], [5000, 'Acima de R$ 50'], [10000, 'Acima de R$ 100'], [20000, 'Acima de R$ 200']];
+const myPrefs = () => { const p = state.fun?.notify?.[state.me.email] || {}; return { partnerTx: p.partnerTx !== false, income: p.income !== false, minCents: p.minCents || 0 }; };
+
 export function reminderCardHtml() {
   const d = Number(state.fun?.reminders?.daysBefore ?? 2);
+  const pr = myPrefs();
+  const other = state.users.find((u) => u.email !== state.me.email)?.name || 'a outra pessoa';
   return `<div class="card settings-section" id="lembretes">
-    <h3>🔔 Lembretes de vencimento</h3>
-    <p class="small muted">Uma notificação por dia, às 8h, quando houver conta, boleto ou fatura perto de vencer (e ainda não paga).</p>
+    <h3>🔔 Notificações</h3>
+    <p class="small muted">Contas perto de vencer (uma vez por dia, às 8h) e aviso na hora quando a outra pessoa lançar algo.</p>
     <div class="rem-status" id="rem-status"><span class="small muted">Verificando este aparelho…</span></div>
-    <div class="field"><label for="rem-days">Avisar</label>
+    <div class="field"><label for="rem-days">Contas: avisar</label>
       <select class="input" id="rem-days">${DAYS.map(([v, l]) => `<option value="${v}" ${v === d ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <span class="hint">Vale para os dois. Contas atrasadas também entram no aviso.</span></div>
+    <div class="rem-sep"></div>
+    <b class="rem-sub">Novos lançamentos</b>
+    <label class="switch"><input type="checkbox" id="np-on" ${pr.partnerTx ? 'checked' : ''}> <span>Avisar quando ${esc(other)} lançar um gasto</span></label>
+    <div class="rem-np" id="np-more" ${pr.partnerTx ? '' : 'hidden'}>
+      <label class="switch"><input type="checkbox" id="np-inc" ${pr.income ? 'checked' : ''}> <span>Avisar também das receitas</span></label>
+      <div class="field"><label for="np-min">Valor mínimo dos gastos</label><select class="input" id="np-min">${MINS.map(([v, l]) => `<option value="${v}" ${v === pr.minCents ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <span class="hint">Surpresas avisam sem mostrar o que é nem o valor.</span></div>
+    </div>
   </div>`;
 }
 
@@ -93,6 +107,16 @@ export function bindReminderCard(el) {
     paintStatus(el);
   });
   el.addEventListener('change', async (e) => {
+    if (['np-on', 'np-inc', 'np-min'].includes(e.target.id)) {
+      const body = { partnerTx: el.querySelector('#np-on').checked, income: el.querySelector('#np-inc').checked, minCents: Number(el.querySelector('#np-min').value) };
+      el.querySelector('#np-more').hidden = !body.partnerTx;
+      try {
+        const r = await api('/api/push/prefs', { method: 'PUT', body });
+        state.fun = r.fun;
+        toast(body.partnerTx ? 'Aviso de novos lançamentos salvo.' : 'Aviso de novos lançamentos desligado.', { emoji: '🔔' });
+      } catch (err) { toastError(err); }
+      return;
+    }
     if (e.target.id !== 'rem-days') return;
     try { await funApi('/reminders', 'PUT', { daysBefore: Number(e.target.value) }); toast('Antecedência dos lembretes salva.', { emoji: '🔔' }); } catch (err) { toastError(err); }
   });
