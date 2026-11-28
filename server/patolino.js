@@ -5,7 +5,7 @@
  * Sem credencial disponível, responde { ai: false } e o navegador usa o motor local.
  */
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
-const MODELS = (process.env.PATOLINO_MODEL || 'anthropic/claude-sonnet-5,anthropic/claude-haiku-4.5').split(',').map((s) => s.trim()).filter(Boolean);
+const MODELS = (process.env.PATOLINO_MODEL || 'google/gemini-2.5-flash,google/gemini-2.5-flash-lite,anthropic/claude-haiku-5.5').split(',').map((s) => s.trim()).filter(Boolean);
 
 // limite simples por pessoa (protege o crédito da IA)
 const hits = new Map();
@@ -51,7 +51,7 @@ async function chat({ body, req }, session) {
       const r = await fetch(GATEWAY, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, max_tokens: 600, temperature: 0.6 }),
+        body: JSON.stringify({ model, messages, max_tokens: 1500, temperature: 0.6 }),
         signal: ctrl.signal,
       });
       clearTimeout(t);

@@ -166,7 +166,7 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 | `SUEMARI_DB_SECRET` | — | Segredo da tabela no Supabase |
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
-| `PATOLINO_MODEL` | `anthropic/claude-sonnet-5,anthropic/claude-haiku-4.5` | Modelos tentados pelo chat, em ordem |
+| `PATOLINO_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite,anthropic/claude-haiku-5.5` | Modelos tentados pelo chat, em ordem. Os dois primeiros funcionam no plano gratuito do AI Gateway (com cartão cadastrado); os da Anthropic exigem créditos pagos |
 
 ---
 
