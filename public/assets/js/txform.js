@@ -1,5 +1,6 @@
 // Formulário de gasto/receita (criar, editar, duplicar) em um modal.
 import { state, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
+import { brandOf, brandIcon } from './brands.js';
 import { budgetSnapshot, budgetCrossings } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
 import { modal, toast, toastError, pointsPop, confetti, $, $$ } from './ui.js';
@@ -96,7 +97,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   const MAX_CHIPS = 8;
   function savedHtml() {
     if (!known.length) return '';
-    return `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, MAX_CHIPS).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${esc(m.label)}</button>`).join('')}
+    return `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, MAX_CHIPS).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${brandIcon(brandOf(m.label))}${esc(m.label)}</button>`).join('')}
       <button type="button" class="m-chip more" data-m-all aria-expanded="false">${known.length > MAX_CHIPS ? `Ver todos (${known.length})` : 'Editar lista'}</button></div>
       <div class="m-panel" hidden></div>
       <span class="hint">Os estabelecimentos que vocês digitam ficam salvos. Ao escolher um, a categoria vem junto.</span>`;

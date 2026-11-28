@@ -1,4 +1,5 @@
 import { mountPage } from '../shell.js';
+import { txIconHtml } from '../brands.js';
 import { state, category, method, ownerInfo } from '../store.js';
 import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
@@ -128,7 +129,7 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ativa(s) · ${money(subsTotal)}/mês</span></div>
-      ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${esc(t.name)}</td><td class="muted">${t.autoDay
+      ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${txIconHtml(t, '')} ${esc(t.name)}</td><td class="muted">${t.autoDay
         ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
         : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(monthCents(t, month))}</b></td></tr>`).join('')}</tbody></table>
         <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use o botão ⊘ no Histórico.</p>`

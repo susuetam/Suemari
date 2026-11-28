@@ -78,7 +78,9 @@ for (let off = -3; off <= 0; off++) {
     // assinaturas mensais: cadastradas uma vez, entram sozinhas em toda fatura
     tx({ name: 'Netflix', category: 'assinaturas', type: 'fixo', owner: 'casal', date: day(m, 12), amountCents: 5990, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', cardDueDate: day(nextM, 10), merchant: 'Netflix' });
     tx({ name: 'Spotify Duo', category: 'assinaturas', type: 'fixo', owner: SUE, date: day(m, 3), amountCents: 2790, paymentMethod: 'credito', card: 'picpay', recurrence: 'mensal', cardDueDate: day(nextM, 15), merchant: 'Spotify' });
-    tx({ name: 'Plano de celular', category: 'contas', type: 'fixo', owner: 'casal', date: day(m, 2), amountCents: 8990, paymentMethod: 'debito_auto', recurrence: 'mensal', autoDay: Math.min(28, TD + 3) });
+    tx({ name: 'Plano de celular', category: 'contas', type: 'fixo', owner: 'casal', date: day(m, 2), amountCents: 8990, paymentMethod: 'debito_auto', recurrence: 'mensal', autoDay: Math.min(28, TD + 3), merchant: 'Vivo' });
+    tx({ name: 'Claude Pro', category: 'assinaturas', type: 'fixo', owner: SUE, date: day(m, 6), amountCents: 11000, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', cardDueDate: day(nextM, 10), merchant: 'Claude' });
+    tx({ name: 'Disney+', category: 'assinaturas', type: 'fixo', owner: 'casal', date: day(m, 8), amountCents: 4390, paymentMethod: 'credito', card: 'bb', recurrence: 'mensal', cardDueDate: day(nextM, 20), merchant: 'Disney+' });
     tx({ name: 'Academia', category: 'assinaturas', type: 'fixo', owner: MARI, date: day(m, 4), amountCents: 11990, paymentMethod: 'pix_auto', recurrence: 'mensal', autoDay: 5 });
     tx({ name: 'Academia app', category: 'assinaturas', type: 'fixo', owner: MARI, date: day(m, 5), amountCents: 4990, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', cardDueDate: day(nextM, 10), endMonth: ym(-1) });
   }
