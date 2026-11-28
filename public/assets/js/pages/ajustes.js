@@ -46,8 +46,8 @@ function render(el) {
   <div class="grid cols-2">
     <div class="card settings-section">
       <h3>🙋 Seu perfil</h3>
-      <div class="row"><span class="avatar xl ${state.me.color}" id="av-preview">${avatarHtml(avatar)}</span>
-        <div><b>${esc(state.me.email)}</b><p class="small muted">Você entra com este e-mail.</p></div></div>
+      <div class="row me-row"><span class="avatar xl ${state.me.color}" id="av-preview">${avatarHtml(avatar)}</span>
+        <div class="me-email"><b>${esc(state.me.email)}</b><p class="small muted">Você entra com este e-mail.</p></div></div>
       <div class="field"><label for="p-name">Como quer ser chamada(o)?</label><input class="input" id="p-name" maxlength="24" value="${esc(state.me.name)}"></div>
       <div class="field"><span class="label">Avatar</span><div class="emoji-pick">${AVATARS.map((a) => `<button type="button" data-av="${a}" class="${a === avatar ? 'on' : ''}" aria-label="Avatar ${esc(avatarText(a))}">${avatarHtml(a)}</button>`).join('')}</div></div>
       <div><button class="btn btn-primary" data-save>Salvar perfil</button></div>
