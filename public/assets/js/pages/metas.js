@@ -5,6 +5,7 @@ import { esc, money, pct, monthName, monthLabel, addMonths, parseMoney, centsToI
 import { $, modal, toast, toastError, confirmDialog, emptyState, confetti, pointsPop } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { jarsSection, challengesSection, bindDreams } from '../dreams.js';
+import { wishesSection, bindWishes } from '../wishes.js';
 
 const TEMPLATES = [
   { kind: 'duelo', title: 'Duelo do iFood', emoji: '🛵', keyword: 'ifood', category: '', desc: 'Quem pede menos delivery no iFood' },
@@ -149,6 +150,7 @@ function render(el, { month }) {
   el.innerHTML = `
     ${month === ymOf(state.today) ? challengesSection() : ''}
     ${jarsSection()}
+    ${wishesSection()}
     ${closed ? `<div class="banner" style="margin-bottom:1.1rem;background:var(--bg-2)"><p>🏁 ${esc(monthLabel(month))} já fechou — os pontos destas metas já estão no placar.</p></div>` : ''}
     <div class="card" style="margin-bottom:1.1rem">
       <div class="card-head"><h3>✨ Ideias rápidas</h3>
@@ -173,6 +175,7 @@ mountPage({
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindDreams(el);
+    bindWishes(el);
     el.addEventListener('click', async (e) => {
       const t = e.target.closest('[data-tpl]');
       if (t) { const tpl = TEMPLATES[Number(t.dataset.tpl)]; return openGoalForm(null, tpl); }

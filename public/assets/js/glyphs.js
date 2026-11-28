@@ -261,6 +261,18 @@ const I = {
   hand: [GOLD, sh('M7.5 12.5V6.4a1.4 1.4 0 0 1 2.8 0v4.8V4.9a1.4 1.4 0 0 1 2.8 0v6.3-5a1.4 1.4 0 0 1 2.8 0v5.6-3.2a1.4 1.4 0 0 1 2.8 0v6.2a7 7 0 0 1-7 7h-.6a6.6 6.6 0 0 1-5.4-2.8l-3-4.3a1.5 1.5 0 0 1 2.3-1.9z')],
   dumbbell: [GREY, `<rect class="a" x="3" y="8" width="4" height="8" rx="1.2"/><rect class="a" x="17" y="8" width="4" height="8" rx="1.2"/><rect x="3" y="8" width="4" height="8" rx="1.2"/><rect x="17" y="8" width="4" height="8" rx="1.2"/><path d="M7 12h10M1.5 10.5v3M22.5 10.5v3"/>`],
   wand: [PURPLE, '<path d="M4 20L15 9M13.5 7.5l3 3"/><path class="a" d="M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/><path d="M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM8 3.5v2M7 4.5h2M20 13v2M19 14h2"/>'],
+  bell: [GOLD, `${sh('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z')}<path d="M10 20.5a2 2 0 0 0 4 0M12 3v2"/>`],
+  belloff: [GREY, `${sh('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z')}<path d="M10 20.5a2 2 0 0 0 4 0M3.5 3.5l17 17" stroke-width="2.2"/>`],
+  link: [SKY, '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'],
+  plant: [GREEN, `<path class="a" d="M7 14h10l-1.3 7H8.3z"/><path d="M7 14h10l-1.3 7H8.3zM12 14V8"/>${sh('M12 9C12 5.5 9.5 3.5 6 3.5c0 3.5 2.5 5.5 6 5.5zM12 11c0-3 2-5 5.5-5 0 3-2 5-5.5 5z')}`],
+  bike: [ORANGE, '<circle class="a" cx="6" cy="16" r="3.6"/><circle class="a" cx="18" cy="16" r="3.6"/><circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l4-7h6l2 7M10 9l3 7h-7M15 6h2.5"/>'],
+  watch: [PURPLE, `${sh('M7 9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z')}<path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3M12 10v2.2l1.4 1"/>`],
+  shoe: [PINK, `${sh('M3 17v-6.5l4 .5 2.5 2.5 5 1.5 5.5 1V19H3z')}<path d="M3 17h17.5M10 13l1.5-1.5M12.5 14l1.5-1.5"/>`],
+  bed: [BLUE, `<path class="a" d="M3 13h18v4H3z"/><path d="M3 7v12M21 13v6M3 13h18v4H3z"/>${sh('M5.5 13v-2.5a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5V13')}`],
+  scale: [GOLD, '<path d="M12 4v16M8 20h8M5 7h14M12 4.5l.01 0"/><path class="a" d="M2.5 14l2.5-6.5L7.5 14a2.5 2.5 0 0 1-5 0zM16.5 14L19 7.5l2.5 6.5a2.5 2.5 0 0 1-5 0z"/><path d="M2.5 14l2.5-6.5L7.5 14a2.5 2.5 0 0 1-5 0zM16.5 14L19 7.5l2.5 6.5a2.5 2.5 0 0 1-5 0z"/>'],
+  inbox: [LIME, `${sh('M3.5 13l2.5-7.5h12l2.5 7.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z')}<path d="M3.5 13H8l1.5 2.5h5L16 13h4.5M12 3v7M9.5 7.5L12 10l2.5-2.5"/>`],
+  nope: [RED, '<circle class="a" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12" stroke-width="2.2"/>'],
+  camera2: [PINK, `${sh('M3.5 8.5A1.5 1.5 0 0 1 5 7h2.5L9 4.5h6L16.5 7H19a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z')}<circle cx="12" cy="13" r="3.5"/>`],
   user: [LIME, `<circle class="a" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>`],
 };
 
@@ -268,6 +280,7 @@ const I = {
 // Emoji → ícone
 // ---------------------------------------------------------------------------
 export const EMOJI = {
+  '🔔': 'bell', '🔕': 'belloff', '🔗': 'link', '🪴': 'plant', '🚲': 'bike', '⌚': 'watch', '👟': 'shoe', '🛏️': 'bed', '🛏': 'bed', '⚖️': 'scale', '⚖': 'scale', '📥': 'inbox', '🙅': 'nope', '📸': 'camera2',
   '✨': 'sparkles', '✦': 'sparkle', '✅': 'check-circle', '✓': 'check', '✔': 'check', '✖': 'x', '❌': 'x-circle',
   '💳': 'card', '📌': 'pin', '🎉': 'party', '🎲': 'dice', '🤝': 'handshake', '⚡': 'zap', '🔁': 'repeat', '🔄': 'refresh',
   '🎯': 'target', '👑': 'crown', '⚔': 'swords', '📅': 'calendar', '📆': 'calendar', '🗓': 'calendar', '🐷': 'piggy',

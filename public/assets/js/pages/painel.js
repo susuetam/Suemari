@@ -8,6 +8,7 @@ import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
+import { billCalendar, billsView, setBillsView, pickDay } from '../billcal.js';
 import { petCard, forecastCard, splitCard, muralCard, betBanner, bindWidgets, celebrateBet } from '../widgets.js';
 
 const TIPS = [
@@ -91,8 +92,9 @@ function render(el, { month }) {
       ${forecastCard(month)}
 
       <div class="card" id="bills-card">
-        <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span></div>
-        ${bills.length ? `
+        <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><div class="bills-head-r"><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span>
+          <div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
+        ${billsView() === 'calendario' ? billCalendar(month, bills) : bills.length ? `
           ${paidCount === bills.length ? '<div class="all-paid">🎉 Todas as contas do mês pagas! Vocês arrasam.</div>' : `
           <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada(s)</b>` : 'tudo em dia ✨'}</span></div>`}
           <div class="progress lime" style="margin-bottom:.6rem"><i style="width:${billsCents ? (paidCents / billsCents) * 100 : 0}%"></i></div>
@@ -247,6 +249,10 @@ mountPage({
           if (b) togglePay(b.tx, b.entry, box);
         }
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
+        const bv = e.target.closest('[data-bview]');
+        if (bv) { setBillsView(bv.dataset.bview); render(el, { month: currentMonth() }); return; }
+        const cd = e.target.closest('[data-calday]');
+        if (cd) { pickDay(cd.dataset.calday); render(el, { month: currentMonth() }); return; }
         const rt = e.target.closest('[data-rtab]');
         if (rt) { recentTab = rt.dataset.rtab; recentLimit = 8; render(el, { month: currentMonth() }); }
         if (e.target.closest('[data-more]')) {
