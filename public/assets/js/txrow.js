@@ -111,7 +111,7 @@ export async function togglePay(tx, entry, anchor) {
     if (now.onTime) {
       pointsPop('+5 pts', anchor);
       if (now.early) {
-        confetti({ count: 70 });
+        confetti({ count: 70, say: `Adiantada ${now.early} dia${now.early > 1 ? 's' : ''}! ⚡` });
         toast(`${t.name} adiantada ${now.early} dia${now.early > 1 ? 's' : ''}! ⚡ Organização nível máximo.`, { emoji: '⚡', ...undo });
       } else toast(`${t.name} paga em dia! Pontualidade é tudo.`, { emoji: '⏰', ...undo });
     } else toast(`${t.name} marcada como paga.`, { emoji: '✅', ...undo });

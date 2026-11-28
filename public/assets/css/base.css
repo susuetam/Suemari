@@ -233,7 +233,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
   100% { opacity: 0; transform: translate(-50%, -90px) scale(1); }
 }
-#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+#confetti { display: none; }
 
 /* conquista desbloqueada */
 .unlock { text-align: center; padding: 2rem 1.5rem 1.5rem; display: grid; gap: .6rem; justify-items: center; }

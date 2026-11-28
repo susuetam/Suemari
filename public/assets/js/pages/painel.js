@@ -106,7 +106,7 @@ function render(el, { month }) {
       <div class="card">
         <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><a href="/app/historico?m=${month}">Ver histórico →</a></div>
         <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
-          ${[['tudo', 'Tudo', sorted.length], ['gastos', '💸 Gastos', nExp], ['receitas', '💰 Receitas', nInc]].map(([v, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${l} <span>${n}</span></button>`).join('')}
+          ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
         </div>
         <div class="tx-list" id="recent">${recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
         ${rest > 0 ? `<button type="button" class="btn btn-soft btn-block show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}

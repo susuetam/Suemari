@@ -69,7 +69,7 @@ function render(el) {
       <div class="card settings-section">
         <h3>🔐 Acesso</h3>
         <p class="small muted">O Suemari é exclusivo de vocês dois:</p>
-        <div class="stack" style="gap:.5rem">${state.users.map((u) => `<div class="row"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span><b>${esc(u.name)}</b> <span class="small muted">${esc(u.email)}</span></span>${u.hasPassword ? '<span class="tag good">✓ ativa</span>' : '<span class="tag warn">aguardando 1º acesso</span>'}</div>`).join('')}</div>
+        <div class="stack" style="gap:.5rem">${state.users.map((u) => `<div class="acc-row"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span class="acc-who"><b>${esc(u.name)}</b><span class="small muted">${esc(u.email)}</span></span>${u.hasPassword ? '<span class="tag good">✓ ativa</span>' : '<span class="tag warn">aguardando 1º acesso</span>'}</div>`).join('')}</div>
         <p class="small muted">Para trocar a senha, saia e use “Esqueci minha senha” na tela de login (precisa do código de acesso que aparece no terminal do servidor).</p>
         <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
       </div>

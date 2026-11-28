@@ -1,4 +1,4 @@
-// Microinterações: toasts, modais, confete, "+pontos", conquistas.
+// Microinterações: toasts, modais, Patolino comemorando, "+pontos", conquistas.
 import { esc } from './fmt.js';
 import { ICON } from './icons.js';
 
@@ -109,41 +109,15 @@ export function confirmDialog({ title = 'Tem certeza?', message = '', confirm = 
   });
 }
 
-// ---------- confete ----------
-export function confetti({ count = 140, colors = ['#c6f432', '#0a0a0a', '#257de0', '#f47230', '#00b894', '#ffffff'] } = {}) {
+// ---------- comemoração (Patolino) ----------
+// Antes era confete; agora o Patolino aparece na tela e faz a festa.
+// Mantém o nome/assinatura antigos para todas as chamadas continuarem valendo.
+// count: intensidade (≤30 curtinha, ≥100 festa grande com chuva de moedas) · say: frase do balão
+export function confetti({ count = 140, say } = {}) {
   if (document.documentElement.classList.contains('reduce-motion')) return;
-  const c = document.createElement('canvas');
-  c.id = 'confetti';
-  document.body.append(c);
-  const ctx = c.getContext('2d');
-  const dpr = devicePixelRatio || 1;
-  c.width = innerWidth * dpr;
-  c.height = innerHeight * dpr;
-  ctx.scale(dpr, dpr);
-  const parts = Array.from({ length: count }, () => ({
-    x: innerWidth / 2 + (Math.random() - 0.5) * 200,
-    y: innerHeight * 0.55,
-    vx: (Math.random() - 0.5) * 16,
-    vy: -Math.random() * 18 - 6,
-    r: Math.random() * 6 + 4,
-    rot: Math.random() * Math.PI,
-    vr: (Math.random() - 0.5) * 0.3,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    shape: Math.random() > 0.5 ? 'rect' : 'circle',
-  }));
-  let frame = 0;
-  (function tick() {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of parts) {
-      p.vy += 0.5; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color;
-      if (p.shape === 'rect') ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
-      else { ctx.beginPath(); ctx.arc(0, 0, p.r / 2.4, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-    }
-    if (++frame < 150) requestAnimationFrame(tick); else c.remove();
-  })();
+  import('./patoparty.js').then((m) => m.patoParty({ count, say })).catch(() => {});
 }
+export const celebrate = confetti;
 
 /** "+2 pts" que sobe a partir de um elemento (ou do centro). */
 export function pointsPop(text, anchor) {

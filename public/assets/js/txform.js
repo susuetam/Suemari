@@ -2,7 +2,7 @@
 import { state, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
 import { budgetSnapshot, budgetCrossings } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
-import { modal, toast, toastError, pointsPop, $, $$ } from './ui.js';
+import { modal, toast, toastError, pointsPop, confetti, $, $$ } from './ui.js';
 import { cardInvoiceDue, isMonthly } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { cardArt, cardOwner, ownerAvatars } from './cardart.js';
@@ -619,6 +619,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       else if (editing) toast('Lançamento atualizado!', { emoji: '✏️' });
       else {
         pointsPop('+2 pts', anchor);
+        confetti({ count: 24, say: saved.kind === 'income' ? 'Dinheiro entrando! Quack!' : 'Anotadinho! +2 pts' });
         const m = methodInfo(saved.paymentMethod);
         toast(
           saved.kind === 'income'
