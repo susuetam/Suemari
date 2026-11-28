@@ -4,6 +4,7 @@ import { monthEntries, entriesFor, allEntries } from '../domain.js';
 import { esc, money, norm, dateLabel, monthLabel, addDays, addMonths, ymOf, parseMoney, centsToInput } from '../fmt.js';
 import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions, txTime, dayHeader } from '../txrow.js';
+import { swapKeepScroll, revealIn, collapseFrom } from '../listanim.js';
 import { avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
 
@@ -13,6 +14,10 @@ import { ICON } from '../icons.js';
 const EMPTY = { q: '', kind: '', category: '', owner: '', method: '', card: '', type: '', status: '', precision: '', min: '', max: '', from: '', to: '' };
 const f = { ...EMPTY, period: 'mes', sort: 'date-desc' };
 let limit = 60;
+const moreHtml = (n) => (n > limit || limit > 60 ? `<div class="more-row" style="margin-top:1rem">
+    ${n > limit ? `<button class="btn btn-soft" data-more>Carregar mais (${n - limit})</button>` : ''}
+    ${limit > 60 && n > 60 ? '<button class="btn btn-ghost" data-less>Mostrar menos</button>' : ''}
+  </div>` : '');
 let showMore = false;
 
 const PERIODS = [
@@ -159,7 +164,7 @@ function periodText(month) {
   return r ? `de ${esc(dateLabel(r[0].startsWith('0000') ? state.today : r[0]))} a ${esc(dateLabel(r[1].startsWith('9999') ? state.today : r[1]))}` : '';
 }
 
-function renderList(month) {
+function renderList(month, mode = '') {
   const list = filtered(month);
   let inc = 0, exp = 0;
   for (const e of list) e.tx.kind === 'income' ? (inc += e.cents) : (exp += e.cents);
@@ -195,12 +200,20 @@ function renderList(month) {
     flush();
   } else html = shown.map((e) => txRow(e.tx, showEntry ? e : null)).join('');
   const listEl = $('#list');
-  listEl.innerHTML = html;
-  listEl.querySelectorAll('.tx').forEach((r, i) => { if (i < 14) { r.style.animationDelay = `${i * 22}ms`; r.classList.add('fade-row'); } });
-  $('#more').innerHTML = list.length > limit || limit > 60 ? `<div class="more-row" style="margin-top:1rem">
-    ${list.length > limit ? `<button class="btn btn-soft" data-more>Carregar mais (${list.length - limit})</button>` : ''}
-    ${limit > 60 && list.length > 60 ? '<button class="btn btn-ghost" data-less>Mostrar menos</button>' : ''}
-  </div>` : '';
+  if (mode === 'more') {
+    revealIn(swapKeepScroll(listEl, html)); // só os novos entram, sem pular a página
+  } else if (mode === 'less') {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    const keep = tmp.children.length;
+    const anchor = $('#more');
+    collapseFrom(listEl, keep, anchor).then(() => { anchor.innerHTML = moreHtml(list.length); });
+    return;
+  } else {
+    listEl.innerHTML = html;
+    listEl.querySelectorAll('.tx').forEach((r, i) => { if (i < 14) { r.style.animationDelay = `${i * 22}ms`; r.classList.add('fade-row'); } });
+  }
+  $('#more').innerHTML = moreHtml(list.length);
 }
 
 function exportCsv(month) {
@@ -270,12 +283,8 @@ mountPage({
       const one = e.target.closest('[data-clear-one]');
       if (one) { f[one.dataset.clearOne] = ''; return redraw(false); }
       if (e.target.closest('[data-toggle-adv]')) { showMore = !showMore; return redraw(false); }
-      if (e.target.closest('[data-more]')) { limit += 60; renderList(curMonth); }
-      if (e.target.closest('[data-less]')) {
-        limit = 60;
-        renderList(curMonth);
-        document.querySelector('#list, .tx-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (e.target.closest('[data-more]')) { limit += 60; renderList(curMonth, 'more'); }
+      if (e.target.closest('[data-less]')) { e.target.closest('[data-less]').disabled = true; limit = 60; renderList(curMonth, 'less'); }
       if (e.target.closest('[data-csv]')) exportCsv(curMonth);
       if (e.target.closest('[data-clear]')) { Object.assign(f, EMPTY); redraw(false); }
     });

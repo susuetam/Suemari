@@ -2113,3 +2113,4 @@ html.reduce-motion .fi-bar s { animation: none; }
 .more-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
 .more-row > .btn { flex: 1 1 160px; justify-content: center; }
 .more-row .show-more { margin-top: 0; }
+.more-row:empty { display: none; }

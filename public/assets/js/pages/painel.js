@@ -10,6 +10,7 @@ import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
 import { billCalendar, billsView, setBillsView, pickDay } from '../billcal.js';
+import { swapKeepScroll, revealIn, collapseFrom } from '../listanim.js';
 import { petCard, forecastCard, splitCard, muralCard, betBanner, bindWidgets, celebrateBet } from '../widgets.js';
 
 const TIPS = [
@@ -109,11 +110,7 @@ function render(el, { month }) {
         <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
           ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
         </div>
-        <div class="tx-list" id="recent">${recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.')}</div>
-        ${rest > 0 || recentLimit > 8 ? `<div class="more-row">
-          ${rest > 0 ? `<button type="button" class="btn btn-soft show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
-          ${recentLimit > 8 && recent.length > 8 ? `<button type="button" class="btn btn-ghost show-less" data-less>Mostrar menos</button>` : ''}
-        </div>` : ''}
+        ${recentInner(recent, shown.length)}
       </div>
     </div>
 
@@ -178,6 +175,26 @@ function wrappedBanner(month) {
 }
 let recentTab = 'tudo';
 let recentLimit = 8;
+
+/** Lista de lançamentos do mês + botões mais/menos (redesenhada sozinha, sem mexer no resto da página). */
+function recentData(month) {
+  const sorted = [...monthEntries(state, month)].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
+  return { recent: shown.slice(0, recentLimit), total: shown.length };
+}
+function recentList(recent) {
+  return recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.');
+}
+function moreRow(shownCount, total) {
+  const rest = total - shownCount;
+  if (!(rest > 0 || shownCount > 8)) return '';
+  return `${rest > 0 ? `<button type="button" class="btn btn-soft show-more" data-more>Mostrar mais ${Math.min(rest, 15)} <span class="muted">(faltam ${rest})</span></button>` : ''}
+    ${shownCount > 8 ? '<button type="button" class="btn btn-ghost show-less" data-less>Mostrar menos</button>' : ''}`;
+}
+function recentInner(recent, total) {
+  return `<div class="tx-list" id="recent">${recentList(recent)}</div>
+        <div class="more-row" id="recent-more">${moreRow(recent.length, total)}</div>`;
+}
 let recentMonth = null;
 
 function billRow(b, i) {
@@ -258,19 +275,36 @@ mountPage({
         const cd = e.target.closest('[data-calday]');
         if (cd) { pickDay(cd.dataset.calday); render(el, { month: currentMonth() }); return; }
         const rt = e.target.closest('[data-rtab]');
-        if (rt) { recentTab = rt.dataset.rtab; recentLimit = 8; render(el, { month: currentMonth() }); }
-        if (e.target.closest('[data-less]')) {
+        if (rt) {
+          recentTab = rt.dataset.rtab; recentLimit = 8;
+          el.querySelectorAll('[data-rtab]').forEach((b) => { const on = b === rt; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+          const { recent, total } = recentData(currentMonth());
+          const list = el.querySelector('#recent');
+          list.innerHTML = recentList(recent);
+          el.querySelector('#recent-more').innerHTML = moreRow(recent.length, total);
+          revealIn([...list.children].slice(0, 12));
+          return;
+        }
+        const less = e.target.closest('[data-less]');
+        if (less) {
+          less.disabled = true;
           recentLimit = 8;
-          render(el, { month: currentMonth() });
-          // volta para o topo da lista, para não ficar perdido lá embaixo
-          el.querySelector('#recent')?.closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const { recent, total } = recentData(currentMonth());
+          const list = el.querySelector('#recent');
+          const tmp = document.createElement('div');
+          tmp.innerHTML = recentList(recent);
+          const anchor = el.querySelector('#recent-more');
+          collapseFrom(list, tmp.children.length, anchor).then(() => {
+            anchor.innerHTML = moreRow(recent.length, total);
+          });
           return;
         }
         if (e.target.closest('[data-more]')) {
-          const before = el.querySelectorAll('#recent .tx').length;
           recentLimit += 15;
-          render(el, { month: currentMonth() });
-          el.querySelectorAll('#recent .tx').forEach((r, i) => { if (i >= before) r.classList.add('fade-row'); });
+          const { recent, total } = recentData(currentMonth());
+          const added = swapKeepScroll(el.querySelector('#recent'), recentList(recent));
+          el.querySelector('#recent-more').innerHTML = moreRow(recent.length, total);
+          revealIn(added);
         }
       });
     }
