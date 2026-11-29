@@ -180,3 +180,16 @@ html[data-theme="dark"] .feature > span { background: var(--paper); }
 html[data-theme="dark"] .step b { color: #0a0a0a; box-shadow: 0 0 0 2px var(--lime-deep); }
 html[data-theme="dark"] .step { border-color: #333; }
 .hero h1 mark { display: inline-block; padding: .06em .2em .12em .26em; margin: .12em .04em 0; border-radius: .24em; line-height: 1; }
+
+/* ---------- ações do topo: Entrar (contorno) + Criar conta (limão), com respiro ---------- */
+.lp-actions { display: flex; align-items: center; gap: .6rem; flex: none; }
+.lp-actions .btn { padding: .6rem 1.15rem; border-radius: 999px; font-weight: 800; white-space: nowrap; }
+.nav-login { border: 1.5px solid rgba(255, 255, 255, .22); color: #fff; background: transparent; transition: border-color .2s, color .2s, background .2s; }
+.nav-login:hover { border-color: var(--lime); color: var(--lime); background: rgba(198, 244, 50, .06); }
+.lp-nav .brand { flex: none; }
+/* celular: o botão grande de começar já está logo abaixo, no topo fica só o Entrar */
+@media (max-width: 560px) {
+  .lp-nav { padding: .75rem 1rem; }
+  .lp-nav .nav-start { display: none; }
+  .lp-actions .btn { padding: .55rem 1.2rem; }
+}
