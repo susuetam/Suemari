@@ -4,3 +4,6 @@ data-demo/
 *.log
 .env
 .DS_Store
+# programa da skill impeccable baixado na hora (não versionar)
+.claude/skills/impeccable/scripts/bin/
+.impeccable/config.local.json
