@@ -159,7 +159,7 @@ function render(el) {
         <button class="btn btn-lime btn-lg" data-play>▶ Assistir</button>
       </div>
     </div>
-    <div class="wr-art" data-play role="button" aria-label="Assistir">${duckSvg('festa', petState(state).outfit, { size: 170 })}<span class="wr-play">▶</span></div>
+    <div class="wr-art" data-play role="button" tabindex="0" aria-label="Assistir">${duckSvg('festa', petState(state).outfit, { size: 170 })}<span class="wr-play">▶</span></div>
   </div>
   <div class="grid cols-4 wr-stats">
     <div class="card kpi"><span class="k-label">Saiu</span><span class="k-value num">${money(w.t.expense)}</span><span class="k-foot">${w.expCount} gastos</span></div>

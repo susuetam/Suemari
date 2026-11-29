@@ -48,10 +48,11 @@ function frame(page, title) {
   const avatars = state.users.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)}">${avatarHtml(u.avatar)}</span>`).join('');
   return `
   <div class="shell">
+    <a class="skip-link" href="#page">Pular para o conteúdo</a>
     <aside class="sidebar" aria-label="Menu principal">
       <span class="glass-sheen" aria-hidden="true"></span>
       <button class="side-toggle" type="button" data-side-toggle aria-label="Recolher menu" title="Recolher menu ( [ )"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <a class="brand" href="/app/painel"><img class="logo-dark" src="/assets/brand/suemari-glifo-escuro.svg" alt=""><img class="logo-light" src="/assets/brand/suemari-simbolo-color.svg" alt=""><b class="n-label">suemari</b></a>
+      <a class="brand" href="/app/painel"><img class="logo-dark" src="/assets/brand/suemari-glifo-escuro.svg" alt="" width="30" height="37"><img class="logo-light" src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30" height="30"><b class="n-label">suemari</b></a>
       <nav class="nav">
         ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(n.label)}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span><span class="n-label">${n.label}</span></a>`).join('')}
       </nav>
@@ -62,7 +63,7 @@ function frame(page, title) {
     </aside>
     <main class="main" id="main">
       <div class="mobile-head">
-        <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
+        <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30" height="30"><b>suemari</b></a>
         <div class="mh-right"><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
       </div>
       ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> com um casal fictício. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
@@ -70,7 +71,7 @@ function frame(page, title) {
         <div><h1>${esc(title)}</h1><p class="sub" id="page-sub"></p></div>
         <div class="top-actions" id="top-actions"></div>
       </header>
-      <div id="page" aria-live="polite"></div>
+      <div id="page" tabindex="-1"></div>
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
       ${NAV.filter((n) => !n.desktopOnly).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}"><span>${n.ico}</span>${n.label}</a>`).join('')}
@@ -204,6 +205,9 @@ function bindShellEvents(root, onMonthMove) {
     if ($('.fab-menu') && !e.target.closest('.fab-menu') && !e.target.closest('.fab')) toggleFabMenu(false);
   });
   document.addEventListener('keydown', (e) => {
+    // Enter/Espaço em qualquer elemento role="button" que não é <button> (quem já tratou chama preventDefault)
+    const fake = e.target.closest?.('[role="button"]:not(button)');
+    if (fake && !e.defaultPrevented && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fake.click(); return; }
     if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('.modal-backdrop')) return;
     if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openTxForm({ kind: 'expense' }); }

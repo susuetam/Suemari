@@ -40,7 +40,7 @@
   padding: calc(1rem + env(safe-area-inset-top)) clamp(1.1rem, 4vw, 2.4rem) calc(1.6rem + env(safe-area-inset-bottom));
 }
 .login-top { display: flex; align-items: center; justify-content: space-between; animation: fade-in .6s ease both; }
-.back-home { color: var(--text-soft); text-decoration: none; font-size: .86rem; font-weight: 700; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--glass-line); transition: all .2s; }
+.back-home { color: var(--text-soft); text-decoration: none; font-size: .86rem; font-weight: 700; padding: .45rem .8rem; border-radius: 999px; border: 1px solid var(--glass-line); transition: background-color .2s, border-color .2s, color .2s, transform .2s; }
 .back-home:hover { color: var(--lime); border-color: var(--lime); }
 
 /* ---------- herói: mascote, título, faixa ---------- */
@@ -100,7 +100,7 @@
 @keyframes spin { to { --spin: 360deg; } }
 
 .dots { display: flex; gap: .35rem; margin-bottom: .9rem; }
-.dots i { height: 6px; width: 18px; border-radius: 999px; background: rgba(255, 255, 255, .18); transition: all .4s var(--ease-pop); }
+.dots i { height: 6px; width: 18px; border-radius: 999px; background: rgba(255, 255, 255, .18); transition: width .4s var(--ease-pop), background-color .4s var(--ease-pop); }
 .auth-card[data-step="1"] .dots i:nth-child(1), .auth-card[data-step="2"] .dots i { width: 34px; background: var(--lime); }
 
 .step { display: grid; gap: .3rem; }

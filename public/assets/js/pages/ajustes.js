@@ -8,7 +8,7 @@ import { mountMerchantManager } from '../merchants.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
-const motionPref = () => { try { return localStorage.getItem('suemari:motion') || 'ligadas'; } catch { return 'ligadas'; } };
+const motionPref = () => { try { return localStorage.getItem('suemari:motion') || 'sistema'; } catch { return 'sistema'; } };
 function applyMotion(pref) {
   try { localStorage.setItem('suemari:motion', pref); } catch { /* ok */ }
   const reduce = pref === 'reduzidas' || (pref === 'sistema' && matchMedia('(prefers-reduced-motion: reduce)').matches);

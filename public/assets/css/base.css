@@ -67,6 +67,12 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.15; letter-spacing: -.02em; }
 p { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 :focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 2px; border-radius: 6px; }
+/* toque: sem atraso de duplo toque e sem o flash cinza do celular */
+button, a, label, summary, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* atalho de teclado: aparece só quando recebe foco */
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 1000; padding: .6rem 1rem; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 800; text-decoration: none; transition: top .15s; }
+.skip-link:focus-visible { top: 12px; }
+#page:focus { outline: none; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .small { font-size: .86rem; }
@@ -140,7 +146,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .chips label {
   display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .75rem;
   border: 1.5px solid var(--border); border-radius: 999px; cursor: pointer; font-size: .86rem; font-weight: 600;
-  background: var(--paper); transition: all .15s var(--ease-pop); user-select: none;
+  background: var(--paper); transition: background-color .15s var(--ease-pop), border-color .15s var(--ease-pop), color .15s var(--ease-pop), box-shadow .15s var(--ease-pop), transform .15s var(--ease-pop), opacity .15s var(--ease-pop); user-select: none;
 }
 .chips label:hover { border-color: var(--ink); }
 .chips input:checked + label { background: var(--lime); border-color: var(--ink); transform: scale(1.04); }
@@ -206,7 +212,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   display: grid; place-items: center; padding: 1rem; animation: fade .2s ease;
 }
 .modal {
-  width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; background: var(--paper);
+  width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain; background: var(--paper);
   border-radius: 26px; box-shadow: var(--shadow-lg); animation: pop .3s var(--ease-pop);
 }
 .modal.sm { width: min(440px, 100%); }

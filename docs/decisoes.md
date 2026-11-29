@@ -3,6 +3,10 @@
 Uma linha por decisão: o quê, por quê e quando. A mais nova em cima. Serve de memória entre sessões
 (o Claude lê isto em vez de redescobrir o motivo de cada escolha no código).
 
+- **2026-11-29 · Animações seguem o sistema por padrão.** Antes vinham sempre ligadas; agora quem ativou
+  "reduzir movimento" no celular ou computador já recebe a versão calma. Em Ajustes dá para forçar ligadas.
+- **2026-11-29 · Revisão de interface com a skill `web-design-guidelines`** (em `.claude/skills/`). Rode de
+  novo ao mexer em telas: "revise a UI com web-design-guidelines".
 - **2026-11-28 · Chat do Patolino: conversa simples é respondida no navegador.** Oi, piada, obrigado e
   "quem é você" (mensagens curtas) não dependem dos dados, então não vão para a IA. Perguntas sobre dinheiro
   continuam indo para a IA: as regras do motor local são amplas demais para responder sozinhas com qualidade.

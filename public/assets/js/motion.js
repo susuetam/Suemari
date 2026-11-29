@@ -21,8 +21,8 @@
   // barra lateral recolhida (computador)
   try { if (localStorage.getItem('suemari:side') === 'recolhida') document.documentElement.classList.add('side-collapsed'); } catch (e) { /* ok */ }
 
-  var pref = 'ligadas';
-  try { pref = localStorage.getItem('suemari:motion') || 'ligadas'; } catch (e) { /* ok */ }
+  var pref = 'sistema';
+  try { pref = localStorage.getItem('suemari:motion') || 'sistema'; } catch (e) { /* ok */ }
   var systemReduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var reduce = pref === 'reduzidas' || (pref === 'sistema' && systemReduce);
   if (reduce) document.documentElement.classList.add('reduce-motion');
