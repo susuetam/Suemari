@@ -27,6 +27,14 @@ function circleSwap(apply, ev, nextBg) {
   const x = ev && ev.clientX ? ev.clientX : innerWidth - 40;
   const y = ev && ev.clientY ? ev.clientY : 40;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  if (WEBKIT) {
+    // iPhone: as cores do app inteiro mudam suavemente, sem fotos da tela (nada some nem pisca)
+    busy = true;
+    html.classList.add('theme-morph');
+    apply();
+    setTimeout(() => { html.classList.remove('theme-morph'); busy = false; }, 650);
+    return;
+  }
   if (document.startViewTransition) {
     busy = true;
     // o círculo é desenhado pelo CSS (começa fechado já no 1º quadro, sem piscar)

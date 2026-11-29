@@ -356,3 +356,42 @@ html.vt-webkit .mobile-head { view-transition-name: vt-head !important; }
 html.vt-webkit::view-transition-group(vt-nav), html.vt-webkit::view-transition-group(vt-fab), html.vt-webkit::view-transition-group(vt-head) { animation: none; z-index: 3; }
 html.vt-webkit::view-transition-old(vt-nav), html.vt-webkit::view-transition-old(vt-fab), html.vt-webkit::view-transition-old(vt-head) { display: none; }
 html.vt-webkit::view-transition-new(vt-nav), html.vt-webkit::view-transition-new(vt-fab), html.vt-webkit::view-transition-new(vt-head) { animation: none; }
+
+/* Safari/iPhone: em vez das "fotos" da transição (que lá fazem coisas sumirem), as cores do
+   tema/paleta mudam aos poucos, sozinhas, em todo o app (cores registradas com @property) */
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #0a0a0a; }
+@property --hover { syntax: '<color>'; inherits: true; initial-value: #fafaf8; }
+@property --baseline { syntax: '<color>'; inherits: true; initial-value: #c9c9c4; }
+@property --bar-2 { syntax: '<color>'; inherits: true; initial-value: #3a3a3a; }
+@property --ink-2 { syntax: '<color>'; inherits: true; initial-value: #1c1c1c; }
+@property --paper { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #f4f4f2; }
+@property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #ecece8; }
+@property --lime-soft { syntax: '<color>'; inherits: true; initial-value: #f1fcd2; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #5c5c5c; }
+@property --muted-2 { syntax: '<color>'; inherits: true; initial-value: #8a8a86; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: #e7e7e4; }
+@property --sue-soft { syntax: '<color>'; inherits: true; initial-value: #e3eefc; }
+@property --mari-soft { syntax: '<color>'; inherits: true; initial-value: #fdebe1; }
+@property --casal-soft { syntax: '<color>'; inherits: true; initial-value: #dcf6ef; }
+@property --income { syntax: '<color>'; inherits: true; initial-value: #6a4ce2; }
+@property --income-soft { syntax: '<color>'; inherits: true; initial-value: #ece8fc; }
+@property --expense { syntax: '<color>'; inherits: true; initial-value: #ec4647; }
+@property --expense-soft { syntax: '<color>'; inherits: true; initial-value: #fde6e6; }
+@property --good { syntax: '<color>'; inherits: true; initial-value: #138a36; }
+@property --good-soft { syntax: '<color>'; inherits: true; initial-value: #e1f4e6; }
+@property --warn { syntax: '<color>'; inherits: true; initial-value: #a86500; }
+@property --warn-soft { syntax: '<color>'; inherits: true; initial-value: #fff1d6; }
+@property --bad { syntax: '<color>'; inherits: true; initial-value: #c8261f; }
+@property --bad-soft { syntax: '<color>'; inherits: true; initial-value: #fde4e2; }
+@property --glass-bg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, .52); }
+@property --glass-border { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, .75); }
+@property --glass-edge { syntax: '<color>'; inherits: true; initial-value: rgba(10, 10, 10, .08); }
+@property --side-fg { syntax: '<color>'; inherits: true; initial-value: #0a0a0a; }
+@property --side-muted { syntax: '<color>'; inherits: true; initial-value: #55554f; }
+@property --side-hover { syntax: '<color>'; inherits: true; initial-value: rgba(10, 10, 10, .06); }
+@property --jar-bg { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, .55); }
+@property --jar-line { syntax: '<color>'; inherits: true; initial-value: #cfd3c9; }
+@property --jar-lid { syntax: '<color>'; inherits: true; initial-value: #bfc4b8; }
+html.theme-morph { transition: --ink .55s cubic-bezier(.4,0,.2,1), --hover .55s cubic-bezier(.4,0,.2,1), --baseline .55s cubic-bezier(.4,0,.2,1), --bar-2 .55s cubic-bezier(.4,0,.2,1), --ink-2 .55s cubic-bezier(.4,0,.2,1), --paper .55s cubic-bezier(.4,0,.2,1), --bg .55s cubic-bezier(.4,0,.2,1), --bg-2 .55s cubic-bezier(.4,0,.2,1), --lime-soft .55s cubic-bezier(.4,0,.2,1), --muted .55s cubic-bezier(.4,0,.2,1), --muted-2 .55s cubic-bezier(.4,0,.2,1), --border .55s cubic-bezier(.4,0,.2,1), --sue-soft .55s cubic-bezier(.4,0,.2,1), --mari-soft .55s cubic-bezier(.4,0,.2,1), --casal-soft .55s cubic-bezier(.4,0,.2,1), --income .55s cubic-bezier(.4,0,.2,1), --income-soft .55s cubic-bezier(.4,0,.2,1), --expense .55s cubic-bezier(.4,0,.2,1), --expense-soft .55s cubic-bezier(.4,0,.2,1), --good .55s cubic-bezier(.4,0,.2,1), --good-soft .55s cubic-bezier(.4,0,.2,1), --warn .55s cubic-bezier(.4,0,.2,1), --warn-soft .55s cubic-bezier(.4,0,.2,1), --bad .55s cubic-bezier(.4,0,.2,1), --bad-soft .55s cubic-bezier(.4,0,.2,1), --glass-bg .55s cubic-bezier(.4,0,.2,1), --glass-border .55s cubic-bezier(.4,0,.2,1), --glass-edge .55s cubic-bezier(.4,0,.2,1), --side-fg .55s cubic-bezier(.4,0,.2,1), --side-muted .55s cubic-bezier(.4,0,.2,1), --side-hover .55s cubic-bezier(.4,0,.2,1), --jar-bg .55s cubic-bezier(.4,0,.2,1), --jar-line .55s cubic-bezier(.4,0,.2,1), --jar-lid .55s cubic-bezier(.4,0,.2,1); }
+html.theme-morph body, html.theme-morph .shell::before { transition: background-color .55s cubic-bezier(.4,0,.2,1), opacity .55s; }
