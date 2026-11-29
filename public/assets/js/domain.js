@@ -533,6 +533,6 @@ export function cardInsights(state, key) {
     .filter((x) => x.last >= ym && x.last <= addMonths(ym, 3)).sort((a, b) => a.last.localeCompare(b.last));
   if (ending[0]) out.push({ emoji: '🎉', tone: 'good', text: `“${ending[0].t.name}” termina de ser paga em ${ending[0].last.split('-').reverse().join('/')}. Libera ${Math.round(ending[0].t.amountCents / ending[0].t.installments / 100)} reais por mês.` });
   const subs = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === key && monthlyActiveIn(t, u.openYm));
-  if (subs.length) out.push({ emoji: '🔁', tone: 'info', text: `${subs.length} assinatura(s) mensais neste cartão somando ${(subs.reduce((s, t) => s + t.amountCents, 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês.` });
+  if (subs.length) out.push({ emoji: '🔁', tone: 'info', text: `${subs.length} ${subs.length === 1 ? 'assinatura mensal' : 'assinaturas mensais'} neste cartão somando ${(subs.reduce((s, t) => s + t.amountCents, 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês.` });
   return out;
 }

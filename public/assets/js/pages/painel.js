@@ -44,7 +44,7 @@ function soloScore(month, myS, st, lvl) {
           <div><b class="ss-pts num">${myS.month}<small> pts</small></b><span class="small" style="color:#b8b8b3">${myS.total} no total · ${lvl.emoji} ${esc(lvl.name)}</span></div></div>
         <div class="ss-bar" role="img" aria-label="${pct}% até o próximo nível"><i style="width:${pct}%"></i></div>
         <div class="row" style="justify-content:space-between;margin-top:.8rem;flex-wrap:wrap">
-          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} dia(s) seguidos${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
+          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} ${st.current === 1 ? 'dia seguido' : 'dias seguidos'}${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
           <span class="small" style="color:#b8b8b3">${next ? `faltam ${next - myS.total} pts para subir` : 'nível máximo!'}</span>
         </div>
       </div>`;
@@ -81,7 +81,7 @@ function render(el, { month }) {
   const totalPts = myS.month + otS.month;
   const lvl = level(myS.total);
 
-  if (recentMonth !== month) { recentMonth = month; recentLimit = 8; }
+  if (recentMonth !== month) { recentMonth = month; recentLimit = 5; billsOpen = false; }
   const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
   const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
   const nInc = sorted.length - nExp;
@@ -106,7 +106,7 @@ function render(el, { month }) {
   ${betBanner(month)}
   ${wrappedBanner(month)}
   ${toCopy.length ? `<div class="banner" style="margin-bottom:1.1rem">
-      <p>📌 Você tem <b>${toCopy.length} lançamento(s) fixo(s)</b> de ${esc(monthName(addMonths(month, -1)))} que ainda não estão em ${esc(monthName(month))}.</p>
+      <p>📌 Você tem <b>${toCopy.length} ${toCopy.length === 1 ? 'lançamento fixo' : 'lançamentos fixos'}</b> de ${esc(monthName(addMonths(month, -1)))} que ainda não estão em ${esc(monthName(month))}.</p>
       <button class="btn btn-primary btn-sm" data-copy-fixed>Lançar fixos em ${esc(monthName(month))}</button>
     </div>` : ''}
 
@@ -120,20 +120,21 @@ function render(el, { month }) {
         <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
       </div>
 
-      ${forecastCard(month)}
-
       <div class="card" id="bills-card">
         <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><div class="bills-head-r"><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span>
           <div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
         ${billsBulk(bills, month)}
         ${billsView() === 'calendario' ? billCalendar(month, bills) : bills.length ? `
           ${paidCount === bills.length ? `<div class="all-paid">🎉 Todas as contas do mês pagas! ${couple ? 'Vocês arrasam.' : 'Você arrasa.'}</div>` : `
-          <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada(s)</b>` : 'tudo em dia ✨'}</span></div>`}
+          <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada${lateCount > 1 ? 's' : ''}</b>` : 'tudo em dia ✨'}</span></div>`}
           <div class="progress lime" style="margin-bottom:.6rem"><i style="width:${billsCents ? (paidCents / billsCents) * 100 : 0}%"></i></div>
-          <div class="checklist">${bills.map((b, i) => billRow(b, i)).join('')}</div>
+          <div class="checklist">${(billsOpen ? bills : bills.slice(0, BILLS_MIN)).map((b, i) => billRow(b, i)).join('')}</div>
+          ${bills.length > BILLS_MIN ? `<button type="button" class="btn btn-soft btn-sm bills-more" data-bills-more aria-expanded="${billsOpen}">${billsOpen ? 'Mostrar menos' : `Ver todas as ${bills.length} contas`}</button>` : ''}
           <p class="tiny muted" style="margin-top:.6rem">Pagou antes do vencimento? Marque na hora: conta adiantada também vale +5 pts. Dá para avançar o mês ali em cima e já marcar as do mês que vem.</p>`
         : emptyState('🧘', 'Nenhuma conta fixa neste mês', 'Contas marcadas como “Fixo” (luz, aluguel, assinaturas, débitos automáticos…) aparecem aqui com o “Paguei”.')}
       </div>
+
+      ${forecastCard(month)}
 
       <div class="card">
         <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><span class="ch-acts">${sorted.length ? selectButtonHtml('link-btn') : ''}<a href="/app/historico?m=${month}">Ver histórico →</a></span></div>
@@ -157,7 +158,7 @@ function render(el, { month }) {
           <i class="${me.color}" style="width:${totalPts ? (myS.month / totalPts) * 100 : 50}%"></i><i class="${other.color}" style="width:${totalPts ? (otS.month / totalPts) * 100 : 50}%"></i>
         </div>
         <div class="row" style="justify-content:space-between;margin-top:1rem;flex-wrap:wrap">
-          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} dia(s) seguidos${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
+          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} ${st.current === 1 ? 'dia seguido' : 'dias seguidos'}${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
           <span class="small" style="color:#b8b8b3">${lvl.emoji} ${esc(lvl.name)}</span>
         </div>
       </div>` : soloScore(month, myS, st, lvl)}
@@ -183,7 +184,7 @@ function render(el, { month }) {
 
   el.querySelectorAll('[data-count]').forEach((k) => countUp(k, Number(k.dataset.count), money));
   const allPaid = bills.length > 0 && paidCount === bills.length;
-  if (lastMonth === month && wasAllPaid === false && allPaid) { confetti({ count: 160 }); toast('Todas as contas do mês pagas! 🎉', { emoji: '🏆' }); }
+  if (lastMonth === month && wasAllPaid === false && allPaid) { confetti({ count: 160, say: 'Todas as contas do mês pagas! 🏆' }); toast('Todas as contas do mês pagas! 🎉', { emoji: '🏆' }); }
   wasAllPaid = allPaid;
   lastMonth = month;
   celebrateBet(el);
@@ -204,7 +205,7 @@ function wrappedBanner(month) {
     <span class="btn btn-primary btn-sm">Assistir ▶</span></a>`;
 }
 let recentTab = 'tudo';
-let recentLimit = 8;
+let recentLimit = 5;
 
 /** Lista de lançamentos do mês + botões mais/menos (redesenhada sozinha, sem mexer no resto da página). */
 function recentData(month) {
@@ -228,6 +229,9 @@ function recentInner(recent, total) {
 let recentMonth = null;
 
 // ---------- contas: pagar / desmarcar todas de uma vez ----------
+// no Painel aparecem as mais urgentes (atrasadas → a pagar → pagas); o resto fica em "Ver todas"
+const BILLS_MIN = 5;
+let billsOpen = false;
 const itemOf = (b) => ({ id: b.tx.id, month: b.entry?.ym });
 const sumCents = (list) => list.reduce((x, b) => x + b.cents, 0);
 /** Grupos de contas para as ações em lote (do mês mostrado no Painel). */
@@ -331,7 +335,7 @@ async function copyFixed(month) {
   try {
     const created = await createTxBulk(items);
     confetti({ count: 80 });
-    toast(`${created.length} lançamento(s) fixo(s) adicionados em ${monthName(month)}. Confira os valores estimados!`, { emoji: '📌' });
+    toast(`${created.length} ${created.length === 1 ? 'lançamento fixo adicionado' : 'lançamentos fixos adicionados'} em ${monthName(month)}. Confira os valores estimados!`, { emoji: '📌' });
   } catch (err) {
     toastError(err);
   }
@@ -357,6 +361,13 @@ mountPage({
           const b = lastBills[Number(box.dataset.bill)];
           if (b) togglePay(b.tx, b.entry, box);
         }
+        if (e.target.closest('[data-bills-more]')) {
+          billsOpen = !billsOpen;
+          const y = el.querySelector('#bills-card').getBoundingClientRect().top;
+          render(el, { month: currentMonth() });
+          if (!billsOpen) { const nt = el.querySelector('#bills-card').getBoundingClientRect().top; if (nt < 0 || nt !== y) el.querySelector('#bills-card').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+          return;
+        }
         const ba = e.target.closest('[data-bills-all]');
         if (ba) return billsAll(ba.dataset.billsAll, el);
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
@@ -366,7 +377,7 @@ mountPage({
         if (cd) { pickDay(cd.dataset.calday); render(el, { month: currentMonth() }); return; }
         const rt = e.target.closest('[data-rtab]');
         if (rt) {
-          recentTab = rt.dataset.rtab; recentLimit = 8;
+          recentTab = rt.dataset.rtab; recentLimit = 5;
           el.querySelectorAll('[data-rtab]').forEach((b) => { const on = b === rt; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
           const { recent, total } = recentData(currentMonth());
           const list = el.querySelector('#recent');

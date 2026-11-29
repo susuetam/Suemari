@@ -87,7 +87,7 @@ async function authRoutes(ctx) {
 
   // Demonstração pública: lista o casal fictício e entra sem senha.
   if (method === 'GET' && path === '/api/auth/demo-info') {
-    if (!DEMO) throw new HttpError(404, 'Não encontrado.');
+    if (!DEMO) return { demo: false };
     return { demo: true, users: USERS.map((u) => ({ email: u.email, name: u.name, avatar: u.avatar, color: u.color })) };
   }
   if (method === 'POST' && path === '/api/auth/demo') {

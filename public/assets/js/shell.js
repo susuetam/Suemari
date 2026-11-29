@@ -2,7 +2,7 @@
 import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth, isCouple } from './store.js';
 import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';
-import { $, toastError, celebrateUnlock } from './ui.js';
+import { $, toastError, celebrateUnlock, modal } from './ui.js';
 import { openTxForm } from './txform.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { toggleTheme, themeIcon } from './theme.js';
@@ -21,6 +21,26 @@ const NAV = [
   { key: 'patolino', href: '/app/patolino', ico: '🦆', label: 'Patolino' },
   { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
 ];
+
+// celular: 4 abas principais + "Mais" (as demais telas, Ajustes incluído)
+const MAIN_TABS = ['painel', 'historico', 'cartoes', 'metas'];
+const moreActive = (page) => !MAIN_TABS.includes(page);
+
+function openMore() {
+  const items = NAV.filter((n) => !MAIN_TABS.includes(n.key));
+  const { root, close } = modal({
+    title: 'Mais',
+    size: 'sm',
+    body: `<nav class="more-grid" aria-label="Mais telas">${items.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${document.querySelector(`.nav a[data-nav="${n.key}"].active`) ? 'on' : ''}"><span class="mg-ico" aria-hidden="true">${n.ico}</span><b>${esc(navLabel(n))}</b><small>${esc(MORE_HINT[n.key] || '')}</small></a>`).join('')}</nav>`,
+  });
+  root.querySelector('.more-grid').addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
+}
+const MORE_HINT = {
+  relatorios: 'Para onde foi o dinheiro',
+  placar: 'Pontos, nível e medalhas',
+  patolino: 'Seu pato e o chat',
+  ajustes: 'Perfil, tamanho da tela, notificações',
+};
 
 const withMonth = (href) => {
   const m = new URLSearchParams(location.search).get('m');
@@ -76,10 +96,11 @@ function frame(page, title) {
         <div><h1>${esc(title)}</h1><p class="sub" id="page-sub"></p></div>
         <div class="top-actions" id="top-actions"></div>
       </header>
-      <div id="page" aria-live="polite"></div>
+      <div id="page"></div>
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
-      ${NAV.filter((n) => !n.desktopOnly).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}"><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
+      ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
+      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more aria-haspopup="dialog"><span>☰</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;
@@ -202,6 +223,7 @@ function bindShellEvents(root, onMonthMove) {
       return;
     }
     if (e.target.closest('.fab')) return toggleFabMenu();
+    if (e.target.closest('[data-more]')) return openMore();
     if (e.target.closest('[data-side-toggle]')) { toggleSidebar(); return; }
     const tt = e.target.closest('[data-theme-toggle]');
     if (tt) { toggleTheme(e); return; }

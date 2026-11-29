@@ -72,7 +72,7 @@ function render(el, { month }) {
     <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas</span><span class="k-value num">${money(t.income)}</span><span class="k-foot">${inc.length} lançamento(s)</span></div>
     <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas</span><span class="k-value num">${money(t.expense)}</span><span class="k-foot">${exp.length} lançamento(s)</span></div>
     <div class="card kpi dark"><span class="k-label">Saldo</span><span class="k-value num">${money(t.balance)}</span><span class="k-foot">${t.income ? `${pct(Math.max(0, t.savingsRate))} da renda guardada` : '—'}</span></div>
-    <div class="card kpi"><span class="k-label">💳 Fatura(s) do mês</span><span class="k-value num">${money(creditThis)}</span><span class="k-foot">${money(futureTotal)} em parcelas futuras${subsTotal ? ` + ${money(subsTotal)}/mês de assinaturas` : ''}</span></div>
+    <div class="card kpi"><span class="k-label">💳 Faturas do mês</span><span class="k-value num">${money(creditThis)}</span><span class="k-foot">${money(futureTotal)} em parcelas futuras${subsTotal ? ` + ${money(subsTotal)}/mês de assinaturas` : ''}</span></div>
   </div>
 
   <div class="card" style="margin-bottom:1.1rem"><div class="card-head"><h3>📖 ${we('Resumo do casal', 'Resumo do mês')}</h3></div><p class="story">${story(month, t, prev, cats, prevCats)}</p></div>
@@ -128,7 +128,7 @@ function render(el, { month }) {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ativa(s) · ${money(subsTotal)}/mês</span></div>
+      <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ${subs.length === 1 ? 'ativa' : 'ativas'} · ${money(subsTotal)}/mês</span></div>
       ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${txIconHtml(t, '')} ${esc(t.name)}</td><td class="muted">${t.autoDay
         ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
         : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(monthCents(t, month))}</b></td></tr>`).join('')}</tbody></table>

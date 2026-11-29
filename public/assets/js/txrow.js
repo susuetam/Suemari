@@ -286,7 +286,7 @@ export function dayHeader(date, net = null) {
   return `<div class="tx-day${rel === 'Hoje' ? ' is-today' : ''}${date > state.today ? ' is-future' : ''}">
     <span class="d-badge" aria-hidden="true"><b>${d}</b><i>${WD_SHORT[wd]}</i></span>
     <span class="d-title"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
-    ${net == null ? '' : `<span class="d-net num ${tone}">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>`}
+    ${net == null || net === 0 ? '' : `<span class="d-net num ${tone}">${net >= 0 ? '+' : '−'}${money(Math.abs(net))}</span>`}
   </div>`;
 }
 

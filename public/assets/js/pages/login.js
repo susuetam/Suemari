@@ -16,8 +16,22 @@ function show(id) {
   document.querySelectorAll('input[name=email][type=email].hidden').forEach((i) => (i.value = email));
   setTimeout(() => $(`#${id} input:not(.hidden)`)?.focus(), 30);
 }
+// o erro aponta o campo certo: borda vermelha, leitor de tela avisado e foco nele
+function fieldFor(msg) {
+  const step = document.querySelector('.step:not(.hidden)');
+  if (!step || !msg) return null;
+  if (/código/i.test(msg)) return step.querySelector('#code');
+  if (/confer/i.test(msg)) return step.querySelector('#confirm, #reset-confirm');
+  if (/senha/i.test(msg)) return step.querySelector('input[type="password"]');
+  if (/e-mail/i.test(msg)) return step.querySelector('input[type="email"]:not(.hidden)');
+  if (/nome|chamad/i.test(msg)) return step.querySelector('#name');
+  return null;
+}
 function error(msg) {
+  document.querySelectorAll('[aria-invalid="true"]').forEach((x) => x.removeAttribute('aria-invalid'));
   $('#err').textContent = msg;
+  const f = fieldFor(msg);
+  if (f) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-errormessage', 'err'); f.focus(); }
   $('.auth-card').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 280 });
 }
 async function busy(form, fn) {

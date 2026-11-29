@@ -184,7 +184,7 @@ export function localAnswer(question) {
     const sum = sel.reduce((s, e) => s + e.cents, 0);
     const prevSum = monthEntries(state, addMonths(ym, -1), 'expense').filter((e) => e.tx.category === cat.key && visible(e) && (!who || e.tx.owner === who)).reduce((s, e) => s + e.cents, 0);
     const cmp = prevSum ? ` No mês anterior foi ${money(prevSum)} (${sum >= prevSum ? '+' : '-'}${Math.abs(Math.round(((sum - prevSum) / prevSum) * 100))}%).` : '';
-    return `${cat.label}${who ? ` (${nameOf(who)})` : ''} em ${ml}: ${money(sum)} em ${sel.length} lançamento(s).${cmp}`;
+    return `${cat.label}${who ? ` (${nameOf(who)})` : ''} em ${ml}: ${money(sum)} em ${sel.length} ${sel.length === 1 ? 'lançamento' : 'lançamentos'}.${cmp}`;
   }
 
   if (/receita|entrou|ganh|salario|renda/.test(q)) return `Em ${ml} entraram ${money(t.income)}.\n${list(sumBy(all.filter((e) => e.tx.kind === 'income'), (e) => e.tx.name).slice(0, 6).map((x) => `${x.key}: ${money(x.cents)}`))}`;

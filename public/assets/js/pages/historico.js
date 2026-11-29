@@ -174,7 +174,7 @@ function renderList(month, mode = '') {
     ? active.map((k) => `<button type="button" class="achip" data-clear-one="${k}" aria-label="Remover filtro ${esc(chipLabel(k))}">${esc(chipLabel(k))} ${ICON.close}</button>`).join('') + '<button type="button" class="link-clear" data-clear>Limpar tudo</button>'
     : '';
   $('#summary').innerHTML = `
-    <span><b>${list.length}</b> lançamento(s) ${periodText(month)}</span>
+    <span><b>${list.length}</b> ${list.length === 1 ? 'lançamento' : 'lançamentos'} ${periodText(month)}</span>
     <span style="color:var(--income)">Receitas <b>${money(inc)}</b></span>
     <span style="color:var(--expense)">Despesas <b>${money(exp)}</b></span>
     <span>Saldo <b>${money(inc - exp)}</b></span>

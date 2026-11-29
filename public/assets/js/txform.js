@@ -137,6 +137,15 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     const isExp = k === 'expense';
     const cats = isExp ? state.catalog.EXPENSE_CATEGORIES : state.catalog.INCOME_CATEGORIES;
     const cat = base.category && cats.some((c) => c.key === base.category) ? base.category : null;
+    // categorias mais usadas primeiro; as demais ficam em "Mais categorias" (menos coisa na tela)
+    const useCount = {};
+    for (const t of state.transactions) if (t.kind === (isExp ? 'expense' : 'income')) useCount[t.category] = (useCount[t.category] || 0) + 1;
+    const ranked = [...cats].sort((a, b) => (useCount[b.key] || 0) - (useCount[a.key] || 0));
+    const TOP_CATS = 8;
+    const topKeys = new Set(ranked.slice(0, TOP_CATS).map((c) => c.key));
+    if (cat) topKeys.add(cat);
+    const catsTop = cats.filter((c) => topKeys.has(c.key));
+    const catsRest = cats.filter((c) => !topKeys.has(c.key));
     return `
     <form id="txf" novalidate class="stack ${scope === 'mes' ? 'scope-month' : ''}" style="gap:1.1rem">
       ${monthEntry ? `<div class="scope-box">
@@ -164,9 +173,9 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
           <div class="money-input"><span>R$</span><input class="input num" id="f-amount" name="amount" inputmode="decimal" placeholder="0,00" required value="${base.amountCents ? centsToInput(base.amountCents) : ''}"></div>
         </div>
         <div class="field f-precision">
-          <span class="label">O valor é…</span>
-          <div class="seg" role="radiogroup" aria-label="Valor certo ou estimado">
-            ${radio('precision', 'exato', '✅ Certo', base.precision !== 'estimado')}${radio('precision', 'estimado', '≈ Estimado', base.precision === 'estimado')}
+          <span class="label">Esse valor é…</span>
+          <div class="seg" role="radiogroup" aria-label="Valor exato ou aproximado">
+            ${radio('precision', 'exato', '✅ Exato', base.precision !== 'estimado')}${radio('precision', 'estimado', '≈ Aproximado', base.precision === 'estimado')}
           </div>
           <span class="hint" id="precision-hint"></span>
         </div>
@@ -175,7 +184,9 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       <div class="field">
         <span class="label">Categoria</span>
         <div class="chips" role="radiogroup" aria-label="Categoria">
-          ${cats.map((c) => radio('category', c.key, `${c.emoji} ${esc(c.label)}`, c.key === cat)).join('')}
+          ${catsTop.map((c) => radio('category', c.key, `${c.emoji} ${esc(c.label)}`, c.key === cat)).join('')}
+          ${catsRest.length ? `<span class="cats-rest" hidden>${catsRest.map((c) => radio('category', c.key, `${c.emoji} ${esc(c.label)}`, false)).join('')}</span>
+          <button type="button" class="chip-more" data-cats-more aria-expanded="false">＋ Mais categorias (${catsRest.length})</button>` : ''}
         </div>
       </div>
 
@@ -448,7 +459,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     const hit = list.find(([re]) => re.test(n));
     if (hit) {
       const r = root.querySelector(`input[name=category][value="${hit[1]}"]`);
-      if (r && !r.checked) { r.checked = true; r.nextElementSibling.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
+      if (r && !r.checked) { r.checked = true; showCatsRest(r); r.nextElementSibling.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
     }
     if (k === 'expense' && !val('merchant')) {
       const mem = known.find((x) => x.key === mkey(val('name')));
@@ -457,13 +468,21 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     }
   }
 
+  /** Mostra as categorias menos usadas (quando a pessoa pede ou quando uma delas foi escolhida sozinha). */
+  function showCatsRest(r) {
+    const rest = root.querySelector('.cats-rest');
+    if (!rest || (r && !rest.contains(r))) return;
+    rest.hidden = false;
+    root.querySelector('[data-cats-more]')?.remove();
+  }
+
   /** Escolheu um estabelecimento já usado: traz a categoria (e o nome, se estiver vazio). */
   function recallMerchant(mem, fillName = true) {
     if (!mem) return;
     if (fillName && !val('name').trim() && mem.name) $('#f-name', root).value = mem.name;
     if (!touchedCategory && mem.category) {
       const r = root.querySelector(`input[name=category][value="${mem.category}"]`);
-      if (r && !r.checked) { r.checked = true; r.nextElementSibling?.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
+      if (r && !r.checked) { r.checked = true; showCatsRest(r); r.nextElementSibling?.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1.04)' }], { duration: 300 }); }
     }
     root.querySelectorAll('.m-chip').forEach((c) => c.classList.toggle('on', mkey(c.dataset.merchant) === mem.key));
   }
@@ -659,6 +678,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-scan]')) { close(); import('./scan.js').then((m) => m.scanReceipt(openTxForm)); return; }
     if (e.target.closest('[data-m-all]')) { togglePanel(); return; }
+    if (e.target.closest('[data-cats-more]')) { showCatsRest(); root.querySelector('.cats-rest input')?.focus(); return; }
     const chip = e.target.closest('[data-merchant]');
     if (chip) {
       const input = $('#f-merchant', root);

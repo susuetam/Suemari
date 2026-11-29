@@ -205,7 +205,7 @@ mountPage({
         const month = currentMonth();
         try {
           const created = await copyGoals(addMonths(month, -1), month);
-          if (created.length) { pointsPop(`${created.length} meta(s)`, cp); toast(`${created.length} meta(s) copiadas para ${monthName(month)}.`, { emoji: '📋' }); }
+          if (created.length) { pointsPop(`${created.length} ${created.length === 1 ? 'meta' : 'metas'}`, cp); toast(`${created.length} ${created.length === 1 ? 'meta copiada' : 'metas copiadas'} para ${monthName(month)}.`, { emoji: '📋' }); }
           else toast('Essas metas já estão neste mês.', { emoji: '👌' });
         } catch (ex) { toastError(ex); }
       }

@@ -174,7 +174,7 @@ function invoiceCard(inv, title, daysToClose) {
     </div>` : ''}
     ${!inv.paid && inv.remaining > 0 ? `<button class="adv-cta" data-advance="${inv.ym}">⚡ Adiantar esta fatura</button>` : ''}
     <div class="inv-list">${inv.items.slice(0, 6).map(itemLine).join('') || '<p class="tiny muted">Nenhum gasto nessa fatura.</p>'}
-      ${inv.items.length > 6 ? `<p class="tiny muted">+ ${inv.items.length - 6} outro(s)</p>` : ''}</div>
+      ${inv.items.length > 6 ? `<p class="tiny muted">+ ${inv.items.length - 6} ${inv.items.length - 6 === 1 ? 'outro' : 'outros'}</p>` : ''}</div>
   </div>`;
 }
 

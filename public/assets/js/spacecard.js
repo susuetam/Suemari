@@ -27,7 +27,7 @@ export function spaceCardHtml() {
   } else {
     body = `<p class="small muted">Você usa o Suemari <b>sozinho(a)</b>. Quer dividir as contas com alguém? Convide pelo e-mail: a pessoa entra direto no seu espaço e vocês passam a ver tudo juntos.</p>
       <form class="sp-invite" data-sp-invite novalidate>
-        <input class="input" type="email" name="email" inputmode="email" autocomplete="off" placeholder="e-mail da outra pessoa" required>
+        <input class="input" type="email" name="email" inputmode="email" autocomplete="off" placeholder="e-mail da outra pessoa" aria-label="E-mail da outra pessoa" required>
         <button class="btn btn-primary" type="submit">💞 Convidar</button>
       </form>
       <div id="sp-share"></div>`;
@@ -37,14 +37,14 @@ export function spaceCardHtml() {
     ${body}
     <details class="sp-more"><summary>Trocar minha senha</summary>
       <form class="stack" data-sp-pass novalidate style="gap:.6rem">
-        <input class="input" type="password" name="current" autocomplete="current-password" placeholder="Senha atual">
-        <input class="input" type="password" name="password" autocomplete="new-password" placeholder="Nova senha (mín. 8)">
+        <label class="field"><span class="label">Senha atual</span><input class="input" type="password" name="current" autocomplete="current-password"></label>
+        <label class="field"><span class="label">Nova senha</span><input class="input" type="password" name="password" autocomplete="new-password" minlength="8"><span class="hint">Mínimo de 8 caracteres.</span></label>
         <button class="btn btn-primary btn-sm" type="submit">Salvar nova senha</button>
       </form></details>
     <details class="sp-more sp-danger"><summary>Excluir minha conta</summary>
       <p class="small muted">${couple ? 'Sua conta e seus lançamentos pessoais são apagados. A outra pessoa continua com o espaço, no modo Solo, com o que é dela e o que era do casal.' : 'Sua conta e todos os seus dados (lançamentos, cartões, metas, cofrinhos) são apagados para sempre.'} Não dá para desfazer. Se quiser, baixe um backup antes em “Seus dados”.</p>
       <button class="btn btn-danger btn-sm" data-sp-delete>Excluir minha conta…</button></details>
-    <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
+    <div><button class="btn btn-soft" data-logout>↩️ Sair da conta</button></div>
   </div>`;
 }
 

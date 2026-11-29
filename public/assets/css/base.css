@@ -31,13 +31,13 @@
   /* fluxos */
   --income: #6a4ce2;
   --income-soft: #ece8fc;
-  --expense: #ec4647;
+  --expense: #d6302f;
   --expense-soft: #fde6e6;
 
   /* status (sempre com ícone + texto) */
-  --good: #138a36;
+  --good: #0f7a2e;
   --good-soft: #e1f4e6;
-  --warn: #a86500;
+  --warn: #8f5500;
   --warn-soft: #fff1d6;
   --bad: #c8261f;
   --bad-soft: #fde4e2;
@@ -401,3 +401,5 @@ html.theme-morph { transition: --ink .55s cubic-bezier(.4,0,.2,1), --hover .55s 
 html.theme-morph body, html.theme-morph .shell::before { transition: background-color .55s cubic-bezier(.4,0,.2,1), opacity .55s; }
 /* opções selecionadas com fundo claro no escuro: o traço do ícone volta a ser escuro */
 html[data-theme="dark"] :is(.seg input:checked + label, .chips input:checked + label, .recent-tabs button.on, .card-switch button.on, .btn-soft, .qchip.on) .gi { --gi-out: currentColor; }
+/* texto sobre verde-limão é sempre escuro, também no modo escuro */
+html[data-theme="dark"] :is(.btn-lime, .seg.lime input:checked + label, .toast .t-action, mark:not(.hero h1 mark, .login-title mark), .tag.lime, .check-row.paid .box, .bottom-nav a.active, .nav a.active) { color: var(--on-lime, #0a0a0a); }

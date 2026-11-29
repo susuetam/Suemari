@@ -64,7 +64,7 @@
 
 .login-title { font-size: clamp(2.3rem, 8.5vw, 4.4rem); font-weight: 900; letter-spacing: -.05em; line-height: 1; animation: rise .8s var(--ease-pop) both .2s; }
 .login-title mark { background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 0 / 0% 100%; color: #fff; animation: highlight .7s cubic-bezier(.65, 0, .35, 1) .9s forwards; }
-@keyframes highlight { to { background-size: 100% 100%; color: var(--ink); } }
+@keyframes highlight { to { background-size: 100% 100%; color: var(--on-lime, #0a0a0a); } }
 .login-sub { color: var(--text-soft); max-width: 30rem; font-size: 1.02rem; line-height: 1.55; animation: rise .8s var(--ease-pop) both .32s; }
 
 .ticker {
@@ -74,7 +74,7 @@
 }
 .ticker .track { display: flex; gap: .55rem; width: max-content; animation: marquee 32s linear infinite; }
 .ticker span { white-space: nowrap; font-size: .82rem; font-weight: 700; padding: .45rem .8rem; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); color: #e9e9e4; }
-.ticker span.lime { background: var(--lime); color: var(--ink); border-color: transparent; }
+.ticker span.lime { background: var(--lime); color: #0a0a0a; border-color: transparent; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* ---------- cartão de vidro com o formulário ---------- */
@@ -247,3 +247,7 @@
 /* páginas sempre escuras: traços fora da cor ficam claros */
 .login-page .gi:has(.a) { --gi-out: #ecece6; }
 .login-page .who-av .gi { --gi-out: currentColor; }
+html[data-theme="dark"] .login-page mark:not(.login-title mark) { color: #0a0a0a; }
+.login-page .input[aria-invalid="true"] { border-color: #ff7a6e; box-shadow: 0 0 0 3px rgba(255, 122, 110, .25); }
+.login-page .form-error { color: #ffb3aa; font-weight: 700; }
+.login-page .input.code::placeholder { letter-spacing: .02em; font-size: .9em; }

@@ -2225,7 +2225,7 @@ html[data-palette="ameixa"]:not([data-theme="dark"]) { --paper: #fff5f9; --hover
 .seg { display: flex; border-radius: 24px; }
 .seg > label { flex: 1 1 auto; justify-content: center; text-align: center; min-width: 0; }
 /* grupos de opções (categoria, pagamento, cartão): cada linha preenche a largura toda */
-.chips > label { flex: 1 1 auto; justify-content: center; text-align: center; }
+.chips > label, .chips > .cats-rest > label, .chips > .chip-more { flex: 1 1 auto; justify-content: center; text-align: center; }
 
 /* ---- sem espaços vazios ao lado de botões no celular (qualquer tamanho de interface) ----
    Cartões estreitos: botões sozinhos na linha ocupam a largura toda; linhas de botões dividem
@@ -2391,3 +2391,66 @@ html.bulk-on .fab, html.bulk-on .fab-menu { opacity: 0; pointer-events: none; tr
 .bills-bulk .btn small { font-size: .72rem; font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
 .bills-bulk .btn:disabled { opacity: .5; }
 .unlock .muted b { color: var(--ink); }
+
+/* ==== Impeccable · legibilidade ==== */
+/* barra de baixo: 5 abas, rótulos ≥12px, cor firme nos dois temas */
+@media (max-width: 900px) {
+  .bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bottom-nav :is(a, button) {
+    display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 54px; padding: .45rem 0 .4rem; min-width: 0;
+    border: 0; background: transparent; font: inherit; font-size: max(12px, .82rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.1;
+    color: color-mix(in srgb, var(--ink) 74%, transparent); border-radius: 22px; text-decoration: none; cursor: pointer;
+    transition: color .2s, transform .25s var(--ease-pop);
+  }
+  .bottom-nav :is(a, button):active { transform: scale(.92); }
+  .bottom-nav :is(a, button) span { font-size: 1.25rem; line-height: 1; }
+  .bottom-nav :is(a, button).active { background: var(--lime); color: #0a0a0a; box-shadow: 0 6px 18px -8px rgba(140, 190, 0, .9), 0 1px 0 rgba(255, 255, 255, .6) inset; }
+  html[data-theme="dark"] .bottom-nav :is(a, button).active .gi { --gi-out: currentColor; }
+  .bottom-nav button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 340px) { .bottom-nav :is(a, button) { font-size: 11px; } }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.more-grid a { display: grid; gap: .2rem; padding: 1rem; border-radius: 18px; background: var(--bg); color: var(--ink); text-decoration: none; border: 1.5px solid transparent; transition: border-color .15s, transform .2s var(--ease-pop); }
+.more-grid a:active { transform: scale(.97); }
+.more-grid a.on { border-color: var(--ink); }
+.more-grid .mg-ico { font-size: 1.6rem; line-height: 1; margin-bottom: .2rem; }
+.more-grid b { font-size: 1rem; }
+.more-grid small { color: var(--muted); font-size: .82rem; line-height: 1.3; }
+
+/* contraste: etiquetas e textos pequenos legíveis nos dois temas */
+.tag { font-size: max(12px, .75rem); }
+html[data-theme="dark"] .btn-danger { color: #1a0503; }
+.rx-add { opacity: 1; }
+.rx-add i { color: var(--ink); opacity: .7; }
+.cc-hint { color: #fff; background: rgba(0, 0, 0, .62); }
+.d-badge i { font-size: max(11px, .68rem); letter-spacing: .05em; }
+.check-row .c-edit { opacity: .78; }
+@media (hover: none) { .check-row .c-edit { opacity: 1; } }
+
+/* toque: área de toque de ≥44px sem aumentar o desenho (celular/tablet) */
+@media (pointer: coarse) {
+  :where(.icon-btn, .check-row .box, .rx-add, .paybox, .nc, a.avatar, .cdot, .note-like) { position: relative; }
+  :is(.icon-btn, .check-row .box, .paybox, a.avatar, .cdot, .note-like)::after { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
+  .rx-add::after { content: ''; position: absolute; inset: -7px -3px; }
+  .nc { width: 26px; height: 26px; }
+  .nc::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+}
+
+/* resultado da aposta: brilho no próprio aviso, sem cobrir a tela */
+.bet-win { position: relative; overflow: hidden; animation: bet-pop .6s var(--ease-pop, ease) both; }
+.bet-win::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%) no-repeat;
+  background-size: 250% 100%; animation: bet-shine 1.6s ease-out .2s 1 both;
+}
+@keyframes bet-pop { 0% { transform: scale(.97); } 60% { transform: scale(1.015); } 100% { transform: none; } }
+@keyframes bet-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@media (prefers-reduced-motion: reduce) { .bet-win, .bet-win::after { animation: none; } }
+
+/* Painel: botão de ver todas as contas; espaço para o + flutuante não cobrir o fim da página */
+.bills-more { width: 100%; justify-content: center; margin-top: .6rem; }
+@media (max-width: 900px) { .main { padding-bottom: calc(11rem + env(safe-area-inset-bottom, 0px)); } }
+.chips .cats-rest { display: contents; }
+.chips .cats-rest[hidden] { display: none; }
+.chip-more { border: 1.5px dashed var(--border); background: transparent; color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; min-height: 40px; }
+.chip-more:hover { border-color: var(--ink); }

@@ -152,7 +152,7 @@ export function muralCard() {
   return `<div class="card mural-card">
     <div class="card-head"><h3>${isCouple() ? '📌 Mural do casal' : '📌 Meus lembretes'}</h3>${notes.length > 4 ? `<button class="link-btn" data-mural-all>${muralAll ? 'ver menos' : `ver todos (${notes.length})`}</button>` : ''}</div>
     <form class="mural-form" data-mural-form>
-      <input class="input" name="note" maxlength="220" placeholder="${isCouple() ? 'Deixa um recadinho… 💌' : 'Anote algo para lembrar… ✍️'}" autocomplete="off">
+      <input class="input" name="note" maxlength="220" aria-label="${isCouple() ? 'Novo recado no mural' : 'Novo lembrete'}" placeholder="${isCouple() ? 'Deixa um recadinho… 💌' : 'Anote algo para lembrar… ✍️'}" autocomplete="off">
       <div class="mural-colors">${['lime', 'pink', 'blue', 'orange'].map((c, i) => `<input type="radio" name="ncolor" id="nc-${c}" value="${c}" ${i === 0 ? 'checked' : ''}><label for="nc-${c}" class="nc ${c}" aria-label="Cor ${c}"></label>`).join('')}</div>
       <button class="btn btn-primary btn-sm" type="submit">Colar</button>
     </form>
@@ -295,11 +295,17 @@ export function bindWidgets(el) {
   });
 }
 
-/** Comemoração da aposta uma vez por sessão. */
+/**
+ * Resultado da aposta: uma vez por sessão, um brilho no próprio aviso (sem tampar a tela
+ * nem tocar som). A festa grande fica para quando a pessoa faz algo.
+ */
 export function celebrateBet(el) {
-  if (!el.querySelector('[data-bet-banner]')) return;
+  const banner = el.querySelector('[data-bet-banner]');
+  if (!banner) return;
   try { if (sessionStorage.getItem('suemari:bet-party')) return; sessionStorage.setItem('suemari:bet-party', '1'); } catch { /* ok */ }
-  setTimeout(() => { confetti({ count: 160 }); sound('tada'); }, 500);
+  if (document.documentElement.classList.contains('reduce-motion')) return;
+  banner.classList.add('bet-win');
+  setTimeout(() => banner.classList.remove('bet-win'), 2600);
 }
 
 void category; void centsToInput; void pointsPop; void monthLabel;

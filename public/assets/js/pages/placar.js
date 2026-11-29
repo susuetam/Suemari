@@ -119,7 +119,7 @@ function render(el, { month }) {
           <span class="pts num">${sb[u.email].month}<small> pts</small></span>
           <span class="level">${lv.emoji} Nível ${lv.n} · ${esc(lv.name)}</span>
           <span class="lvl-bar" title="${lv.next ? `${lv.toNext} pts para o próximo nível` : 'nível máximo!'}"><i style="width:${lv.ratio * 100}%"></i></span>
-          <span class="tiny" style="color:#8a8a86">${sb[u.email].total} pts no total · 🔥 ${st.current} dia(s)</span>
+          <span class="tiny" style="color:#8a8a86">${sb[u.email].total} pts no total · 🔥 ${st.current} ${st.current === 1 ? 'dia' : 'dias'}</span>
         </div>`;
       }).join('')}
     </div>
