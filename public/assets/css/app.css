@@ -2476,3 +2476,8 @@ html[data-theme="dark"] .bi.logo-ok::after { box-shadow: inset 0 0 0 1.2px rgba(
    então o laço e a tampa ficam sempre escuros e a caixa num rosa mais forte */
 .surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; --ga: #ff4f9a; stroke-width: 2; }
 html[data-theme="dark"] .surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; }
+
+/* Ajustes: duas colunas que crescem cada uma no seu ritmo (sem cartão esticado) */
+.aj-cols { align-items: start; }
+.aj-col-h { margin: .2rem .2rem -.35rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; color: var(--ink); display: grid; gap: .1rem; }
+.aj-col-h small { font-size: .82rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }

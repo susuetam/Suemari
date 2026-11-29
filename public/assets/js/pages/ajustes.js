@@ -46,46 +46,25 @@ function splitSectionHtml() {
 function render(el) {
   avatar ||= state.me.avatar;
   el.innerHTML = `
-  <div class="grid cols-2">
-    <div class="card settings-section">
-      <h3>🙋 Seu perfil</h3>
-      <div class="row me-row"><span class="avatar xl ${state.me.color}" id="av-preview">${avatarHtml(avatar)}</span>
-        <div class="me-email"><b>${esc(state.me.email)}</b><p class="small muted">Você entra com este e-mail.</p></div></div>
-      <div class="field"><label for="p-name">Como quer ser chamada(o)?</label><input class="input" id="p-name" maxlength="24" value="${esc(state.me.name)}"></div>
-      <div class="field"><span class="label">Avatar</span><div class="emoji-pick">${AVATARS.map((a) => `<button type="button" data-av="${a}" class="${a === avatar ? 'on' : ''}" aria-label="Avatar ${esc(avatarText(a))}">${avatarHtml(a)}</button>`).join('')}</div></div>
-      <div><button class="btn btn-primary" data-save>Salvar perfil</button></div>
-    </div>
-
-    <div class="stack">
+  <div class="grid cols-2 aj-cols">
+    <section class="stack" aria-labelledby="aj-conta">
+      <h2 class="aj-col-h" id="aj-conta">Conta e espaço</h2>
+      <div class="card settings-section">
+        <h3>🙋 Seu perfil</h3>
+        <div class="row me-row"><span class="avatar xl ${state.me.color}" id="av-preview">${avatarHtml(avatar)}</span>
+          <div class="me-email"><b>${esc(state.me.email)}</b><p class="small muted">Você entra com este e-mail.</p></div></div>
+        <div class="field"><label for="p-name">Como quer ser chamada(o)?</label><input class="input" id="p-name" maxlength="24" value="${esc(state.me.name)}"></div>
+        <div class="field"><span class="label">Avatar</span><div class="emoji-pick">${AVATARS.map((a) => `<button type="button" data-av="${a}" class="${a === avatar ? 'on' : ''}" aria-label="Avatar ${esc(avatarText(a))}">${avatarHtml(a)}</button>`).join('')}</div></div>
+        <div><button class="btn btn-primary" data-save>Salvar perfil</button></div>
+      </div>
       ${spaceCardHtml()}
-      ${adminCardHtml()}
       ${splitSectionHtml()}
       ${reminderCardHtml()}
-      <div class="card settings-section">
-        <h3>🏪 Estabelecimentos salvos</h3>
-        <p class="small muted">Aparecem como sugestão no lançamento. Renomear corrige em todos os lançamentos; apagar só tira da lista.</p>
-        <div class="m-panel" id="aj-merchants"></div>
-      </div>
-      <div class="card settings-section">
-        <h3>💾 Seus dados</h3>
-        <p class="small muted">Tudo fica salvo no seu espaço, com backup automático todo dia. Baixe uma cópia quando quiser:</p>
-        <div class="row" style="flex-wrap:wrap"><a class="btn btn-ghost" href="/api/export" download>⬇️ Baixar backup (JSON)</a><a class="btn btn-ghost" href="/app/historico">📄 Exportar CSV no Histórico</a></div>
-      </div>
-      <div class="card settings-section" id="tamanho">
-        <h3>🔍 Tamanho da tela</h3>
-        <p class="small muted">Aumenta tudo junto: textos, ícones, botões e a barra de baixo. Vale só para este aparelho.</p>
-        <div class="seg scale-seg" role="radiogroup" aria-label="Tamanho da tela">
-          ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}"><span style="font-size:${0.78 * v}rem">A</span>${l}</label>`).join('')}
-        </div>
-        <p class="hint">Se algo ficar grande demais, é só voltar para “Padrão”.</p>
-      </div>
-      <div class="card settings-section" id="logos">
-        <h3>🏷️ Logos das lojas</h3>
-        <p class="small muted">Mostra nos lançamentos o ícone oficial que cada empresa publica no próprio site (iFood, Netflix, Uber…). Para isso o celular busca o ícone no site da empresa. Desligado, aparecem os desenhos do Suemari. Vale só para este aparelho.</p>
-        <div class="seg" role="radiogroup" aria-label="Logos das lojas">
-          ${[['on', '🏷️ Logos oficiais'], ['off', '✏️ Desenhos do app']].map(([v, l]) => `<input type="radio" id="lg-${v}" name="logos" value="${v}" ${(logosOn() ? 'on' : 'off') === v ? 'checked' : ''}><label for="lg-${v}">${l}</label>`).join('')}
-        </div>
-      </div>
+      ${adminCardHtml()}
+    </section>
+
+    <section class="stack" aria-labelledby="aj-aparelho">
+      <h2 class="aj-col-h" id="aj-aparelho">App e aparência</h2>
       <div class="card settings-section">
         <h3>🎨 Tema</h3>
         <p class="small muted">Claro, escuro ou igual ao celular/computador. Também dá para trocar no botão ☀️/🌙 do menu.</p>
@@ -102,10 +81,20 @@ function render(el) {
             <b>${n}</b><small>${d}</small></button>`).join('')}
         </div>
       </div>
-      <div class="card settings-section">
-        <h3>🔊 Sons</h3>
-        <p class="small muted">Quack do pato, moedinha no cofrinho, fanfarra nas conquistas.</p>
-        <label class="switch"><input type="checkbox" id="snd" ${soundOn() ? 'checked' : ''}> <span>Sons ligados</span></label>
+      <div class="card settings-section" id="tamanho">
+        <h3>🔍 Tamanho da tela</h3>
+        <p class="small muted">Aumenta tudo junto: textos, ícones, botões e a barra de baixo. Vale só para este aparelho.</p>
+        <div class="seg scale-seg" role="radiogroup" aria-label="Tamanho da tela">
+          ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}"><span style="font-size:${0.78 * v}rem">A</span>${l}</label>`).join('')}
+        </div>
+        <p class="hint">Se algo ficar grande demais, é só voltar para “Padrão”.</p>
+      </div>
+      <div class="card settings-section" id="logos">
+        <h3>🏷️ Logos das lojas</h3>
+        <p class="small muted">Mostra nos lançamentos o ícone oficial de cada loja (iFood, Netflix, Uber…). Desligado, aparecem os desenhos do Suemari. Vale só para este aparelho.</p>
+        <div class="seg" role="radiogroup" aria-label="Logos das lojas">
+          ${[['on', '🏷️ Logos oficiais'], ['off', '✏️ Desenhos do app']].map(([v, l]) => `<input type="radio" id="lg-${v}" name="logos" value="${v}" ${(logosOn() ? 'on' : 'off') === v ? 'checked' : ''}><label for="lg-${v}">${l}</label>`).join('')}
+        </div>
       </div>
       <div class="card settings-section">
         <h3>✨ Animações</h3>
@@ -116,10 +105,25 @@ function render(el) {
         <p class="hint">“Seguir o sistema” respeita a opção de reduzir movimento do celular ou do computador.</p>
       </div>
       <div class="card settings-section">
+        <h3>🔊 Sons</h3>
+        <p class="small muted">Quack do pato, moedinha no cofrinho, fanfarra nas conquistas.</p>
+        <label class="switch"><input type="checkbox" id="snd" ${soundOn() ? 'checked' : ''}> <span>Sons ligados</span></label>
+      </div>
+      <div class="card settings-section">
+        <h3>🏪 Estabelecimentos salvos</h3>
+        <p class="small muted">Aparecem como sugestão no lançamento. Renomear corrige em todos os lançamentos; apagar só tira da lista.</p>
+        <div class="m-panel" id="aj-merchants"></div>
+      </div>
+      <div class="card settings-section">
+        <h3>💾 Seus dados</h3>
+        <p class="small muted">Tudo fica salvo no seu espaço, com backup automático todo dia. Baixe uma cópia quando quiser:</p>
+        <div class="row" style="flex-wrap:wrap"><a class="btn btn-ghost" href="/api/export" download>⬇️ Baixar backup (JSON)</a><a class="btn btn-ghost" href="/app/historico">📄 Exportar CSV no Histórico</a></div>
+      </div>
+      <div class="card settings-section">
         <h3>⌨️ Atalhos</h3>
         <div class="rules small"><div><b class="tag dark">N</b> Novo gasto</div><div><b class="tag dark">R</b> Nova receita</div><div><b class="tag dark">Esc</b> Fechar janelas</div></div>
       </div>
-    </div>
+    </section>
   </div>`;
   const mm = el.querySelector('#aj-merchants');
   if (mm) mountMerchantManager(mm);
