@@ -33,3 +33,11 @@ test('City Farma e Supermarket têm marca e site', async () => {
   assert.equal(brandOf('CITYFARMA COPACABANA')?.name, 'City Farma');
   assert.equal(brandOf('Supermarket')?.domain, 'supermarketrj.com.br');
 });
+
+test('Mercadinho da Praça é a Rede Carioca, com logo do app', async () => {
+  const { brandOf, brandIcon } = await load();
+  const b = brandOf('Mercadinho da Praça');
+  assert.equal(b?.name, 'Rede Carioca');
+  assert.equal(brandOf('REDE CARIOCA DE MERCADOS')?.name, 'Rede Carioca');
+  assert.match(brandIcon(b), /\/assets\/logos\/rede-carioca\.png/);
+});
