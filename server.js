@@ -16,6 +16,7 @@ const { aiRoutes } = require('./server/ai');
 const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
 const { cardsOf } = require('./server/catalog');
+const { logoFor } = require('./server/logo');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -35,7 +36,7 @@ const SECURITY_HEADERS = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: https:",
+    "img-src 'self' data:",
     "connect-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -123,6 +124,17 @@ function sameOrigin(req) {
 
 async function handleApi(req, res, url) {
   const method = req.method;
+  // Ícone oficial de uma loja da lista (público, sem banco, guardado em cache pela CDN)
+  if ((method === 'GET' || method === 'HEAD') && url.pathname.startsWith('/api/logo/')) {
+    const r = await logoFor(decodeURIComponent(url.pathname.slice(10)));
+    if (r.status !== 200) return send(res, 404, '', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=21600' });
+    return send(res, 200, method === 'HEAD' ? '' : r.buf, {
+      'Content-Type': r.type,
+      'Cache-Control': 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    });
+  }
   if (method !== 'GET' && method !== 'HEAD') {
     if (!sameOrigin(req)) throw new HttpError(403, 'Origem não permitida.');
     const ct = req.headers['content-type'] || '';

@@ -568,3 +568,16 @@ test('ações em lote: pagar, desmarcar e excluir vários de uma vez', async () 
   assert.equal(r.data.deleted.length, 2);
   assert.ok(!r.data.transactions.some((t) => t.id === a.id || t.id === b.id));
 });
+
+test('ícone de loja: só sites da lista e mede o tamanho real', async () => {
+  const { measure, allowlist } = require('../server/logo');
+  assert.deepEqual(allowlist().get('supermarketrj.com.br'), ['supermarketrj.com.br', 'redesupermarket.com.br']);
+  assert.ok(allowlist().has('cityfarma.com.br'));
+  const png = Buffer.alloc(32); png.writeUInt32BE(0x89504e47, 0); png.writeUInt32BE(180, 16); png.writeUInt32BE(180, 20);
+  assert.equal(measure(png, 'image/png').px, 180);
+  const ico = Buffer.alloc(40); ico.writeUInt16LE(1, 2); ico.writeUInt16LE(2, 4); ico[6] = 16; ico[22] = 32;
+  assert.equal(measure(ico, '').px, 32);
+  assert.equal(measure(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), '').type, 'image/svg+xml');
+  const r = await call('/api/logo/exemplo-qualquer.com');
+  assert.equal(r.status, 404);
+});

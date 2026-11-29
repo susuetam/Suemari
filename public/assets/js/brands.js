@@ -209,6 +209,7 @@ const LIST = [
   ['Panvel', ['panvel'], '#004a98', '#fff', 'pill'],
   ['Ultrafarma', ['ultrafarma'], '#ed1c24', '#fff', 'pill'],
   ['Venancio', ['venancio', 'drogariavenancio'], '#e3001b', '#fff', 'pill'],
+  ['City Farma', ['cityfarma', 'drogariacityfarma', 'farmaciacityfarma'], '#0a8f4e', '#fff', 'pill'],
   ['Petlove', ['petlove'], '#7b2cbf', '#fff', 'paw'],
   // bancos e pagamentos
   ['Mercado Pago', ['mercadopago'], '#00b1ea', '#fff', 'card'],
@@ -250,8 +251,8 @@ const LIST = [
 
 // Site oficial de cada marca: o app mostra o ícone que a própria empresa publica no site dela
 // (o mesmo da aba do navegador / tela inicial do celular). Sem ícone, fica o desenho próprio.
-const DOMAIN = {"Claude":"claude.ai","ChatGPT":"chatgpt.com","Gemini":"gemini.google.com","Copilot":"copilot.microsoft.com","Spotify":"spotify.com","Deezer":"deezer.com","YouTube Music":"music.youtube.com","Apple Music":"music.apple.com","Amazon Music":"music.amazon.com.br","Netflix":"netflix.com","Disney+":"disneyplus.com","Prime Video":"primevideo.com","Max":"max.com","Globoplay":"globoplay.globo.com","YouTube":"youtube.com","Paramount+":"paramountplus.com","Apple TV+":"tv.apple.com","Crunchyroll":"crunchyroll.com","Telecine":"telecine.com.br","Twitch":"twitch.tv","Audible":"audible.com.br","iCloud":"icloud.com","Google One":"one.google.com","Dropbox":"dropbox.com","Microsoft 365":"microsoft365.com","Canva":"canva.com","Adobe":"adobe.com","Duolingo":"duolingo.com","Kindle":"amazon.com.br","Xbox":"xbox.com","PlayStation":"playstation.com","Nintendo":"nintendo.com","Steam":"store.steampowered.com","Uber Eats":"ubereats.com","Uber":"uber.com","99Food":"99app.com","99":"99app.com","inDrive":"indrive.com","iFood":"ifood.com.br","Rappi":"rappi.com.br","Zé Delivery":"ze.delivery","Keeta":"keeta.com","Mercado Livre":"mercadolivre.com.br","Amazon":"amazon.com.br","Shopee":"shopee.com.br","Shein":"shein.com","AliExpress":"aliexpress.com","Temu":"temu.com","Magalu":"magazineluiza.com.br","Smart Fit":"smartfit.com.br","Wellhub":"wellhub.com","TotalPass":"totalpass.com","Vivo":"vivo.com.br","Claro":"claro.com.br","TIM":"tim.com.br","Airbnb":"airbnb.com.br","Booking":"booking.com","Latam":"latamairlines.com","Gol":"voegol.com.br","Azul":"voeazul.com.br","Burger King":"burgerking.com.br","Starbucks":"starbucks.com.br","Drogasil":"drogasil.com.br","Droga Raia":"drogaraia.com.br","Pague Menos":"paguemenos.com.br","Petz":"petz.com.br","Cobasi":"cobasi.com.br","Shell":"shell.com.br","Ipiranga":"ipiranga.com.br","Nubank":"nubank.com.br","Sympla":"sympla.com.br","Cinemark":"cinemark.com.br","TikTok Shop":"tiktok.com","TikTok":"tiktok.com","Kwai":"kwai.com","Instagram":"instagram.com","WhatsApp":"whatsapp.com","Discord":"discord.com","Tinder":"tinder.com","Bumble":"bumble.com","LinkedIn":"linkedin.com","Notion":"notion.so","Strava":"strava.com","Headspace":"headspace.com","Americanas":"americanas.com.br","Casas Bahia":"casasbahia.com.br","KaBuM!":"kabum.com.br","Netshoes":"netshoes.com.br","Centauro":"centauro.com.br","Decathlon":"decathlon.com.br","Renner":"lojasrenner.com.br","C&A":"cea.com.br","Riachuelo":"riachuelo.com.br","Zara":"zara.com","Leroy Merlin":"leroymerlin.com.br","O Boticário":"boticario.com.br","Natura":"natura.com.br","Sephora":"sephora.com.br","Cacau Show":"cacaushow.com.br","Kopenhagen":"kopenhagen.com.br","Assaí":"assai.com.br","Atacadão":"atacadao.com.br","Carrefour":"carrefour.com.br","Pão de Açúcar":"paodeacucar.com","Supermarket":"supermarketrj.com.br","Guanabara":"supermercadosguanabara.com.br","Prezunic":"prezunic.com.br","Mundial":"supermercadosmundial.com.br","Zona Sul":"zonasul.com.br","Hortifruti":"hortifruti.com.br","Subway":"subway.com","KFC":"kfcbrasil.com.br","Giraffas":"giraffas.com.br","Outback":"outback.com.br","Madero":"restaurantemadero.com.br","Pizza Hut":"pizzahut.com.br","Spoleto":"spoleto.com.br","China in Box":"chinainbox.com.br","Drogaria São Paulo":"drogariasaopaulo.com.br","Drogarias Pacheco":"drogariaspacheco.com.br","Panvel":"panvel.com","Ultrafarma":"ultrafarma.com.br","Venancio":"drogariavenancio.com.br","Petlove":"petlove.com.br","Mercado Pago":"mercadopago.com.br","PicPay":"picpay.com","Inter":"bancointer.com.br","C6 Bank":"c6bank.com.br","Itaú":"itau.com.br","Bradesco":"bradesco.com.br","Santander":"santander.com.br","Caixa":"caixa.gov.br","Banco do Brasil":"bb.com.br","PagBank":"pagbank.com.br","Livelo":"livelo.com.br","Smiles":"smiles.com.br","Hotmart":"hotmart.com","Udemy":"udemy.com","Alura":"alura.com.br","Enel":"enel.com.br","Light":"light.com.br","Cemig":"cemig.com.br","CPFL":"cpfl.com.br","Neoenergia":"neoenergia.com","Sabesp":"sabesp.com.br","Cedae":"cedae.com.br","Comgás":"comgas.com.br","Naturgy":"naturgy.com.br","Sky":"sky.com.br","Oi":"oi.com.br","Localiza":"localiza.com","Movida":"movida.com.br","Cabify":"cabify.com","Estapar":"estapar.com.br","Petrobras":"petrobras.com.br","Hurb":"hurb.com","Decolar":"decolar.com","Buser":"buser.com.br"};
-const BRANDS = LIST.map(([name, alias, bg, fg, motif]) => ({ name, alias, bg, fg, motif, domain: DOMAIN[name] || null }));
+const DOMAIN = {"Claude":"claude.ai","ChatGPT":"chatgpt.com","Gemini":"gemini.google.com","Copilot":"copilot.microsoft.com","Spotify":"spotify.com","Deezer":"deezer.com","YouTube Music":"music.youtube.com","Apple Music":"music.apple.com","Amazon Music":"music.amazon.com.br","Netflix":"netflix.com","Disney+":"disneyplus.com","Prime Video":"primevideo.com","Max":"max.com","Globoplay":"globoplay.globo.com","YouTube":"youtube.com","Paramount+":"paramountplus.com","Apple TV+":"tv.apple.com","Crunchyroll":"crunchyroll.com","Telecine":"telecine.com.br","Twitch":"twitch.tv","Audible":"audible.com.br","iCloud":"icloud.com","Google One":"one.google.com","Dropbox":"dropbox.com","Microsoft 365":"microsoft365.com","Canva":"canva.com","Adobe":"adobe.com","Duolingo":"duolingo.com","Kindle":"amazon.com.br","Xbox":"xbox.com","PlayStation":"playstation.com","Nintendo":"nintendo.com","Steam":"store.steampowered.com","Uber Eats":"ubereats.com","Uber":"uber.com","99Food":"99app.com","99":"99app.com","inDrive":"indrive.com","iFood":"ifood.com.br","Rappi":"rappi.com.br","Zé Delivery":"ze.delivery","Keeta":"keeta.com","Mercado Livre":"mercadolivre.com.br","Amazon":"amazon.com.br","Shopee":"shopee.com.br","Shein":"shein.com","AliExpress":"aliexpress.com","Temu":"temu.com","Magalu":"magazineluiza.com.br","Smart Fit":"smartfit.com.br","Wellhub":"wellhub.com","TotalPass":"totalpass.com","Vivo":"vivo.com.br","Claro":"claro.com.br","TIM":"tim.com.br","Airbnb":"airbnb.com.br","Booking":"booking.com","Latam":"latamairlines.com","Gol":"voegol.com.br","Azul":"voeazul.com.br","Burger King":"burgerking.com.br","Starbucks":"starbucks.com.br","Drogasil":"drogasil.com.br","Droga Raia":"drogaraia.com.br","Pague Menos":"paguemenos.com.br","Petz":"petz.com.br","Cobasi":"cobasi.com.br","Shell":"shell.com.br","Ipiranga":"ipiranga.com.br","Nubank":"nubank.com.br","Sympla":"sympla.com.br","Cinemark":"cinemark.com.br","TikTok Shop":"tiktok.com","TikTok":"tiktok.com","Kwai":"kwai.com","Instagram":"instagram.com","WhatsApp":"whatsapp.com","Discord":"discord.com","Tinder":"tinder.com","Bumble":"bumble.com","LinkedIn":"linkedin.com","Notion":"notion.so","Strava":"strava.com","Headspace":"headspace.com","Americanas":"americanas.com.br","Casas Bahia":"casasbahia.com.br","KaBuM!":"kabum.com.br","Netshoes":"netshoes.com.br","Centauro":"centauro.com.br","Decathlon":"decathlon.com.br","Renner":"lojasrenner.com.br","C&A":"cea.com.br","Riachuelo":"riachuelo.com.br","Zara":"zara.com","Leroy Merlin":"leroymerlin.com.br","O Boticário":"boticario.com.br","Natura":"natura.com.br","Sephora":"sephora.com.br","Cacau Show":"cacaushow.com.br","Kopenhagen":"kopenhagen.com.br","Assaí":"assai.com.br","Atacadão":"atacadao.com.br","Carrefour":"carrefour.com.br","Pão de Açúcar":"paodeacucar.com","Supermarket":"supermarketrj.com.br|redesupermarket.com.br","City Farma":"cityfarma.com.br|cityfarmarj.com.br","Guanabara":"supermercadosguanabara.com.br","Prezunic":"prezunic.com.br","Mundial":"supermercadosmundial.com.br","Zona Sul":"zonasul.com.br","Hortifruti":"hortifruti.com.br","Subway":"subway.com","KFC":"kfcbrasil.com.br","Giraffas":"giraffas.com.br","Outback":"outback.com.br","Madero":"restaurantemadero.com.br","Pizza Hut":"pizzahut.com.br","Spoleto":"spoleto.com.br","China in Box":"chinainbox.com.br","Drogaria São Paulo":"drogariasaopaulo.com.br","Drogarias Pacheco":"drogariaspacheco.com.br","Panvel":"panvel.com","Ultrafarma":"ultrafarma.com.br","Venancio":"drogariavenancio.com.br","Petlove":"petlove.com.br","Mercado Pago":"mercadopago.com.br","PicPay":"picpay.com","Inter":"bancointer.com.br","C6 Bank":"c6bank.com.br","Itaú":"itau.com.br","Bradesco":"bradesco.com.br","Santander":"santander.com.br","Caixa":"caixa.gov.br","Banco do Brasil":"bb.com.br","PagBank":"pagbank.com.br","Livelo":"livelo.com.br","Smiles":"smiles.com.br","Hotmart":"hotmart.com","Udemy":"udemy.com","Alura":"alura.com.br","Enel":"enel.com.br","Light":"light.com.br","Cemig":"cemig.com.br","CPFL":"cpfl.com.br","Neoenergia":"neoenergia.com","Sabesp":"sabesp.com.br","Cedae":"cedae.com.br","Comgás":"comgas.com.br","Naturgy":"naturgy.com.br","Sky":"sky.com.br","Oi":"oi.com.br","Localiza":"localiza.com","Movida":"movida.com.br","Cabify":"cabify.com","Estapar":"estapar.com.br","Petrobras":"petrobras.com.br","Hurb":"hurb.com","Decolar":"decolar.com","Buser":"buser.com.br"};
+const BRANDS = LIST.map(([name, alias, bg, fg, motif]) => ({ name, alias, bg, fg, motif, domain: (DOMAIN[name] || '').split('|')[0] || null }));
 const BY_ALIAS = [];
 for (const b of BRANDS) for (const a of b.alias) BY_ALIAS.push([a, b]);
 BY_ALIAS.sort((x, y) => y[0].length - x[0].length);
@@ -292,33 +293,42 @@ export function brandIcon(b, { size = '' , cls = '' } = {}) {
     ? `<text x="12" y="12" dy=".36em" text-anchor="middle" class="mono${b.mono.length > 2 ? ' three' : b.mono.length > 1 ? ' two' : ''}">${escText(b.mono)}</text>`
     : MOTIF[b.motif] || MOTIF.star;
   const name = escText(b.name);
-  const logo = b.domain && logosOn() ? `<img class="bi-logo" src="${logoSrc(b.domain, 0)}" data-domain="${escText(b.domain)}" data-try="0" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
+  const logo = b.domain && logosOn() ? `<img class="bi-logo" src="/api/logo/${encodeURIComponent(b.domain)}" alt="" loading="lazy" decoding="async">` : '';
   return `<span class="bi${b.auto ? ' auto' : ''}${logo ? ' has-logo' : ''}${cls ? ` ${cls}` : ''}" style="--bi-bg:${b.bg};--bi-fg:${b.fg}${size ? `;--bi-size:${size}` : ''}" role="img" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${art}</svg>${logo}</span>`;
 }
 
-// Ordem de tentativa: ícone grande do próprio site (apple-touch-icon) → favicon pelo
-// serviço de ícones do DuckDuckGo (não rastreia) → fica o desenho do app.
-const LOGO_SRC = [(d) => `https://${d}/apple-touch-icon.png`, (d) => `https://icons.duckduckgo.com/ip3/${d}.ico`];
-const logoSrc = (d, i) => LOGO_SRC[i](d);
+// O próprio servidor do Suemari busca no site da empresa o maior ícone oficial e guarda em cache
+// (o celular não fala com o site da loja). Se não houver ícone bom, fica o desenho do app.
 export const logosOn = () => { try { return localStorage.getItem('suemari:logos') !== 'off'; } catch { return true; } };
 if (typeof document !== 'undefined' && !globalThis.__suemariLogoErr) {
   globalThis.__suemariLogoErr = true;
-  const ok = (img) => img.closest('.bi')?.classList.add('logo-ok');
+  const drop = (img) => { img.closest('.bi')?.classList.remove('has-logo'); img.remove(); };
+  // Ícone com fundo transparente ganha respiro; ícone "cheio" ocupa o quadrado todo e
+  // o fundo do quadrado vira a cor da borda do próprio ícone (sem faixa branca).
+  const fit = (img) => {
+    const bi = img.closest('.bi');
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 24;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, 24, 24);
+      const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
+      const clear = px.filter((d) => d[3] < 200).length;
+      if (clear >= 3) bi.classList.add('logo-pad');
+      else { const d = px[0]; bi.style.setProperty('--logo-bg', `rgb(${d[0]} ${d[1]} ${d[2]})`); }
+    } catch { bi.classList.add('logo-pad'); }
+    bi.classList.add('logo-ok');
+  };
   // erro de imagem não borbulha: escuta na captura
   document.addEventListener('error', (e) => {
     const img = e.target;
-    if (!(img instanceof HTMLImageElement) || !img.classList.contains('bi-logo')) return;
-    const next = Number(img.dataset.try) + 1;
-    if (next < LOGO_SRC.length) { img.dataset.try = String(next); img.src = logoSrc(img.dataset.domain, next); return; }
-    img.closest('.bi')?.classList.remove('has-logo');
-    img.remove();
+    if (img instanceof HTMLImageElement && img.classList.contains('bi-logo')) drop(img);
   }, true);
   document.addEventListener('load', (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains('bi-logo')) return;
-    // ícones minúsculos (16px) ficam feios ampliados: mantém o desenho do app
-    if (img.naturalWidth && img.naturalWidth < 30) { img.dispatchEvent(new Event('error')); return; }
-    ok(img);
+    if (img.naturalWidth && img.naturalWidth < 30) { drop(img); return; }
+    fit(img);
   }, true);
 }
 

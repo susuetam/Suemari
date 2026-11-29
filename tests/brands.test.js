@@ -26,3 +26,10 @@ test('qualquer outro estabelecimento ganha ícone automático estável', async (
   assert.equal(b.merchantBrand(''), null);
   assert.ok(!b.brandIcon(b.merchantBrand('<script>x</script>')).includes('<script>'), 'nome escapado no ícone');
 });
+
+test('City Farma e Supermarket têm marca e site', async () => {
+  const { brandOf } = await load();
+  assert.equal(brandOf('City Farma')?.name, 'City Farma');
+  assert.equal(brandOf('CITYFARMA COPACABANA')?.name, 'City Farma');
+  assert.equal(brandOf('Supermarket')?.domain, 'supermarketrj.com.br');
+});
