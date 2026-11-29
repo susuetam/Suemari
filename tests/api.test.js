@@ -546,3 +546,25 @@ test('excluir conta: a própria (com senha) e, pela administração, a de outra 
   cookie = '';
   assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'bia@gmail.com', password: 'senha-forte-1' } })).status, 401);
 });
+
+test('ações em lote: pagar, desmarcar e excluir vários de uma vez', async () => {
+  cookie = '';
+  await directory((d) => { d.security = {}; });
+  await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+  const mk = (name, extra = {}) => call('/api/transactions', { method: 'POST', body: { kind: 'expense', name, category: 'contas', amount: 50, date: '2026-11-20', dueDate: '2026-12-20', status: 'pendente', owner: 'casal', paymentMethod: 'boleto', ...extra } }).then((r) => r.data.transaction);
+  const a = await mk('Lote A'), b = await mk('Lote B');
+  const auto = (await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Lote auto', category: 'contas', amount: 30, date: '2026-11-01', owner: 'casal', paymentMethod: 'debito_auto', autoDay: 28 } })).data.transaction;
+  let r = await call('/api/transactions/bulk-action', { method: 'POST', body: { action: 'pay', items: [{ id: a.id }, { id: b.id }, { id: auto.id, month: '2026-12' }, { id: 'tx_nao_existe' }] } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.done, 3);
+  assert.equal(r.data.skipped, 1);
+  const get = (id) => r.data.transactions.find((t) => t.id === id);
+  assert.equal(get(a.id).status, 'pago');
+  assert.ok(get(auto.id).paidMonths['2026-12']);
+  r = await call('/api/transactions/bulk-action', { method: 'POST', body: { action: 'unpay', items: [{ id: a.id }] } });
+  assert.equal(r.data.transactions.find((t) => t.id === a.id).status, 'pendente');
+  r = await call('/api/transactions/bulk-action', { method: 'POST', body: { action: 'delete', items: [{ id: a.id }, { id: b.id }] } });
+  assert.equal(r.data.done, 2);
+  assert.equal(r.data.deleted.length, 2);
+  assert.ok(!r.data.transactions.some((t) => t.id === a.id || t.id === b.id));
+});

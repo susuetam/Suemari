@@ -138,6 +138,13 @@ export async function updateTx(id, body) {
   commit();
   return transaction;
 }
+/** Ação em lote: 'pay' | 'unpay' | 'delete' em vários lançamentos ({id, month?}). */
+export async function bulkTx(action, items) {
+  const r = await api('/api/transactions/bulk-action', { method: 'POST', body: { action, items } });
+  state.transactions = r.transactions;
+  commit();
+  return r;
+}
 export async function deleteTx(id) {
   const { deleted } = await api(`/api/transactions/${id}`, { method: 'DELETE' });
   state.transactions = state.transactions.filter((t) => t.id !== id);

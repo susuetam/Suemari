@@ -5,6 +5,7 @@ import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
+import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
 import { openTxForm } from '../txform.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
@@ -134,7 +135,7 @@ function render(el, { month }) {
       </div>
 
       <div class="card">
-        <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><a href="/app/historico?m=${month}">Ver histórico →</a></div>
+        <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><span class="ch-acts">${sorted.length ? selectButtonHtml('link-btn') : ''}<a href="/app/historico?m=${month}">Ver histórico →</a></span></div>
         <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
           ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
         </div>
@@ -288,6 +289,7 @@ mountPage({
     if (!el.dataset.bound) {
       el.dataset.bound = '1';
       bindTxActions(el);
+      mountBulkSelect(el, '#recent');
       bindWidgets(el);
       el.addEventListener('click', (e) => {
         const n = e.target.closest('[data-new]');

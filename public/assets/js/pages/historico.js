@@ -4,6 +4,7 @@ import { monthEntries, entriesFor, allEntries } from '../domain.js';
 import { esc, money, norm, dateLabel, monthLabel, addDays, addMonths, ymOf, parseMoney, centsToInput } from '../fmt.js';
 import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions, txTime, dayHeader } from '../txrow.js';
+import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
 import { swapKeepScroll, revealIn, collapseFrom } from '../listanim.js';
 import { avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
@@ -178,7 +179,7 @@ function renderList(month, mode = '') {
     <span style="color:var(--expense)">Despesas <b>${money(exp)}</b></span>
     <span>Saldo <b>${money(inc - exp)}</b></span>
     ${list.length ? `<span class="muted">Média <b>${money(Math.round((inc + exp) / list.length))}</b></span>` : ''}
-    <span style="margin-left:auto"><button class="btn btn-ghost btn-sm" data-csv ${list.length ? '' : 'disabled'}>⬇️ Exportar CSV</button></span>`;
+    <span class="sum-acts" style="margin-left:auto">${list.length ? selectButtonHtml() : ''}<button class="btn btn-ghost btn-sm" data-csv ${list.length ? '' : 'disabled'}>⬇️ Exportar CSV</button></span>`;
 
   if (!list.length) {
     $('#list').innerHTML = emptyState(state.transactions.length ? '🔍' : '🌱', state.transactions.length ? 'Nada encontrado' : 'Seu histórico começa aqui', state.transactions.length ? 'Tente outros filtros ou outro período.' : 'Use o botão + para registrar o primeiro gasto ou receita.');
@@ -260,6 +261,7 @@ mountPage({
     if (page.dataset.bound) return;
     page.dataset.bound = '1';
     bindTxActions(page);
+    mountBulkSelect(page, '#list');
     let t;
     page.addEventListener('input', (e) => {
       const n = e.target.name;

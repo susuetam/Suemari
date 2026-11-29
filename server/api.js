@@ -210,6 +210,30 @@ function newPassword(pw) {
   return auth.hashPassword(password);
 }
 
+/** Marca/desmarca "Paguei" (contas mensais: mês a mês). Lança HttpError se não der. */
+function applyPay(tx, body, email) {
+  const db = store.get();
+  if (tx.kind !== 'expense') throw new HttpError(400, 'Só despesas têm status de pagamento.');
+  const today = todayISO();
+  // Contas que se repetem todo mês (Pix/débito automático, assinatura mensal no cartão):
+  // o "paguei" é guardado mês a mês.
+  if (tx.recurrence === 'mensal') {
+    const ym = v.month(body.month, 'mês da conta');
+    const start = monthlyStartYm(tx);
+    if (ym < start || (tx.endMonth && ym > tx.endMonth)) throw new HttpError(400, 'Essa conta não tem cobrança nesse mês.');
+    tx.paidMonths ||= {};
+    if (body.paid === false) delete tx.paidMonths[ym];
+    else tx.paidMonths[ym] = { paidAt: today, paidBy: email, onTime: today <= monthlyDueDate(tx, ym) };
+  } else if (body.paid === false) {
+    Object.assign(tx, { status: 'pendente', paidAt: null, paidBy: null, paidOnTime: false });
+    fixPayer(tx, email);
+  } else {
+    Object.assign(tx, { status: 'pago', paidAt: today, paidBy: email, paidOnTime: !!tx.dueDate && today <= tx.dueDate });
+    // quem marcou "Paguei" é quem pagou (pode escolher outra pessoa do casal)
+    if (tx.owner === 'casal') tx.payer = db.users[body.payer] ? body.payer : email;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Rotas autenticadas
 // ---------------------------------------------------------------------------
@@ -381,6 +405,31 @@ async function privateRoutes(ctx, session) {
     await store.save();
     return { transaction: tx };
   }
+  // ações em lote: vários lançamentos selecionados de uma vez
+  if (method === 'POST' && path === '/api/transactions/bulk-action') {
+    const action = ['pay', 'unpay', 'delete'].includes(body.action) ? body.action : null;
+    if (!action) throw new HttpError(400, 'Ação inválida.');
+    const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
+    if (!items.length) throw new HttpError(400, 'Nenhum lançamento selecionado.');
+    let done = 0, skipped = 0;
+    const gone = new Set();
+    for (const it of items) {
+      const tx = db.transactions.find((t) => t.id === String(it?.id || ''));
+      if (!tx || isHiddenFor(tx, email)) { skipped++; continue; }
+      if (action === 'delete') { if (!gone.has(tx.id)) { gone.add(tx.id); done++; } continue; }
+      if (tx.kind !== 'expense') { skipped++; continue; }
+      try {
+        applyPay(tx, { paid: action === 'pay', month: it.month }, email);
+        tx.updatedAt = new Date().toISOString();
+        done++;
+      } catch { skipped++; }
+    }
+    const deleted = action === 'delete' ? db.transactions.filter((t) => gone.has(t.id)) : [];
+    if (gone.size) db.transactions = db.transactions.filter((t) => !gone.has(t.id));
+    await store.save();
+    return { done, skipped, deleted, transactions: db.transactions.map((t) => maskFor(t, email)) };
+  }
+
   if ((m = path.match(/^\/api\/transactions\/([\w-]+)(\/(pay|month|skip))?$/)) && method !== 'GET' && m[1] !== 'bulk') guardSurprise(findTx(m[1]), email);
 
   const push = await pushRoutes(ctx, email, HttpError);
@@ -444,26 +493,7 @@ async function privateRoutes(ctx, session) {
 
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/pay$/))) {
     const tx = findTx(m[1]);
-    if (tx.kind !== 'expense') throw new HttpError(400, 'Só despesas têm status de pagamento.');
-    const today = todayISO();
-
-    // Contas que se repetem todo mês (Pix/débito automático, assinatura mensal no cartão):
-    // o "paguei" é guardado mês a mês.
-    if (tx.recurrence === 'mensal') {
-      const ym = v.month(body.month, 'mês da conta');
-      const start = monthlyStartYm(tx);
-      if (ym < start || (tx.endMonth && ym > tx.endMonth)) throw new HttpError(400, 'Essa conta não tem cobrança nesse mês.');
-      tx.paidMonths ||= {};
-      if (body.paid === false) delete tx.paidMonths[ym];
-      else tx.paidMonths[ym] = { paidAt: today, paidBy: email, onTime: today <= monthlyDueDate(tx, ym) };
-    } else if (body.paid === false) {
-      Object.assign(tx, { status: 'pendente', paidAt: null, paidBy: null, paidOnTime: false });
-      fixPayer(tx, email);
-    } else {
-      Object.assign(tx, { status: 'pago', paidAt: today, paidBy: email, paidOnTime: !!tx.dueDate && today <= tx.dueDate });
-      // quem marcou "Paguei" é quem pagou (pode escolher outra pessoa do casal)
-      if (tx.owner === 'casal') tx.payer = db.users[body.payer] ? body.payer : email;
-    }
+    applyPay(tx, body, email);
     tx.updatedAt = new Date().toISOString();
     await store.save();
     if (body.paid !== false && tx.owner === 'casal' && !isHiddenFor(tx, store.members().find((e) => e !== email) || email)) {
