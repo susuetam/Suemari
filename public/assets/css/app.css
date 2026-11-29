@@ -2454,3 +2454,10 @@ html[data-theme="dark"] .btn-danger { color: #1a0503; }
 .chips .cats-rest[hidden] { display: none; }
 .chip-more { border: 1.5px dashed var(--border); background: transparent; color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; min-height: 40px; }
 .chip-more:hover { border-color: var(--ink); }
+
+/* ícone oficial da marca (do site da própria empresa); some se não carregar */
+.bi .bi-logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; background: #fff; opacity: 0; transition: opacity .25s ease; z-index: 1; }
+.bi.logo-ok .bi-logo { opacity: 1; }
+.bi.logo-ok { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.bi.logo-ok::before { display: none; }
+.bi.logo-ok > svg { visibility: hidden; }

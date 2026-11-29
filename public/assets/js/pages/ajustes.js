@@ -1,6 +1,7 @@
 import { mountPage } from '../shell.js';
 import { state, updateProfile, funApi, isCouple } from '../store.js';
 import { spaceCardHtml, adminCardHtml, bindSpaceCard } from '../spacecard.js';
+import { logosOn } from '../brands.js';
 import { splitShare } from '../fun.js';
 import { reminderCardHtml, bindReminderCard } from '../reminders.js';
 import { esc } from '../fmt.js';
@@ -78,6 +79,13 @@ function render(el) {
         </div>
         <p class="hint">Se algo ficar grande demais, é só voltar para “Padrão”.</p>
       </div>
+      <div class="card settings-section" id="logos">
+        <h3>🏷️ Logos das lojas</h3>
+        <p class="small muted">Mostra nos lançamentos o ícone oficial que cada empresa publica no próprio site (iFood, Netflix, Uber…). Para isso o celular busca o ícone no site da empresa. Desligado, aparecem os desenhos do Suemari. Vale só para este aparelho.</p>
+        <div class="seg" role="radiogroup" aria-label="Logos das lojas">
+          ${[['on', '🏷️ Logos oficiais'], ['off', '✏️ Desenhos do app']].map(([v, l]) => `<input type="radio" id="lg-${v}" name="logos" value="${v}" ${(logosOn() ? 'on' : 'off') === v ? 'checked' : ''}><label for="lg-${v}">${l}</label>`).join('')}
+        </div>
+      </div>
       <div class="card settings-section">
         <h3>🎨 Tema</h3>
         <p class="small muted">Claro, escuro ou igual ao celular/computador. Também dá para trocar no botão ☀️/🌙 do menu.</p>
@@ -138,6 +146,12 @@ mountPage({
         return;
       }
       if (e.target.name === 'theme') { setTheme(e.target.value, lastPointer); return; }
+      if (e.target.name === 'logos') {
+        try { localStorage.setItem('suemari:logos', e.target.value); } catch { /* ok */ }
+        toast(e.target.value === 'on' ? 'Logos oficiais ligadas.' : 'Desenhos do app.', { emoji: '🏷️' });
+        setTimeout(() => location.reload(), 500);
+        return;
+      }
       if (e.target.name === 'uiscale') {
         const v = Number(e.target.value);
         window.suemariScale?.(v);
