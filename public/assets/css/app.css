@@ -1768,7 +1768,7 @@ html.reduce-motion .scan-beam { animation: none; top: 50%; }
 .fab-menu .fab-item { width: min(270px, calc(100vw - 2rem)); }
 .rem-sep { height: 1px; background: var(--border); margin: .2rem 0; }
 .rem-sub { font-size: .92rem; }
-.rem-np { display: grid; gap: .6rem; padding-left: .2rem; }
+.rem-np { display: grid; gap: .6rem; }
 .rem-np[hidden] { display: none; }
 
 /* janelas seguram a rolagem sozinhas (sem travar o body, que faz a barra inferior pular no iPhone) */
@@ -2233,7 +2233,7 @@ html[data-palette="ameixa"]:not([data-theme="dark"]) { --paper: #fff5f9; --hover
   .card .rem-status > .btn:only-child,
   .card > p > .btn:only-child { display: flex; width: 100%; justify-content: center; }
   .card .row:has(> .btn), .card .jar-actions, .card .rem-on .row { display: flex; flex-wrap: wrap; }
-  .card .row:has(> .btn) > .btn, .card .jar-actions > .btn, .card .rem-on .row > .btn { flex: 1 1 140px; justify-content: center; }
+  .card .row:has(> .btn) > .btn, .card .jar-actions > .btn, .card .rem-on .row > .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
   .card .rem-on { justify-items: stretch; }
   .fc-foot { flex-wrap: wrap; }
   .fc-foot > .btn { flex: 1 1 100%; justify-content: center; }
@@ -2245,3 +2245,12 @@ html[data-palette="ameixa"]:not([data-theme="dark"]) { --paper: #fff5f9; --hover
 @container (max-width: 560px) { .card .jar-actions > .btn { flex: 1 1 80px; } }
 .jar-actions > .btn { flex: 1 1 80px; justify-content: center; }
 .jar-actions { display: flex; flex-wrap: wrap; }
+.fd-items { margin: 0 0 .8rem; padding: .7rem .85rem; border-radius: 14px; background: var(--bg); }
+.fd-items b { display: block; font-size: .8rem; margin-bottom: .35rem; }
+.fd-items ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .15rem; font-size: .88rem; }
+.fd-items li::marker { color: var(--lime-deep); }
+#f-desc { white-space: pre-wrap; }
+
+/* texto de botão nunca quebra linha: se dois não cabem lado a lado, cada um vai para a sua linha, inteiro */
+.btn { white-space: nowrap; }
+.modal-foot > .btn, .modal-foot > a.btn { flex: 1 1 auto; }

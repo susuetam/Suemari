@@ -51,7 +51,11 @@ function details(tx, entry) {
   if (tx.precision === 'estimado') add('≈', 'Valor', 'estimado');
   if (tx.createdBy) add('✍️', 'Lançado por', `${userAv(tx.createdBy)} ${esc(userName(tx.createdBy))}${tx.createdAt ? ` · ${esc(dateLabel(tx.createdAt.slice(0, 10)))}` : ''}`);
   const note = tx.description && !/^Importado:/.test(tx.description) ? tx.description : '';
-  return `${note ? `<p class="fd-note">“${esc(note)}”</p>` : ''}<div class="fd-list">${rows.join('')}</div>`;
+  const lines = note.split('\n').map((l) => l.trim()).filter(Boolean);
+  const noteHtml = lines.length > 1
+    ? `<div class="fd-items"><b>🧾 Itens da nota</b><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
+    : note ? `<p class="fd-note">“${esc(note)}”</p>` : '';
+  return `${noteHtml}<div class="fd-list">${rows.join('')}</div>`;
 }
 
 const pct = (x) => `${Math.round(x * 100)}%`;

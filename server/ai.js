@@ -78,6 +78,7 @@ function cleanReceipt(j) {
     card: pick(j.card, CARDS.map((c) => c.key), null),
     installments: Number.isInteger(j.installments) && j.installments > 1 && j.installments <= 48 ? j.installments : 1,
     confidence: ['alta', 'media', 'baixa'].includes(j.confidence) ? j.confidence : 'media',
+    items: (Array.isArray(j.items) ? j.items : []).map((x) => text(x, 70)).filter(Boolean).slice(0, 60),
   };
 }
 
@@ -115,11 +116,12 @@ async function aiRoutes({ method, path, body, req }, session, HttpError) {
     if (img.length > 950_000) throw new HttpError(413, 'Imagem grande demais. Tente um print mais recortado.');
     const out = await callAI(req, [
       { role: 'system', content: `Você lê comprovantes brasileiros (nota fiscal, cupom, recibo, print de Pix, de compra no cartão, de app de delivery) e devolve só JSON (sem texto antes ou depois, sem blocos de código).
-Formato: {"kind":"expense|income","name":"descrição curta e útil, ex.: Mercado do mês, Almoço, Uber","merchant":"nome do estabelecimento ou de quem recebeu","amount":123.45,"date":"YYYY-MM-DD","time":"HH:MM","category":"chave","paymentMethod":"chave ou null","card":"chave ou null","installments":1,"confidence":"alta|media|baixa"}
+Formato: {"kind":"expense|income","name":"descrição curta e útil, ex.: Mercado do mês, Almoço, Uber","merchant":"nome do estabelecimento ou de quem recebeu","amount":123.45,"date":"YYYY-MM-DD","time":"HH:MM","category":"chave","paymentMethod":"chave ou null","card":"chave ou null","installments":1,"items":["produtos comprados"],"confidence":"alta|media|baixa"}
+"items": só os produtos/serviços da nota, na ordem, um por item, com a quantidade na frente quando for mais de 1 (ex.: "2x Leite Integral Itambé 1L"). Notas abreviam os nomes ("ARZ T.JOAO 5KG", "LTE INT ITAMBE"): escreva o nome completo e legível em português pelo seu melhor palpite ("Arroz Tio João 5kg", "Leite Integral Itambé"). Não inclua preços, códigos, impostos, descontos, sacolas de troco nem totais. Se não houver produtos (ex.: print de Pix), use [].
 Use o valor TOTAL pago. Se for Pix recebido, kind=income. Se não souber um campo, use null. Hoje é ${today}.
 ${RULES}` },
       { role: 'user', content: [{ type: 'text', text: 'Leia este comprovante.' }, { type: 'image_url', image_url: { url: img } }] },
-    ], 600);
+    ], 1500);
     if (out.error) throw new HttpError(503, out.error);
     const r = cleanReceipt(out.json || {});
     if (!r.amountCents) throw new HttpError(422, 'Não achei o valor nesse comprovante. Tente uma foto mais nítida.');

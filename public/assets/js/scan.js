@@ -55,6 +55,17 @@ function loader() {
   });
 }
 
+function fitItems(items) {
+  const out = [];
+  let len = 0;
+  for (const it of items) {
+    if (len + it.length + 1 > 480) { out.push(`… e mais ${items.length - out.length} itens`); break; }
+    out.push(it);
+    len += it.length + 1;
+  }
+  return out.join('\n');
+}
+
 /** Abre a câmera/galeria, lê o comprovante e abre o formulário preenchido. */
 export async function scanReceipt(openTxForm) {
   const file = await pickFile();
@@ -76,9 +87,11 @@ export async function scanReceipt(openTxForm) {
       ...(r.kind === 'expense' && r.paymentMethod ? { paymentMethod: r.paymentMethod } : {}),
       ...(r.card ? { card: r.card } : {}),
       ...(r.installments > 1 ? { installments: r.installments } : {}),
+      // produtos da nota vão para a descrição (um por linha, cabendo nos 500 caracteres)
+      ...(r.items?.length ? { description: fitItems(r.items) } : {}),
     };
     openTxForm({ kind: r.kind, preset });
-    toast(`Li ${money(r.amountCents)}${r.merchant ? ` em ${r.merchant}` : ''}${r.date ? `, ${dateLabel(r.date)}` : ''}. Confira e salve.`, { emoji: '📸', duration: 5200 });
+    toast(`Li ${money(r.amountCents)}${r.merchant ? ` em ${r.merchant}` : ''}${r.date ? `, ${dateLabel(r.date)}` : ''}${r.items?.length ? ` e ${r.items.length} produto${r.items.length > 1 ? 's' : ''} na descrição` : ''}. Confira e salve.`, { emoji: '📸', duration: 5200 });
   } catch (err) {
     l.close();
     toastError(err);
