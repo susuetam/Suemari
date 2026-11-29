@@ -348,3 +348,11 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
 html.theme-vt::view-transition-old(root) { z-index: 1; }
 html.theme-vt::view-transition-new(root) { z-index: 2; }
 .theme-wave { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; will-change: clip-path, opacity; }
+/* Safari/iPhone: elementos fixos (barra de apps, botão +, topo) somem das "fotos" da transição
+   e piscam. Lá eles viram camadas próprias que trocam de cor na hora, sem sumir. */
+html.vt-webkit .bottom-nav { view-transition-name: vt-nav !important; }
+html.vt-webkit .fab { view-transition-name: vt-fab !important; }
+html.vt-webkit .mobile-head { view-transition-name: vt-head !important; }
+html.vt-webkit::view-transition-group(vt-nav), html.vt-webkit::view-transition-group(vt-fab), html.vt-webkit::view-transition-group(vt-head) { animation: none; z-index: 3; }
+html.vt-webkit::view-transition-old(vt-nav), html.vt-webkit::view-transition-old(vt-fab), html.vt-webkit::view-transition-old(vt-head) { display: none; }
+html.vt-webkit::view-transition-new(vt-nav), html.vt-webkit::view-transition-new(vt-fab), html.vt-webkit::view-transition-new(vt-head) { animation: none; }
