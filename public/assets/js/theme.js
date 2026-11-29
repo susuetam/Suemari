@@ -27,13 +27,16 @@ function circleSwap(apply, ev, nextBg) {
   const x = ev && ev.clientX ? ev.clientX : innerWidth - 40;
   const y = ev && ev.clientY ? ev.clientY : 40;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  if (!WEBKIT && document.startViewTransition) {
+  if (document.startViewTransition) {
     busy = true;
+    // o círculo é desenhado pelo CSS (começa fechado já no 1º quadro, sem piscar)
+    html.style.setProperty('--vt-x', `${x}px`);
+    html.style.setProperty('--vt-y', `${y}px`);
+    html.style.setProperty('--vt-r', `${Math.ceil(r)}px`);
     html.classList.add('theme-vt');
+    if (WEBKIT) html.classList.add('vt-webkit');
     const vt = document.startViewTransition(apply);
-    vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-    vt.finished.finally(() => { html.classList.remove('theme-vt'); busy = false; });
+    vt.finished.finally(() => { html.classList.remove('theme-vt', 'vt-webkit'); busy = false; });
     return;
   }
   // onda de cor: um círculo da cor nova cobre a tela, o visual troca por baixo e ele se dissolve

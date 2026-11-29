@@ -324,6 +324,13 @@ html[data-theme="dark"] .input::placeholder { color: #6f6f69; }
 
 /* troca de tema: círculo que se expande a partir do botão */
 html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* troca de tema/paleta: o novo visual aparece dentro de um círculo que cresce a partir do toque */
+html.theme-vt::view-transition-new(root) { animation: vt-circle .65s cubic-bezier(.65,0,.35,1) both; clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+@keyframes vt-circle { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); } }
+/* Safari/iPhone: as "fotos" da transição falham com vidro desfocado e animações contínuas;
+   durante a troca eles ficam parados e sem desfoque (é só meio segundo) */
+html.vt-webkit *, html.vt-webkit *::before, html.vt-webkit *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation-play-state: paused !important; }
+html.vt-webkit .bottom-nav, html.vt-webkit .mobile-head { background: color-mix(in srgb, var(--paper) 94%, transparent) !important; }
 html.theme-vt .sidebar, html.theme-vt .bottom-nav, html.theme-vt .fab, html.theme-vt .nav a.active, html.theme-vt .bottom-nav a.active { view-transition-name: none !important; }
 
 /* ---- Ícones vetoriais (substituem emojis) ---- */
