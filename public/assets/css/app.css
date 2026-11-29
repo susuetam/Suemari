@@ -2254,3 +2254,24 @@ html[data-palette="ameixa"]:not([data-theme="dark"]) { --paper: #fff5f9; --hover
 /* texto de botão nunca quebra linha: se dois não cabem lado a lado, cada um vai para a sua linha, inteiro */
 .btn { white-space: nowrap; }
 .modal-foot > .btn, .modal-foot > a.btn { flex: 1 1 auto; }
+
+/* seletor de mês: no celular ocupa a largura toda (setas nas pontas, mês no meio) */
+@media (max-width: 760px) {
+  .topbar { row-gap: .75rem; }
+  .top-actions:has(.month-picker) { flex: 1 1 100%; }
+  .month-picker { display: flex; width: 100%; flex: 1 1 auto; }
+  .month-picker span { flex: 1 1 auto; min-width: 0; }
+  .month-picker button { width: 42px; height: 38px; flex: none; }
+  .month-picker .today-btn { width: auto; }
+}
+/* paleta Neblina: tirada da área de trabalho (verde-sálvia que desce para azul-acinzentado) */
+html[data-palette="neblina"]:not([data-theme="dark"]) { --bg: #dce8e7; --bg-2: #c9d9da; --paper: #f2f7f7; --border: #c7d8d9; --hover: #e7f0f0; --baseline: #a9bec2; --glow-a: rgba(100, 156, 171, .34); --glow-b: rgba(126, 139, 156, .30); --glass-bg: rgba(242, 247, 247, .55); }
+html[data-palette="neblina"][data-theme="dark"] { --bg: #0d1518; --bg-2: #1c2a30; --paper: #142024; --border: #22333a; --hover: #19272c; --baseline: #36505a; --glow-a: rgba(100, 156, 171, .26); --glow-b: rgba(126, 139, 156, .18); }
+html[data-palette="neblina"]:not([data-theme="dark"]) .shell::before {
+  background:
+    linear-gradient(180deg, rgba(162, 192, 191, .55) 0%, rgba(158, 180, 191, .35) 55%, rgba(126, 139, 156, .4) 100%),
+    radial-gradient(38% 34% at 6% 12%, var(--glow-a), transparent 70%),
+    radial-gradient(30% 30% at 96% 96%, var(--glow-b), transparent 70%);
+}
+html[data-palette="pessego"]:not([data-theme="dark"]) { --bg: #fbe9df; --bg-2: #f3d8c9; --paper: #fff6f1; --border: #f0d7c9; --hover: #fdf0e8; --baseline: #e0bba6; --glow-a: rgba(255, 138, 92, .28); --glow-b: rgba(198, 244, 50, .24); }
+html[data-palette="pessego"][data-theme="dark"] { --bg: #170e0a; --bg-2: #33211a; --paper: #221510; --border: #3a261d; --hover: #2b1b15; --baseline: #563a2e; --glow-a: rgba(255, 138, 92, .2); --glow-b: rgba(198, 244, 50, .1); }

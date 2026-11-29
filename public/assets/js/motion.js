@@ -6,7 +6,7 @@
   try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ }
   var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
   // Paleta de cores (Ajustes → Paleta): muda fundos/papel; vale no claro e no escuro
-  var PALETTE_META = {"areia": ["#f1e7d4", "#17120b"], "lavanda": ["#ebe5fb", "#110d22"], "oceano": ["#e3eff9", "#081120"], "floresta": ["#e4f1e6", "#07130c"], "ameixa": ["#f7e6ee", "#170a12"], "classico": ["#f4f4f2", "#0c0c0c"]};
+  var PALETTE_META = {"areia": ["#f1e7d4", "#17120b"], "lavanda": ["#ebe5fb", "#110d22"], "oceano": ["#e3eff9", "#081120"], "floresta": ["#e4f1e6", "#07130c"], "neblina": ["#dce8e7", "#0d1518"], "pessego": ["#fbe9df", "#170e0a"], "ameixa": ["#f7e6ee", "#170a12"], "classico": ["#f4f4f2", "#0c0c0c"]};
   var palette = 'classico';
   try { palette = localStorage.getItem('suemari:palette') || 'classico'; } catch (e) { /* ok */ }
   if (!PALETTE_META[palette]) palette = 'classico';

@@ -9,6 +9,8 @@ export const PALETTES = [
   ['lavanda', 'Lavanda', 'lilás bem suave', ['#ebe5fb', '#f8f5ff', '#9c86ff'], ['#110d22', '#1a1533', '#9c86ff']],
   ['oceano', 'Oceano', 'azul de céu e mar', ['#e3eff9', '#f4f9ff', '#257de0'], ['#081120', '#0f1b31', '#257de0']],
   ['floresta', 'Floresta', 'verde de folha', ['#e4f1e6', '#f5fbf6', '#00b894'], ['#07130c', '#0e1f15', '#00b894']],
+  ['neblina', 'Neblina', 'da sua área de trabalho', ['#dce8e7', '#f2f7f7', '#649cab'], ['#0d1518', '#142024', '#649cab']],
+  ['pessego', 'Pêssego', 'laranjinha doce', ['#fbe9df', '#fff6f1', '#ff8a5c'], ['#170e0a', '#221510', '#ff8a5c']],
   ['ameixa', 'Ameixa', 'rosado e aconchegante', ['#f7e6ee', '#fff5f9', '#e5487d'], ['#170a12', '#22111c', '#e5487d']],
 ];
 export const palettePref = () => { try { return localStorage.getItem('suemari:palette') || 'classico'; } catch { return 'classico'; } };
