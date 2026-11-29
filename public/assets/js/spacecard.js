@@ -2,7 +2,7 @@
 import { state, setSpace, clearCache } from './store.js';
 import { api } from './api.js';
 import { esc, dateLabel } from './fmt.js';
-import { modal, toast, toastError, confetti, confirmDialog } from './ui.js';
+import { modal, toast, toastError, confetti, confirmDialog, shake } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { shareInviteHtml, bindShareInvite } from './invite.js';
 
@@ -65,7 +65,7 @@ function deleteDialog() {
       close();
       clearCache();
       location.href = '/';
-    } catch (err) { e.target.disabled = false; root.querySelector('#dl-err').textContent = err.message; }
+    } catch (err) { e.target.disabled = false; root.querySelector('#dl-err').textContent = err.message; shake(root.querySelector('.modal-body')); }
   });
 }
 
@@ -120,7 +120,7 @@ function leaveDialog() {
       close();
       clearCache();
       location.href = '/app/painel';
-    } catch (err) { root.querySelector('#lv-err').textContent = err.message; }
+    } catch (err) { root.querySelector('#lv-err').textContent = err.message; shake(root.querySelector('.modal-body')); }
   });
 }
 

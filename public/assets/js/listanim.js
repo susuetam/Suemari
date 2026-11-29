@@ -16,9 +16,9 @@ export function revealIn(nodes) {
   if (reduce()) return;
   nodes.forEach((n, i) => {
     n.animate([
-      { opacity: 0, transform: 'translateY(18px) scale(.97)', filter: 'blur(3px)' },
-      { opacity: 1, transform: 'none', filter: 'none' },
-    ], { duration: 460, delay: Math.min(i, 14) * 55, easing: 'cubic-bezier(.2,.9,.25,1.1)', fill: 'backwards' });
+      { opacity: 0, transform: 'translateY(12px)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 320, delay: Math.min(i, 10) * 30, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
   });
 }
 

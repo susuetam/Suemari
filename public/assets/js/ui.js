@@ -48,6 +48,21 @@ export function settleFixed() {
   requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY)));
 }
 
+// Origem: lembra onde foi o último toque para a janela nascer dali (e voltar para lá ao fechar).
+let lastTap = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (e) => { lastTap = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') lastTap = null; }, true);
+}
+function originFromTap(root) {
+  if (!lastTap || performance.now() - lastTap.t > 1200) return;
+  // offsetLeft/Top ignoram o transform da animação: é a posição final da janela
+  const x = Math.min(Math.max(lastTap.x - root.offsetLeft, 0), root.offsetWidth);
+  const y = Math.min(Math.max(lastTap.y - root.offsetTop, -60), root.offsetHeight + 60);
+  root.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`;
+  root.classList.add('from-tap');
+}
+
 export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   const back = document.createElement('div');
   back.className = 'modal-backdrop';
@@ -86,9 +101,19 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   document.body.append(back);
   lockScroll();
   const root = back.querySelector('.modal');
+  originFromTap(root);
   onMount?.(root, close);
   setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus(), 30);
   return { root, close };
+}
+
+/** Exagero: um tremidinho curto quando algo foi recusado (senha/código errado). */
+export function shake(el) {
+  if (!el || document.documentElement.classList.contains('reduce-motion')) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  el.addEventListener('animationend', () => el.classList.remove('shake'), { once: true });
 }
 
 // html: true só com texto já escapado por quem chama

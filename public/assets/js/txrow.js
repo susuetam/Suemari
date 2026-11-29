@@ -4,7 +4,7 @@ import { brandIcon, txIconHtml, merchantBrand } from './brands.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
 import { openTxForm } from './txform.js';
-import { monthlyStartYm, occurrence, isMonthly, entriesFor } from './domain.js';
+import { monthlyStartYm, occurrence, isMonthly, entriesFor, monthBills } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { ICON, checkBox } from './icons.js';
 import { peekSlider, setRowRenderer } from './peek.js';
@@ -102,16 +102,58 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
 }
 
 /** Marca/desmarca "paguei" (no mês da ocorrência, quando a conta é mensal). */
+// Pagar com sabor: o quadradinho se encolhe antes (antecipação), o check estoura com um
+// anel (ação secundária) e a última conta do mês fecha com festa (final marcante).
+const quiet = () => document.documentElement.classList.contains('reduce-motion');
+function burstPaid(id, rect) {
+  if (quiet()) return;
+  // a lista se reordena ao pagar: o estouro fica no lugar onde a pessoa tocou
+  if (rect && rect.width) {
+    const fx = document.createElement('span');
+    fx.className = 'pay-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    fx.style.cssText = `left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 2}px`;
+    fx.innerHTML = ICON.check;
+    document.body.append(fx);
+    setTimeout(() => fx.remove(), 700);
+  }
+  requestAnimationFrame(() => {
+    document.querySelectorAll(`[data-tx="${CSS.escape(id)}"] :is(.pc-box.on, .box)`).forEach((b) => {
+      if (b.classList.contains('box') && !b.closest('.check-row.paid')) return;
+      b.classList.remove('pay-burst'); void b.offsetWidth; b.classList.add('pay-burst');
+      b.addEventListener('animationend', () => b.classList.remove('pay-burst'), { once: true });
+    });
+  });
+}
+function monthClosed(t, entry, month) {
+  const yms = [...new Set([month, entry?.ym, t.dueDate && ymOf(t.dueDate), ymOf(state.today)].filter(Boolean))];
+  for (const ym of yms) {
+    const bills = monthBills(state, ym);
+    if (bills.length >= 2 && bills.some((b) => b.tx.id === t.id) && bills.every((b) => b.paid)) return ym;
+  }
+  return null;
+}
+
 export async function togglePay(tx, entry, anchor) {
   const before = occurrence(tx, entry, state.today);
   const month = isMonthly(tx) ? entry?.ym : undefined;
+  const box = anchor?.matches?.('.pc-box, .box') ? anchor : anchor?.querySelector?.('.pc-box, .box');
+  if (!before.paid && box && !quiet()) box.classList.add('pay-wind');
+  const rect = box?.getBoundingClientRect();
   try {
     const t = await payTx(tx.id, !before.paid, month);
     if (before.paid) return toast(`${t.name}: pagamento desmarcado.`, { emoji: '↩️' });
+    burstPaid(t.id, rect);
     const now = occurrence(t, entry, state.today);
     const undo = { action: 'Desfazer', onAction: () => payTx(t.id, false, month).catch(toastError) };
+    const closed = monthClosed(t, entry, month);
+    if (now.onTime) pointsPop('+5 pts', anchor);
+    if (closed) {
+      { const ml = monthLabel(closed); confetti({ count: 120, say: `${ml[0].toUpperCase()}${ml.slice(1)} quitado! 🎉` }); }
+      sound('tada');
+      return toast(`Todas as contas de ${monthLabel(closed)} pagas! ${isCouple() ? 'Vocês arrasam.' : 'Você arrasa.'}`, { emoji: '🏁', ...undo });
+    }
     if (now.onTime) {
-      pointsPop('+5 pts', anchor);
       if (now.early) {
         confetti({ count: 70, say: `Adiantada ${now.early} dia${now.early > 1 ? 's' : ''}! ⚡` });
         toast(`${t.name} adiantada ${now.early} dia${now.early > 1 ? 's' : ''}! ⚡ Organização nível máximo.`, { emoji: '⚡', ...undo });
@@ -119,6 +161,8 @@ export async function togglePay(tx, entry, anchor) {
     } else toast(`${t.name} marcada como paga.`, { emoji: '✅', ...undo });
   } catch (err) {
     toastError(err);
+  } finally {
+    box?.classList.remove('pay-wind');
   }
 }
 export const payBill = (tx, anchor) => togglePay(tx, null, anchor);

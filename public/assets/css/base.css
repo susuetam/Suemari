@@ -48,6 +48,7 @@
   --shadow-lg: 0 24px 60px -20px rgba(10, 10, 10, .35);
   --font: "DM Sans", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-out-soft: cubic-bezier(.2, .8, .2, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -207,7 +208,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 }
 .modal {
   width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; background: var(--paper);
-  border-radius: 26px; box-shadow: var(--shadow-lg); animation: pop .3s var(--ease-pop);
+  border-radius: 26px; box-shadow: var(--shadow-lg); animation: pop .24s var(--ease-out-soft);
 }
 .modal.sm { width: min(440px, 100%); }
 .modal-head { position: sticky; top: 0; z-index: 2; background: var(--paper); display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.35rem .8rem; border-bottom: 1px solid var(--border); }
@@ -216,11 +217,24 @@ textarea.input { resize: vertical; min-height: 76px; }
 .modal-foot { position: sticky; bottom: 0; background: var(--paper); display: flex; gap: .6rem; justify-content: flex-end; padding: .9rem 1.35rem 1.2rem; border-top: 1px solid var(--border); }
 @media (max-width: 560px) {
   .modal-backdrop { place-items: end center; padding: 0; }
-  .modal { border-radius: 26px 26px 0 0; max-height: 94dvh; animation: sheet .35s var(--ease-pop); }
+  .modal { border-radius: 26px 26px 0 0; max-height: 94dvh; animation: sheet .3s var(--ease-out-soft); }
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.92) translateY(10px); } }
 @keyframes sheet { from { transform: translateY(40%); opacity: .4; } }
+/* janela nasce do ponto tocado (transform-origin vem do JS) e volta para ele ao fechar */
+.modal.from-tap { animation: pop-origin .26s var(--ease-out-soft); }
+@keyframes pop-origin { from { opacity: 0; transform: scale(.55); } }
+.modal-backdrop.closing .modal.from-tap { animation: pop-origin-out .18s ease-in forwards; }
+@keyframes pop-origin-out { to { opacity: 0; transform: scale(.7); } }
+@media (max-width: 560px) {
+  .modal.from-tap { animation: sheet-origin .3s var(--ease-out-soft); }
+  .modal-backdrop.closing .modal.from-tap { animation: sheet-out .19s ease forwards; }
+}
+@keyframes sheet-origin { from { opacity: .2; transform: translateY(22%) scale(.86); } }
+/* exagero: recusa com tremidinho */
+.shake { animation: shake .36s cubic-bezier(.36, .07, .19, .97); }
+@keyframes shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
 
 /* +pontos flutuantes */
 .points-pop {

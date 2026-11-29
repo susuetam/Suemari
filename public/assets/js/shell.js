@@ -195,10 +195,10 @@ export async function mountPage(opts) {
 /** Entrada da página: cartões em cascata, barras crescendo, linhas aparecendo. */
 function animateEnter(page) {
   if (document.documentElement.classList.contains('reduce-motion')) return;
-  page.querySelectorAll('.card, .arena, .banner').forEach((c, i) => c.style.setProperty('--d', `${Math.min(i, 12) * 55}ms`));
-  page.querySelectorAll('.tx, .check-row, .goal, .badge').forEach((r, i) => r.style.setProperty('--r', `${Math.min(i % 14, 14) * 28}ms`));
+  page.querySelectorAll('.card, .arena, .banner').forEach((c, i) => c.style.setProperty('--d', `${Math.min(i, 8) * 40}ms`));
+  page.querySelectorAll('.tx, .check-row, .goal, .badge').forEach((r, i) => r.style.setProperty('--r', `${Math.min(i, 10) * 24}ms`));
   page.classList.add('enter');
-  setTimeout(() => page.classList.remove('enter'), 1600);
+  setTimeout(() => page.classList.remove('enter'), 1200);
 }
 
 /** Troca de mês: o conteúdo desliza na direção escolhida. */

@@ -313,8 +313,8 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .nav a:not(.active):hover { transform: translateX(3px); }
 
 /* entrada da página: cartões em cascata */
-#page.enter .card, #page.enter .arena, #page.enter .banner { animation: rise .6s var(--ease-pop) both; animation-delay: var(--d, 0ms); }
-#page.enter .tx, #page.enter .check-row, #page.enter .goal, #page.enter .badge { animation: rise .5s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 140ms + var(--r, 0ms)); }
+#page.enter .card, #page.enter .arena, #page.enter .banner { animation: rise .42s var(--ease-out-soft) both; animation-delay: var(--d, 0ms); }
+#page.enter .tx, #page.enter .check-row, #page.enter .goal, #page.enter .badge { animation: rise .34s var(--ease-out-soft) both; animation-delay: calc(var(--d, 0ms) + 80ms + var(--r, 0ms)); }
 /* barras crescem a partir da esquerda; gráficos sobem da base */
 .progress > i, .hb-fill, .tug i, .lvl-bar i, .split-bar > div { transform-origin: left center; }
 #page.enter .progress > i, #page.enter .hb-fill, #page.enter .tug i, #page.enter .lvl-bar i, #page.enter .split-bar > div { animation: grow 1s var(--ease-pop) both; animation-delay: calc(var(--d, 0ms) + 220ms); }
@@ -2481,3 +2481,15 @@ html[data-theme="dark"] .surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #
 .aj-cols { align-items: start; }
 .aj-col-h { margin: .2rem .2rem -.35rem; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; color: var(--ink); display: grid; gap: .1rem; }
 .aj-col-h small { font-size: .82rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+
+/* Pagar com sabor: encolhe antes (antecipação), estoura com um anel depois (ação secundária) */
+.pc-box, .check-row .box { position: relative; }
+.pay-wind { transform: scale(.82) !important; transition: transform .12s var(--ease-out-soft) !important; }
+:is(.paybox .pc-box, .check-row .box).pay-burst { animation: pay-pop .42s var(--ease-pop); }
+.pay-burst::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--lime-deep, #9ccf00); pointer-events: none; animation: pay-ring .5s var(--ease-out-soft) forwards; }
+@keyframes pay-pop { 0% { transform: scale(.82); } 55% { transform: scale(1.18); } 100% { transform: none; } }
+@keyframes pay-ring { from { opacity: .9; transform: scale(.9); } to { opacity: 0; transform: scale(1.9); } }
+.pay-fx { position: fixed; z-index: 120; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 10px; background: var(--lime); color: #0a0a0a; display: grid; place-items: center; pointer-events: none; animation: pay-fx .6s var(--ease-out-soft) forwards; }
+.pay-fx svg { width: 17px; height: 17px; }
+.pay-fx::after { content: ""; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid var(--lime-deep); animation: pay-ring .55s var(--ease-out-soft) forwards; }
+@keyframes pay-fx { 0% { transform: scale(.7); opacity: 1; } 35% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
