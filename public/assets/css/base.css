@@ -340,3 +340,4 @@ em.nm { font-style: normal; }
 html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: none !important; }
 html.theme-vt::view-transition-old(root) { z-index: 1; }
 html.theme-vt::view-transition-new(root) { z-index: 2; }
+.theme-wave { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; will-change: clip-path, opacity; }

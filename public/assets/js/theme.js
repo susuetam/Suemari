@@ -14,6 +14,48 @@ export const PALETTES = [
 export const palettePref = () => { try { return localStorage.getItem('suemari:palette') || 'classico'; } catch { return 'classico'; } };
 const metaColor = (t) => (window.SUEMARI_PALETTE_META?.[document.documentElement.dataset.palette || 'classico'] || ['#f4f4f2', '#0c0c0c'])[t === 'dark' ? 1 : 0];
 
+// Safari/iPhone (todo navegador do iPhone é WebKit) tira "fotos" da página com falhas na
+// transição nativa: elementos somem e a tela pisca. Lá usamos uma onda de cor própria, leve.
+const WEBKIT = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  || (/Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Android/.test(navigator.userAgent));
+let busy = false;
+
+/** Passa de um visual para o outro com um círculo que cresce a partir do toque. */
+function circleSwap(apply, ev, nextBg) {
+  const html = document.documentElement;
+  if (busy || html.classList.contains('reduce-motion')) { apply(); return; }
+  const x = ev && ev.clientX ? ev.clientX : innerWidth - 40;
+  const y = ev && ev.clientY ? ev.clientY : 40;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  if (!WEBKIT && document.startViewTransition) {
+    busy = true;
+    html.classList.add('theme-vt');
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    vt.finished.finally(() => { html.classList.remove('theme-vt'); busy = false; });
+    return;
+  }
+  // onda de cor: um círculo da cor nova cobre a tela, o visual troca por baixo e ele se dissolve
+  busy = true;
+  const wave = document.createElement('div');
+  wave.className = 'theme-wave';
+  wave.style.background = nextBg;
+  document.body.append(wave);
+  const grow = wave.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 420, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' });
+  grow.finished.catch(() => {}).then(() => {
+    html.classList.add('theme-vt');
+    apply();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      html.classList.remove('theme-vt');
+      wave.animate({ opacity: [1, 0] }, { duration: 320, easing: 'ease-out', fill: 'forwards' })
+        .finished.catch(() => {}).then(() => { wave.remove(); busy = false; });
+    }));
+  });
+}
+const bgFor = (palette, t) => (window.SUEMARI_PALETTE_META?.[palette || 'classico'] || ['#f4f4f2', '#0c0c0c'])[t === 'dark' ? 1 : 0];
+
 /** Troca a paleta com o mesmo círculo do tema (tudo que muda acontece dentro da transição). */
 export function setPalette(name, ev, onApply) {
   if (!PALETTES.some(([k]) => k === name)) name = 'classico';
@@ -21,17 +63,7 @@ export function setPalette(name, ev, onApply) {
   const html = document.documentElement;
   const apply = () => { html.dataset.palette = name; paint(currentTheme()); onApply?.(); };
   if (html.dataset.palette === name) { apply(); return; }
-  if (!document.startViewTransition || html.classList.contains('reduce-motion')) { apply(); return; }
-  const x = ev && ev.clientX ? ev.clientX : innerWidth / 2;
-  const y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  html.classList.add('theme-vt');
-  const vt = document.startViewTransition(apply);
-  vt.ready.then(() => {
-    html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' });
-  }).catch(() => {});
-  vt.finished.finally(() => html.classList.remove('theme-vt'));
+  circleSwap(apply, ev, bgFor(name, currentTheme()));
 }
 
 function paint(t) {
@@ -50,18 +82,7 @@ export function setTheme(pref, ev) {
   const next = resolve(pref);
   if (next === currentTheme()) { paint(next); return; }
   const html = document.documentElement;
-  const reduced = html.classList.contains('reduce-motion');
-  if (!document.startViewTransition || reduced) { paint(next); return; }
-  const x = ev && ev.clientX ? ev.clientX : innerWidth - 40;
-  const y = ev && ev.clientY ? ev.clientY : 40;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  html.classList.add('theme-vt');
-  const vt = document.startViewTransition(() => paint(next));
-  vt.ready.then(() => {
-    html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' });
-  }).catch(() => {});
-  vt.finished.finally(() => html.classList.remove('theme-vt'));
+  circleSwap(() => paint(next), ev, bgFor(html.dataset.palette, next));
 }
 
 export function toggleTheme(ev) { setTheme(currentTheme() === 'dark' ? 'claro' : 'escuro', ev); }
