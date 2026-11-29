@@ -335,3 +335,8 @@ html.theme-vt .sidebar, html.theme-vt .bottom-nav, html.theme-vt .fab, html.them
 html[data-theme="dark"] .gi:has(.a) { color: #141414; }
 html[data-theme="dark"] .gi:has(.a) .a { filter: none; }
 em.nm { font-style: normal; }
+/* durante a troca de tema/paleta nada anima por conta própria: o círculo faz a transição inteira
+   (sem isso, cores no meio de uma "transition" aparecem misturadas e dá efeito de glitch) */
+html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: none !important; }
+html.theme-vt::view-transition-old(root) { z-index: 1; }
+html.theme-vt::view-transition-new(root) { z-index: 2; }

@@ -162,8 +162,9 @@ mountPage({
     el.addEventListener('click', async (e) => {
       const pp = e.target.closest('[data-palette-pick]');
       if (pp) {
-        setPalette(pp.dataset.palettePick, e);
-        el.querySelectorAll('[data-palette-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === pp)));
+        if (pp.getAttribute('aria-checked') === 'true') return;
+        // a marcação muda junto com as cores, dentro do círculo (sem piscar)
+        setPalette(pp.dataset.palettePick, e, () => el.querySelectorAll('[data-palette-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === pp))));
         return;
       }
       if (e.target.closest('[data-save-split]')) {

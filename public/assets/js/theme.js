@@ -14,20 +14,23 @@ export const PALETTES = [
 export const palettePref = () => { try { return localStorage.getItem('suemari:palette') || 'classico'; } catch { return 'classico'; } };
 const metaColor = (t) => (window.SUEMARI_PALETTE_META?.[document.documentElement.dataset.palette || 'classico'] || ['#f4f4f2', '#0c0c0c'])[t === 'dark' ? 1 : 0];
 
-/** Troca a paleta com o mesmo círculo que abre a partir do toque. */
-export function setPalette(name, ev) {
+/** Troca a paleta com o mesmo círculo do tema (tudo que muda acontece dentro da transição). */
+export function setPalette(name, ev, onApply) {
   if (!PALETTES.some(([k]) => k === name)) name = 'classico';
   try { localStorage.setItem('suemari:palette', name); } catch { /* ok */ }
   const html = document.documentElement;
-  const apply = () => { html.dataset.palette = name; paint(currentTheme()); };
+  const apply = () => { html.dataset.palette = name; paint(currentTheme()); onApply?.(); };
+  if (html.dataset.palette === name) { apply(); return; }
   if (!document.startViewTransition || html.classList.contains('reduce-motion')) { apply(); return; }
   const x = ev && ev.clientX ? ev.clientX : innerWidth / 2;
   const y = ev && ev.clientY ? ev.clientY : innerHeight / 2;
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   html.classList.add('theme-vt');
   const vt = document.startViewTransition(apply);
-  vt.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  vt.ready.then(() => {
+    html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' });
+  }).catch(() => {});
   vt.finished.finally(() => html.classList.remove('theme-vt'));
 }
 
