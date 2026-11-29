@@ -1,6 +1,6 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
 import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
-import { brandOf, brandIcon, txIconHtml } from './brands.js';
+import { brandIcon, txIconHtml, merchantBrand } from './brands.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
 import { openTxForm } from './txform.js';
@@ -69,7 +69,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   }
   if (tx.overrideOf && tx.overrideYm) tags.push(`<span class="tag warn">📅 ajustado só em ${esc(monthShort(tx.overrideYm))}</span>`);
   if (entry?.custom) tags.push(`<span class="tag warn">✏️ valor só de ${esc(monthShort(entry.ym))}</span>`);
-  if (tx.merchant) { const mb = brandOf(tx.merchant); tags.push(`<span class="tag">${mb ? brandIcon(mb, { size: '1.2em' }) : '🏪'} ${esc(tx.merchant)}</span>`); }
+  if (tx.merchant) { const mb = merchantBrand(tx.merchant, '', tx.category); tags.push(`<span class="tag">${mb ? brandIcon(mb, { size: '1.2em' }) : '🏪'} ${esc(tx.merchant)}</span>`); }
   if (tx.surpriseUntil && tx.surpriseUntil > state.today) tags.push(`<span class="tag lime">🤫 surpresa até ${esc(dateLabel(tx.surpriseUntil))}</span>`);
   if (isExp && tx.owner === 'casal' && tx.payer) { const p = state.users.find((u) => u.email === tx.payer); if (p) tags.push(`<span class="tag">💳 pago por ${esc(p.name)}</span>`); }
 
@@ -89,7 +89,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const rx = reactionsHtml(tx, actions);
   return `
   <div class="tx${actions ? '' : ' no-actions'}${isExp ? '' : ' is-income'}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''} tabindex="0">
-    <div class="t-ico${brandOf(tx.merchant, tx.name) && !tx.masked ? ' has-brand' : ''}" aria-hidden="true">${txIconHtml(tx, c.emoji)}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
+    <div class="t-ico${merchantBrand(tx.merchant, tx.name, tx.category) && !tx.masked ? ' has-brand' : ''}" aria-hidden="true">${txIconHtml(tx, c.emoji)}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-head">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
       <div class="t-when">${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · ${esc(txTime(tx))}` : ` · ${isExp ? `<span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>

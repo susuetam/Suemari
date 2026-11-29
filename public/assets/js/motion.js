@@ -5,11 +5,18 @@
   var theme = 'sistema';
   try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ }
   var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+  // Paleta de cores (Ajustes → Paleta): muda fundos/papel; vale no claro e no escuro
+  var PALETTE_META = {"areia": ["#f1e7d4", "#17120b"], "lavanda": ["#ebe5fb", "#110d22"], "oceano": ["#e3eff9", "#081120"], "floresta": ["#e4f1e6", "#07130c"], "ameixa": ["#f7e6ee", "#170a12"], "classico": ["#f4f4f2", "#0c0c0c"]};
+  var palette = 'classico';
+  try { palette = localStorage.getItem('suemari:palette') || 'classico'; } catch (e) { /* ok */ }
+  if (!PALETTE_META[palette]) palette = 'classico';
+  window.SUEMARI_PALETTE_META = PALETTE_META;
   function applyTheme() {
     var t = theme === 'sistema' ? (dark && dark.matches ? 'dark' : 'light') : (theme === 'escuro' ? 'dark' : 'light');
     document.documentElement.dataset.theme = t;
+    if (location.pathname.indexOf('/app') === 0) document.documentElement.dataset.palette = palette;
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m && location.pathname.indexOf('/app') === 0) m.setAttribute('content', t === 'dark' ? '#0c0c0c' : '#f4f4f2');
+    if (m && location.pathname.indexOf('/app') === 0) m.setAttribute('content', PALETTE_META[palette][t === 'dark' ? 1 : 0]);
   }
   applyTheme();
   if (dark && dark.addEventListener) dark.addEventListener('change', function () {

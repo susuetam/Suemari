@@ -13,7 +13,7 @@ const BRANDS = [
   // delivery e transporte
   'iFood', '99Food', '99', '99Pop', 'Uber', 'Uber Eats', 'Rappi', 'Zé Delivery', 'Aiqfome', 'Keeta', 'BlaBlaCar', 'Sem Parar', 'Veloe', 'ConectCar',
   // compras
-  'Mercado Livre', 'Amazon', 'Shopee', 'Shein', 'AliExpress', 'Temu', 'Magazine Luiza', 'Magalu', 'Casas Bahia', 'Americanas', 'Ponto', 'Kabum',
+  'Mercado Livre', 'Amazon', 'TikTok Shop', 'TikTok', 'Kwai', 'Instagram', 'WhatsApp', 'Discord', 'Tinder', 'LinkedIn', 'Notion', 'Strava', 'Shopee', 'Shein', 'AliExpress', 'Temu', 'Magazine Luiza', 'Magalu', 'Casas Bahia', 'Americanas', 'Ponto', 'Kabum',
   'C&A', 'Renner', 'Riachuelo', 'Marisa', 'Pernambucanas', 'Centauro', 'Decathlon', 'Netshoes', 'Zara', 'Hering', 'Youcom', 'Havaianas',
   'Casa&Video', 'Leroy Merlin', 'Tok&Stok', 'Ikea', 'Camicado', 'Kalunga', 'Petz', 'Cobasi', 'Petlove', 'Natura', 'O Boticário', 'Sephora', 'Avon', 'Eudora', 'Quem Disse, Berenice?',
   // streaming e apps

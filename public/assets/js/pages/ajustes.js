@@ -5,7 +5,7 @@ import { reminderCardHtml, bindReminderCard } from '../reminders.js';
 import { esc } from '../fmt.js';
 import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
-import { setTheme, themePref } from '../theme.js';
+import { setTheme, themePref, PALETTES, palettePref, setPalette } from '../theme.js';
 import { mountMerchantManager } from '../merchants.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
@@ -88,6 +88,15 @@ function render(el) {
           ${[['claro', '☀️ Claro'], ['escuro', '🌙 Escuro'], ['sistema', '⚙️ Sistema']].map(([v, l]) => `<input type="radio" id="th-${v}" name="theme" value="${v}" ${themePref() === v ? 'checked' : ''}><label for="th-${v}">${l}</label>`).join('')}
         </div>
       </div>
+      <div class="card settings-section" id="paleta">
+        <h3>🖌️ Paleta de cores</h3>
+        <p class="small muted">Muda o fundo e os cartões do app. Combina com o claro e o escuro; o verde-limão do Suemari continua em todas. Vale só para este aparelho.</p>
+        <div class="pal-grid" role="radiogroup" aria-label="Paleta de cores">
+          ${PALETTES.map(([k, n, d, L, D]) => `<button type="button" class="pal-opt" role="radio" aria-checked="${palettePref() === k}" data-palette-pick="${k}">
+            <span class="pal-prevs"><span class="pal-prev" style="--pv-bg:${L[0]};--pv-paper:${L[1]};--pv-dot:${L[2]}"><i></i></span><span class="pal-prev" style="--pv-bg:${D[0]};--pv-paper:${D[1]};--pv-dot:${D[2]}"><i></i></span></span>
+            <b>${n}</b><small>${d}</small></button>`).join('')}
+        </div>
+      </div>
       <div class="card settings-section">
         <h3>🔊 Sons</h3>
         <p class="small muted">Quack do pato, moedinha no cofrinho, fanfarra nas conquistas.</p>
@@ -151,6 +160,12 @@ mountPage({
       el.querySelector('#sp-bar').style.setProperty('--pa', `${v}%`);
     });
     el.addEventListener('click', async (e) => {
+      const pp = e.target.closest('[data-palette-pick]');
+      if (pp) {
+        setPalette(pp.dataset.palettePick, e);
+        el.querySelectorAll('[data-palette-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === pp)));
+        return;
+      }
       if (e.target.closest('[data-save-split]')) {
         const mode = el.querySelector('input[name=spmode]:checked')?.value || 'igual';
         const v = Number(el.querySelector('#sp-range').value);
