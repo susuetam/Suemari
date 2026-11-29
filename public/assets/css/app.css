@@ -2384,3 +2384,10 @@ html.bulk-on .fab, html.bulk-on .fab-menu { opacity: 0; pointer-events: none; tr
 .bb-acts .btn:disabled { opacity: .45; }
 @media (min-width: 900px) { .bulk-bar { bottom: 1.4rem; } }
 @media (max-width: 360px) { .bb-acts { grid-template-columns: 1fr 1fr; } .bb-acts [data-bulk="delete"] { grid-column: 1 / -1; } }
+
+/* ---- contas: pagar / desmarcar várias de uma vez ---- */
+.bills-bulk { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 .85rem; }
+.bills-bulk .btn { flex: 1 1 140px; display: grid; justify-items: center; gap: 0; padding: .55rem .7rem; line-height: 1.15; white-space: nowrap; }
+.bills-bulk .btn small { font-size: .72rem; font-weight: 700; opacity: .7; font-variant-numeric: tabular-nums; }
+.bills-bulk .btn:disabled { opacity: .5; }
+.unlock .muted b { color: var(--ink); }

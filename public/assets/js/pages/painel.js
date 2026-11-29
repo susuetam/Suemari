@@ -1,9 +1,9 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
-import { state, partner, category, createTxBulk, currentMonth, isCouple } from '../store.js';
+import { state, partner, category, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
 import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
-import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
+import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
 import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
 import { openTxForm } from '../txform.js';
@@ -125,8 +125,9 @@ function render(el, { month }) {
       <div class="card" id="bills-card">
         <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><div class="bills-head-r"><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span>
           <div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
+        ${billsBulk(bills, month)}
         ${billsView() === 'calendario' ? billCalendar(month, bills) : bills.length ? `
-          ${paidCount === bills.length ? '<div class="all-paid">🎉 Todas as contas do mês pagas! Vocês arrasam.</div>' : `
+          ${paidCount === bills.length ? `<div class="all-paid">🎉 Todas as contas do mês pagas! ${couple ? 'Vocês arrasam.' : 'Você arrasa.'}</div>` : `
           <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada(s)</b>` : 'tudo em dia ✨'}</span></div>`}
           <div class="progress lime" style="margin-bottom:.6rem"><i style="width:${billsCents ? (paidCents / billsCents) * 100 : 0}%"></i></div>
           <div class="checklist">${bills.map((b, i) => billRow(b, i)).join('')}</div>
@@ -226,6 +227,63 @@ function recentInner(recent, total) {
 }
 let recentMonth = null;
 
+// ---------- contas: pagar / desmarcar todas de uma vez ----------
+const itemOf = (b) => ({ id: b.tx.id, month: b.entry?.ym });
+const sumCents = (list) => list.reduce((x, b) => x + b.cents, 0);
+/** Grupos de contas para as ações em lote (do mês mostrado no Painel). */
+function billGroups(bills) {
+  const unpaid = bills.filter((b) => !b.paid);
+  return {
+    unpaid,
+    paid: bills.filter((b) => b.paid),
+    due: unpaid.filter((b) => b.late || b.dueToday || b.confirm), // já venceu, vence hoje ou já descontou
+    week: unpaid.filter((b) => !(b.late || b.dueToday || b.confirm) && b.due && b.due <= addDays(state.today, 7)),
+  };
+}
+function addDays(iso, n) { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+
+function billsBulk(bills, month) {
+  if (bills.length < 2 || month < ymOf(state.today)) return '';
+  const g = billGroups(bills);
+  const future = month > ymOf(state.today);
+  const btn = (key, cls, label, list) => `<button type="button" class="btn ${cls} btn-sm" data-bills-all="${key}"><span>${label}</span><small>${list.length} · ${money(sumCents(list))}</small></button>`;
+  const opts = [];
+  if (g.unpaid.length) opts.push(btn('pay', 'btn-lime', future ? '⚡ Adiantar todas' : '✅ Pagar todas', g.unpaid));
+  if (!future && g.due.length && g.due.length < g.unpaid.length) opts.push(btn('due', 'btn-soft', '⏰ Só as vencidas', g.due));
+  if (!future && g.week.length && g.week.length < g.unpaid.length) opts.push(btn('week', 'btn-soft', '📆 Vencem em 7 dias', g.week));
+  if (g.paid.length) opts.push(btn('unpay', 'btn-ghost', g.unpaid.length ? '↩️ Desmarcar as pagas' : '↩️ Desmarcar todas', g.paid));
+  if (!opts.length) return '';
+  return `<div class="bills-bulk" role="group" aria-label="Ações para várias contas">${opts.join('')}</div>`;
+}
+
+async function billsAll(kind, el) {
+  const g = billGroups(lastBills);
+  const list = kind === 'unpay' ? g.paid : kind === 'due' ? g.due : kind === 'week' ? g.week : g.unpaid;
+  if (!list.length) return;
+  const pay = kind !== 'unpay';
+  const n = list.length;
+  const names = list.slice(0, 6).map((b) => `• ${esc(b.tx.name)} — ${money(b.cents)}`).join('<br>') + (n > 6 ? `<br>• e mais ${n - 6}…` : '');
+  const ok = await confirmDialog({
+    title: pay ? `Marcar ${n} conta${n > 1 ? 's' : ''} como paga${n > 1 ? 's' : ''}?` : `Desmarcar ${n} conta${n > 1 ? 's' : ''}?`,
+    message: `${names}<br><br><b>Total: ${money(sumCents(list))}</b>${pay && currentMonth() > ymOf(state.today) ? '<br>Ficam como pagas adiantado, com a data de hoje.' : ''}${!pay ? '<br>Elas voltam para “a pagar”.' : ''}`,
+    html: true,
+    confirm: pay ? 'Marcar como pagas' : 'Desmarcar',
+    emoji: pay ? '✅' : '↩️',
+  });
+  if (!ok) return;
+  const items = list.map(itemOf);
+  el.querySelectorAll('[data-bills-all]').forEach((b) => { b.disabled = true; });
+  try {
+    const r = await bulkTx(pay ? 'pay' : 'unpay', items);
+    const undo = () => bulkTx(pay ? 'unpay' : 'pay', items).then(() => toast('Desfeito.', { emoji: '↩️' })).catch(toastError);
+    if (pay) confetti({ count: Math.min(150, 50 + r.done * 12), say: `${r.done} conta${r.done > 1 ? 's' : ''} paga${r.done > 1 ? 's' : ''}! 💸` });
+    toast(pay ? `${r.done} conta${r.done > 1 ? 's' : ''} marcada${r.done > 1 ? 's' : ''} como paga${r.done > 1 ? 's' : ''}.` : `${r.done} conta${r.done > 1 ? 's' : ''} de volta para “a pagar”.`, { emoji: pay ? '✅' : '↩️', action: 'Desfazer', duration: 7000, onAction: undo });
+  } catch (err) {
+    toastError(err);
+    el.querySelectorAll('[data-bills-all]').forEach((b) => { b.disabled = false; });
+  }
+}
+
 function billRow(b, i) {
   const t = b.tx;
   const how = t.autoDay ? `🔄 ${t.paymentMethod === 'pix_auto' ? 'Pix' : 'débito'} automático`
@@ -299,6 +357,8 @@ mountPage({
           const b = lastBills[Number(box.dataset.bill)];
           if (b) togglePay(b.tx, b.entry, box);
         }
+        const ba = e.target.closest('[data-bills-all]');
+        if (ba) return billsAll(ba.dataset.billsAll, el);
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
         const bv = e.target.closest('[data-bview]');
         if (bv) { setBillsView(bv.dataset.bview); render(el, { month: currentMonth() }); return; }

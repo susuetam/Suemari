@@ -91,12 +91,13 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   return { root, close };
 }
 
-export function confirmDialog({ title = 'Tem certeza?', message = '', confirm = 'Confirmar', danger = false, emoji = '🤔' } = {}) {
+// html: true só com texto já escapado por quem chama
+export function confirmDialog({ title = 'Tem certeza?', message = '', confirm = 'Confirmar', danger = false, emoji = '🤔', html = false } = {}) {
   return new Promise((resolve) => {
     let answered = false;
     const { close } = modal({
       size: 'sm',
-      body: `<div class="unlock"><div style="font-size:2.6rem">${esc(emoji)}</div><h2>${esc(title)}</h2><p class="muted">${esc(message)}</p></div>`,
+      body: `<div class="unlock"><div style="font-size:2.6rem">${esc(emoji)}</div><h2>${esc(title)}</h2><p class="muted">${html ? message : esc(message)}</p></div>`,
       foot: `<button class="btn btn-soft" data-no>Cancelar</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(confirm)}</button>`,
       onMount(root, closeFn) {
         root.querySelector('[data-no]').onclick = () => { answered = true; closeFn(); resolve(false); };

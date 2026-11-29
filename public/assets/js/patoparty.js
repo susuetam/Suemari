@@ -6,7 +6,7 @@ import { duckSvg } from './pet.js';
 import { SPR } from './patoanim.js';
 
 const COLORS = ['#c6f432', '#ff86b6', '#4cc9f0', '#ffd60a', '#9b5de5', '#ff9f43', '#06d6a0'];
-const LINES = ['Quack! Mandou bem!', 'Uhul! Anotadinho!', 'Que casal organizado!', 'Isso aí! +1 pro cofrinho', 'Quack quack! 💚', 'Arrasaram!'];
+const LINES = ['Quack! Mandou bem!', 'Uhul! Anotadinho!', 'Que organização!', 'Isso aí! +1 pro cofrinho', 'Quack quack! 💚', 'Arrasaram!'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const T = (s) => ({ transform: s });
