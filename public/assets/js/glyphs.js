@@ -316,10 +316,28 @@ export const EMOJI = {
 export const hasIcon = (name) => !!I[name];
 export const ICON_NAMES = Object.keys(I);
 
+// Traços que ficam FORA da área colorida de cada ícone (medidos uma vez, por geometria).
+// No modo escuro eles ganham cor clara (classe "o"); os que estão sobre a cor continuam escuros.
+const OUT = {"sparkles":[2],"pin":[2],"party":[2],"handshake":[2],"crown":[2],"piggy":[2],"trophy":[2],"medal":[0],"flag":[0],"hearts":[2],"heart-hands":[2],"cash-out":[3],"jar":[2],"money-bag":[2],"alarm":[2],"duck":[4],"trash":[2],"lock":[2],"lock-key":[2],"key":[2],"gift":[2,3],"gear":[1],"cart":[2,3],"shopping-bag":[2],"pan":[2],"clipboard":[2],"scroll":[2],"sun":[2],"star-glow":[2],"trend-up":[1],"lotus":[2],"crystal-ball":[2],"cactus":[2],"wave-hand":[2],"eye-off":[3],"sprout":[0],"detective":[2,3,4],"search":[2],"microscope":[2],"tv":[2],"car":[3,4],"scooter":[0,1,4],"store":[2],"bubbles":[4],"bank":[2],"briefcase":[2],"bulb":[2],"coffee":[2],"columns":[2],"siren":[2],"bow":[2,3],"laptop":[2],"skip":[2],"cake":[2],"extinguisher":[2],"music-note":[0],"clapper":[2],"pasta":[2,3],"spa":[2],"ferris":[2],"door":[2],"plug":[2],"pawn":[2,3],"ledger":[2],"books":[4],"top-hat":[2],"balloon":[2],"sunrise":[1],"beach":[2],"ring":[3],"grad":[2],"rocket":[3],"clap":[2],"ok-hand":[2,3],"raise-hand":[0,1],"couple":[4],"beer":[2],"headphones":[0],"speaker":[2],"polish":[2],"sunflower":[0],"strawberry":[2],"panda":[0,1],"cat":[5],"unicorn":[2],"octopus":[2],"butterfly":[2],"turtle":[2],"face-scream":[7],"face-sleep":[4],"umbrella":[2],"rain":[2],"dumbbell":[4],"wand":[0,2],"bell":[2],"belloff":[2],"bike":[4],"watch":[2],"scale":[0],"user":[2]};
+const SHAPE = /<(path|circle|rect|ellipse|line|polyline|polygon)\b([^>]*)>/g;
+function markOut(name, body) {
+  const idx = OUT[name];
+  if (!idx) return body;
+  let i = -1;
+  return body.replace(SHAPE, (m, tag, attrs) => {
+    i += 1;
+    if (!idx.includes(i)) return m;
+    return /\bclass="/.test(attrs) ? m.replace(/\bclass="/, 'class="o ') : `<${tag} class="o"${attrs}>`;
+  });
+}
+const BODY = {};
+
 /** SVG do ícone (tamanho segue o texto: 1em). */
 export function gi(name, cls = '') {
-  const def = I[name] || I.sparkle;
-  return `<svg class="gi gi-${name}${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" style="--ga:${def[0]}" aria-hidden="true" focusable="false">${def[1]}</svg>`;
+  const key = I[name] ? name : 'sparkle';
+  const def = I[key];
+  const body = (BODY[key] ||= markOut(key, def[1]));
+  return `<svg class="gi gi-${name}${cls ? ` ${cls}` : ''}" viewBox="0 0 24 24" style="--ga:${def[0]}" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
 const keys = Object.keys(EMOJI).map((k) => k.trim()).filter(Boolean).sort((a, b) => b.length - a.length);

@@ -140,6 +140,43 @@ function copyFor(src, keep, gone) {
 }
 
 // ---------------------------------------------------------------------------
+// Excluir conta
+// ---------------------------------------------------------------------------
+/**
+ * Apaga a conta de `email`. No Casal, a outra pessoa fica com o espaço (agora Solo) e só com o
+ * que é dela + o que era do casal. No Solo, os dados do espaço são apagados.
+ */
+async function deleteAccount(email) {
+  const dir = store.dir();
+  const a = dir.accounts[email];
+  if (!a) throw httpError(404, 'Conta não encontrada.');
+  const sid = a.spaceId;
+  const meta = dir.spaces[sid];
+  if (meta) {
+    const db = await store.useSpace(sid);
+    const others = meta.members.filter((e) => e !== email);
+    const next = others.length
+      ? copyFor(db, others[0], email)
+      : { version: 1, createdAt: db.createdAt, deleted: true, deletedAt: now(), users: {}, transactions: [], goals: [] };
+    for (const k of Object.keys(db)) delete db[k];
+    Object.assign(db, next);
+    if (others.length) { meta.members = others; meta.mode = 'solo'; } else delete dir.spaces[sid];
+  }
+  // espaços Solo antigos (de quando a pessoa entrou num casal) também são apagados
+  for (const [id, m] of Object.entries(dir.spaces)) {
+    if (id !== sid && m.createdBy === email && !m.members.length) {
+      const old = await store.useSpace(id).catch(() => null);
+      if (old) { for (const k of Object.keys(old)) delete old[k]; Object.assign(old, { version: 1, deleted: true, deletedAt: now(), users: {}, transactions: [], goals: [] }); }
+      delete dir.spaces[id];
+    }
+  }
+  for (const [k, sess] of Object.entries(dir.sessions)) if (sess.email === email) delete dir.sessions[k];
+  for (const [k, i] of Object.entries(dir.invites)) if (i.by === email || i.email === email || i.spaceId === sid && !dir.spaces[sid]) delete dir.invites[k];
+  for (const [k, r] of Object.entries(dir.resets)) if (r.email === email) delete dir.resets[k];
+  delete dir.accounts[email];
+}
+
+// ---------------------------------------------------------------------------
 // Rotas /api/space/* e /api/admin/*
 // ---------------------------------------------------------------------------
 async function sendInvite(ctx, session, email) {
@@ -245,6 +282,19 @@ async function routes(ctx, session, HttpError) {
       return { ok: true, next: '/app/painel' };
     }
 
+    // excluir a própria conta (senha + digitar EXCLUIR)
+    if (method === 'POST' && path === '/api/space/delete-account') {
+      const a = dir.accounts[session.email];
+      const key = `pw|${session.email}`;
+      if (auth.limited(key)) throw httpError(429, 'Muitas tentativas. Espere 15 minutos.');
+      if (String(body.confirm || '').trim().toUpperCase() !== 'EXCLUIR') throw httpError(400, 'Confirme digitando EXCLUIR.');
+      if (!auth.verifyPassword(String(body.password || ''), a.pass)) { await auth.fail(key); throw httpError(401, 'Senha incorreta.'); }
+      await deleteAccount(session.email);
+      await store.save();
+      ctx.res.setHeader('Set-Cookie', auth.cookieHeader('', 0));
+      return { ok: true };
+    }
+
     // desvincular: cada pessoa fica com uma cópia
     if (method === 'POST' && path === '/api/space/leave') {
       const members = store.members();
@@ -275,7 +325,7 @@ async function routes(ctx, session, HttpError) {
           code: { set: !!dir.access?.hash, fromEnv: !dir.access?.hash && auth.hasAccessCode(), updatedAt: dir.access?.updatedAt || null },
           stats: { accounts: Object.keys(dir.accounts).length, solo: spaces.filter((s) => s.members.length === 1 && s.mode !== 'casal').length, casal: spaces.filter((s) => s.members.length === 2).length, pending: Object.values(dir.invites).filter((i) => i.exp > Date.now()).length },
           accounts: Object.values(dir.accounts)
-            .map((a) => ({ email: a.email, name: a.name, avatar: a.avatar, mode: dir.spaces[a.spaceId]?.members.length >= 2 ? 'casal' : dir.spaces[a.spaceId]?.mode || 'novo', createdAt: a.createdAt }))
+            .map((a) => ({ email: a.email, name: a.name, avatar: a.avatar, color: a.color || 'sue', mode: dir.spaces[a.spaceId]?.members.length >= 2 ? 'casal' : dir.spaces[a.spaceId]?.mode || 'novo', createdAt: a.createdAt }))
             .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
         };
       }
@@ -283,6 +333,14 @@ async function routes(ctx, session, HttpError) {
         const code = String(body.code || '').trim();
         if (code.length < 6 || code.length > 40) throw httpError(400, 'O código precisa ter de 6 a 40 caracteres.');
         auth.setAccessCode(code, session.email);
+        await store.save();
+        return { ok: true };
+      }
+      const del = path.match(/^\/api\/admin\/accounts\/([^/]+)$/);
+      if (method === 'DELETE' && del) {
+        const email = auth.normalizeEmail(decodeURIComponent(del[1]));
+        if (email === session.email) throw httpError(400, 'Para excluir a sua própria conta, use “Excluir minha conta”.');
+        await deleteAccount(email);
         await store.save();
         return { ok: true };
       }
@@ -300,4 +358,4 @@ async function routes(ctx, session, HttpError) {
   return undefined;
 }
 
-module.exports = { createAccount, findInvite, findReset, info, routes, copyFor };
+module.exports = { deleteAccount, createAccount, findInvite, findReset, info, routes, copyFor };

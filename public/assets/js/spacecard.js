@@ -2,7 +2,7 @@
 import { state, setSpace, clearCache } from './store.js';
 import { api } from './api.js';
 import { esc, dateLabel } from './fmt.js';
-import { modal, toast, toastError, confetti } from './ui.js';
+import { modal, toast, toastError, confetti, confirmDialog } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { shareInviteHtml, bindShareInvite } from './invite.js';
 
@@ -41,8 +41,32 @@ export function spaceCardHtml() {
         <input class="input" type="password" name="password" autocomplete="new-password" placeholder="Nova senha (mín. 8)">
         <button class="btn btn-primary btn-sm" type="submit">Salvar nova senha</button>
       </form></details>
+    <details class="sp-more sp-danger"><summary>Excluir minha conta</summary>
+      <p class="small muted">${couple ? 'Sua conta e seus lançamentos pessoais são apagados. A outra pessoa continua com o espaço, no modo Solo, com o que é dela e o que era do casal.' : 'Sua conta e todos os seus dados (lançamentos, cartões, metas, cofrinhos) são apagados para sempre.'} Não dá para desfazer. Se quiser, baixe um backup antes em “Seus dados”.</p>
+      <button class="btn btn-danger btn-sm" data-sp-delete>Excluir minha conta…</button></details>
     <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
   </div>`;
+}
+
+function deleteDialog() {
+  const { root, close } = modal({
+    title: '🗑️ Excluir minha conta',
+    size: 'sm',
+    body: `<p class="small">Isso apaga a conta <b>${esc(state.me.email)}</b> e não tem volta.</p>
+      <div class="field"><label for="dl-pass">Sua senha</label><input class="input" id="dl-pass" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="dl-confirm">Para confirmar, digite <b>EXCLUIR</b></label><input class="input" id="dl-confirm" autocomplete="off" autocapitalize="characters"></div>
+      <p class="hint" id="dl-err" style="color:var(--bad);font-weight:700"></p>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-danger" data-dl-go>Excluir para sempre</button>',
+  });
+  root.querySelector('[data-dl-go]').addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      await api('/api/space/delete-account', { method: 'POST', body: { password: root.querySelector('#dl-pass').value, confirm: root.querySelector('#dl-confirm').value } });
+      close();
+      clearCache();
+      location.href = '/';
+    } catch (err) { e.target.disabled = false; root.querySelector('#dl-err').textContent = err.message; }
+  });
 }
 
 export function adminCardHtml() {
@@ -66,14 +90,14 @@ async function paintAdmin(el) {
         <div><b class="num">${a.stats.casal}</b><small>casais</small></div>
         <div><b class="num">${a.stats.pending}</b><small>convites</small></div>
       </div>
-      <form class="stack" data-adm-code novalidate style="gap:.5rem">
+      <form class="stack" data-adm-code novalidate style="gap:.5rem;margin-top:1rem">
         <label class="label" for="adm-code">Código de acesso para criar conta</label>
         <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo para trocar' : 'novo código'}"><button class="btn btn-primary" type="submit">Trocar</button></div>
         <span class="hint">${a.code.set ? `Trocado em ${esc(dateLabel(a.code.updatedAt.slice(0, 10)))}. O código antigo para de valer na hora.` : 'Ainda vale o código da configuração do servidor. Defina um aqui para controlar pelo app.'} Maiúsculas e minúsculas não fazem diferença.</span>
       </form>
       <details class="sp-more"><summary>Contas (${a.accounts.length})</summary>
-        <div class="adm-list">${a.accounts.map((x) => `<div class="acc-row"><span class="avatar">${avatarHtml(x.avatar || '🙂')}</span><span class="acc-who"><b>${esc(x.name)}</b><span class="small muted">${esc(x.email)} · ${x.mode === 'casal' ? '💞 Casal' : x.mode === 'solo' ? '🙋 Solo' : '🆕 escolhendo'}</span></span>
-          <button class="btn btn-ghost btn-sm" data-adm-reset="${esc(x.email)}" title="Gerar link de nova senha">🔑</button></div>`).join('')}</div>
+        <div class="adm-list">${a.accounts.map((x) => `<div class="acc-row"><span class="avatar ${esc(x.color || 'sue')}">${avatarHtml(x.avatar || '🙂')}</span><span class="acc-who"><b>${esc(x.name)}</b><span class="small muted">${esc(x.email)} · ${x.mode === 'casal' ? '💞 Casal' : x.mode === 'solo' ? '🙋 Solo' : '🆕 escolhendo'}</span></span>
+          <span class="adm-acts"><button class="icon-btn" data-adm-reset="${esc(x.email)}" title="Gerar link de nova senha" aria-label="Link de nova senha para ${esc(x.name)}">🔑</button>${x.email === state.me.email ? '' : `<button class="icon-btn danger-ico" data-adm-del="${esc(x.email)}" data-name="${esc(x.name)}" data-mode="${x.mode}" title="Excluir conta" aria-label="Excluir a conta de ${esc(x.name)}">🗑️</button>`}</span></div>`).join('')}</div>
       </details>
       <div id="adm-link"></div>`;
   } catch (err) { box.innerHTML = `<p class="small muted">${esc(err.message)}</p>`; }
@@ -148,6 +172,19 @@ export function bindSpaceCard(el, rerender) {
       return;
     }
     if (e.target.closest('[data-sp-leave]')) return leaveDialog();
+    if (e.target.closest('[data-sp-delete]')) return deleteDialog();
+    const ad = e.target.closest('[data-adm-del]');
+    if (ad) {
+      const { admDel: email, name, mode } = ad.dataset;
+      const ok = await confirmDialog({
+        title: `Excluir a conta de ${name}?`,
+        message: `${email} perde o acesso na hora. ${mode === 'casal' ? 'Os lançamentos pessoais dessa pessoa somem; quem divide o espaço com ela continua, no modo Solo.' : 'Todos os dados dessa conta são apagados.'} Não dá para desfazer.`,
+        confirm: 'Excluir conta', danger: true, emoji: '🗑️',
+      });
+      if (!ok) return;
+      try { await api(`/api/admin/accounts/${encodeURIComponent(email)}`, { method: 'DELETE' }); toast(`Conta de ${name} excluída.`, { emoji: '🗑️' }); paintAdmin(el); } catch (err) { toastError(err); }
+      return;
+    }
     const rs = e.target.closest('[data-adm-reset]');
     if (rs) {
       try {

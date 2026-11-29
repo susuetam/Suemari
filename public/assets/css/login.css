@@ -244,3 +244,6 @@
 .login-page .is-link .is-url { background: rgba(255, 255, 255, .07); color: #fff; border-color: var(--glass-line); }
 .login-page .is-copy { background: #fff; color: #111; }
 .login-page .btn-soft { background: rgba(255, 255, 255, .1); color: #fff; }
+/* páginas sempre escuras: traços fora da cor ficam claros */
+.login-page .gi:has(.a) { --gi-out: #ecece6; }
+.login-page .who-av .gi { --gi-out: currentColor; }

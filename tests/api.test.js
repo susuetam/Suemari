@@ -518,3 +518,31 @@ test('administração: trocar o código e gerar link de nova senha', async () =>
   cookie = '';
   assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'nova-senha-ana' } })).status, 200);
 });
+
+test('excluir conta: a própria (com senha) e, pela administração, a de outra pessoa', async () => {
+  await directory((d) => { d.security = {}; });
+  cookie = '';
+  await call('/api/auth/signup', { method: 'POST', body: { email: 'fabi@gmail.com', code: 'Pato-2027', name: 'Fabi', password: 'senha-forte-1' } });
+  await call('/api/space/mode', { method: 'POST', body: { mode: 'solo' } });
+  await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Segredo da Fabi', category: 'mercado', amount: 10, date: '2026-11-27', owner: 'fabi@gmail.com', paymentMethod: 'pix' } });
+  assert.equal((await call('/api/space/delete-account', { method: 'POST', body: { password: 'senha-forte-1' } })).status, 400, 'pede EXCLUIR');
+  assert.equal((await call('/api/space/delete-account', { method: 'POST', body: { password: 'errada', confirm: 'EXCLUIR' } })).status, 401, 'pede a senha certa');
+  assert.equal((await call('/api/space/delete-account', { method: 'POST', body: { password: 'senha-forte-1', confirm: 'excluir' } })).status, 200);
+  assert.equal((await call('/api/bootstrap')).status, 401, 'sai da conta');
+  assert.equal((await call('/api/auth/check', { method: 'POST', body: { email: 'fabi@gmail.com' } })).data.exists, false);
+  const raw = fs.readdirSync(path.join(dir, 'spaces')).map((f) => fs.readFileSync(path.join(dir, 'spaces', f), 'utf8')).join('');
+  assert.ok(!raw.includes('Segredo da Fabi'), 'dados apagados');
+  // casal: administrador exclui a Bia; o Caio fica com o espaço, agora Solo
+  cookie = '';
+  await directory((d) => { d.security = {}; });
+  await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+  assert.equal((await call(`/api/admin/accounts/${encodeURIComponent(SUE)}`, { method: 'DELETE' })).status, 400, 'não se exclui por aqui');
+  assert.equal((await call(`/api/admin/accounts/${encodeURIComponent('bia@gmail.com')}`, { method: 'DELETE' })).status, 200);
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: 'caio@gmail.com', password: 'senha-do-caio' } });
+  const boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 1);
+  assert.ok(!boot.transactions.some((t) => t.name === 'Aluguel'), 'o que era só da Bia saiu');
+  cookie = '';
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'bia@gmail.com', password: 'senha-forte-1' } })).status, 401);
+});
