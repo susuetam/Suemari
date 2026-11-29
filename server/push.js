@@ -115,7 +115,9 @@ async function pushRoutes({ method, path: p, body }, email, HttpError) {
     const cur = prefsFor(email);
     const min = body.minCents === undefined ? cur.minCents : Math.round(Number(body.minCents));
     if (!Number.isFinite(min) || min < 0 || min > 100_000_00) throw new HttpError(400, 'Valor mínimo inválido.');
-    db.fun.notify[email] = { partnerTx: body.partnerTx === undefined ? cur.partnerTx : !!body.partnerTx, income: body.income === undefined ? cur.income : !!body.income, minCents: min };
+    const next = { partnerTx: body.partnerTx === undefined ? cur.partnerTx : !!body.partnerTx, income: body.income === undefined ? cur.income : !!body.income, minCents: min };
+    for (const t of EVENT_TYPES) next[t] = body[t] === undefined ? cur[t] : !!body[t];
+    db.fun.notify[email] = next;
     await store.save();
     return { prefs: db.fun.notify[email], fun: db.fun };
   }
@@ -209,6 +211,12 @@ async function runReminders(todayISO) {
   const items = (await upcoming(db, today, daysBefore)).filter((i) => ps.sent[`${i.key}|${today}`] === undefined);
   // limpa o histórico de envios com mais de 40 dias
   for (const k of Object.keys(ps.sent)) if (k.slice(-10) < fmt.addDays(today, -40)) delete ps.sent[k];
+  // surpresas que são reveladas hoje: avisa quem vai receber
+  for (const t of db.transactions || []) {
+    if (t.surpriseUntil !== today || ps.sent[`surpresa|${t.id}|${today}`]) continue;
+    ps.sent[`surpresa|${t.id}|${today}`] = 1;
+    await notifyEvent(t.createdBy, 'surpresas', { title: `Hoje é dia de surpresa! 🎁`, body: `${nameOf(t.createdBy)} preparou algo para você. Abra o Suemari para ver.` });
+  }
   if (!items.length) { await store.save(); return { sent: 0, reason: 'nenhuma conta perto de vencer' }; }
   const msg = { ...describe(items, today, fmt.addDays), url: '/app/painel#contas', tag: `contas-${today}` };
   const r = await sendTo(null, msg);
@@ -220,11 +228,29 @@ async function runReminders(todayISO) {
 // ---------------------------------------------------------------------------
 // Aviso para a outra pessoa quando alguém lança (respeita surpresa e preferências)
 // ---------------------------------------------------------------------------
+// tipos de aviso que cada pessoa liga/desliga em Ajustes → Notificações (todos ligados por padrão)
+const EVENT_TYPES = ['mural', 'curtidas', 'reacoes', 'pagamentos', 'desejos', 'cofrinhos', 'acertos', 'surpresas', 'metas'];
 function prefsFor(email) {
   const f = store.get().fun || {};
   const p = (f.notify || {})[email] || {};
-  return { partnerTx: p.partnerTx !== false, minCents: Number.isFinite(p.minCents) ? p.minCents : 0, income: p.income !== false };
+  const out = { partnerTx: p.partnerTx !== false, minCents: Number.isFinite(p.minCents) ? p.minCents : 0, income: p.income !== false };
+  for (const t of EVENT_TYPES) out[t] = p[t] !== false;
+  return out;
 }
+
+/** Avisa a outra pessoa (ou `to`) de algo que `authorEmail` fez, se ela não desligou esse tipo. */
+async function notifyEvent(authorEmail, type, msg, to = null) {
+  try {
+    const db = store.get();
+    const target = to || Object.keys(db.users).find((e) => e !== authorEmail);
+    if (!target || target === authorEmail) return;
+    if (!pushState().subs.some((x) => x.email === target)) return;
+    if (prefsFor(target)[type] === false) return;
+    await sendTo(target, { url: '/app/painel', tag: `${type}-${Date.now()}`, ...msg });
+  } catch (e) { console.warn('[push] aviso', type, e.message); }
+}
+const nameOf = (email) => store.get().users[email]?.name || 'Alguém';
+const short = (t, n = 80) => { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > n ? `${x.slice(0, n - 1)}…` : x; };
 
 async function notifyPartner(authorEmail, txs) {
   const db = store.get();
@@ -258,4 +284,8 @@ async function notifyPartner(authorEmail, txs) {
 }
 
 module.exports = {
-  notifyPartner, pushRoutes, runReminders, sendTo, upcoming, encrypt, vapid, b64u, unb64u };
+  notifyPartner,
+  notifyEvent,
+  nameOf,
+  short,
+  EVENT_TYPES, pushRoutes, runReminders, sendTo, upcoming, encrypt, vapid, b64u, unb64u };

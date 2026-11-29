@@ -47,7 +47,23 @@ export async function disablePush() {
 const DAYS = [[0, 'No dia'], [1, '1 dia antes'], [2, '2 dias antes'], [3, '3 dias antes'], [5, '5 dias antes'], [7, '1 semana antes']];
 
 const MINS = [[0, 'Qualquer valor'], [2000, 'Acima de R$ 20'], [5000, 'Acima de R$ 50'], [10000, 'Acima de R$ 100'], [20000, 'Acima de R$ 200']];
-const myPrefs = () => { const p = state.fun?.notify?.[state.me.email] || {}; return { partnerTx: p.partnerTx !== false, income: p.income !== false, minCents: p.minCents || 0 }; };
+const EVENTS = [
+  ['mural', '📌', 'Recado novo no mural'],
+  ['curtidas', '❤️', 'Curtida nos seus recados'],
+  ['reacoes', '😍', 'Reação aos seus lançamentos'],
+  ['pagamentos', '✅', 'Conta do casal paga'],
+  ['cofrinhos', '🫙', 'Depósitos e cofrinho completo'],
+  ['desejos', '✨', 'Desejo novo e “match” na lista'],
+  ['metas', '🎯', 'Meta nova criada'],
+  ['acertos', '🤝', 'Acerto do casal registrado'],
+  ['surpresas', '🎁', 'Dia de revelar uma surpresa'],
+];
+const myPrefs = () => {
+  const p = state.fun?.notify?.[state.me.email] || {};
+  const out = { partnerTx: p.partnerTx !== false, income: p.income !== false, minCents: p.minCents || 0 };
+  for (const [k] of EVENTS) out[k] = p[k] !== false;
+  return out;
+};
 
 export function reminderCardHtml() {
   const d = Number(state.fun?.reminders?.daysBefore ?? 2);
@@ -55,7 +71,7 @@ export function reminderCardHtml() {
   const other = state.users.find((u) => u.email !== state.me.email)?.name || 'a outra pessoa';
   return `<div class="card settings-section" id="lembretes">
     <h3>🔔 Notificações</h3>
-    <p class="small muted">Contas perto de vencer (uma vez por dia, às 8h) e aviso na hora quando a outra pessoa lançar algo.</p>
+    <p class="small muted">Contas perto de vencer (uma vez por dia, às 8h) e avisos na hora do que a outra pessoa fizer: lançamentos, recados, curtidas, pagamentos e mais.</p>
     <div class="rem-status" id="rem-status"><span class="small muted">Verificando este aparelho…</span></div>
     <div class="field"><label for="rem-days">Contas: avisar</label>
       <select class="input" id="rem-days">${DAYS.map(([v, l]) => `<option value="${v}" ${v === d ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -67,6 +83,10 @@ export function reminderCardHtml() {
       <label class="switch"><input type="checkbox" id="np-inc" ${pr.income ? 'checked' : ''}> <span>Avisar também das receitas</span></label>
       <div class="field"><label for="np-min">Valor mínimo dos gastos</label><select class="input" id="np-min">${MINS.map(([v, l]) => `<option value="${v}" ${v === pr.minCents ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <span class="hint">Surpresas avisam sem mostrar o que é nem o valor.</span></div>
+    </div>
+    <div class="rem-ev">
+      <div class="rem-ev-head"><b>Outros avisos</b><span class="small muted">o que ${esc(other)} fizer no app</span></div>
+      ${EVENTS.map(([k, e, l]) => `<label class="switch"><input type="checkbox" data-ev="${k}" ${pr[k] ? 'checked' : ''}> <span>${e} ${l}</span></label>`).join('')}
     </div>
   </div>`;
 }
@@ -115,6 +135,17 @@ export function bindReminderCard(el) {
         state.fun = r.fun;
         toast(body.partnerTx ? 'Aviso de novos lançamentos salvo.' : 'Aviso de novos lançamentos desligado.', { emoji: '🔔' });
       } catch (err) { toastError(err); }
+      return;
+    }
+    if (e.target.dataset.ev) {
+      const k = e.target.dataset.ev;
+      const on = e.target.checked;
+      try {
+        const r = await api('/api/push/prefs', { method: 'PUT', body: { [k]: on } });
+        state.fun = r.fun;
+        const label = EVENTS.find((x) => x[0] === k)?.[2] || 'Aviso';
+        toast(`${label}: ${on ? 'ligado' : 'desligado'}.`, { emoji: on ? '🔔' : '🔕' });
+      } catch (err) { e.target.checked = !on; toastError(err); }
       return;
     }
     if (e.target.id !== 'rem-days') return;

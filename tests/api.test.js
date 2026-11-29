@@ -346,3 +346,38 @@ test('aviso no celular da outra pessoa quando alguém lança', async () => {
     assert.equal(sent.length, 2, 'respeita a preferência');
   } finally { global.fetch = realFetch; db.fun.notify = {}; db.push.subs = []; }
 });
+
+test('avisos de mural, curtida, reação e pagamento respeitam cada preferência', async () => {
+  const crypto = require('node:crypto');
+  const push = require('../server/push');
+  const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
+  const keys = { p256dh: push.b64u(ua.getPublicKey()), auth: push.b64u(crypto.randomBytes(16)) };
+  const db = store.get();
+  db.push ||= {};
+  db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys, email: MARI }, { endpoint: 'https://push.example.com/sue', keys, email: SUE }];
+  const sent = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url, opts) => {
+    if (String(url).startsWith('https://push.example.com/')) { sent.push(String(url).split('/').pop()); return new Response('', { status: 201 }); }
+    return realFetch(url, opts);
+  };
+  const login = async (email, password) => { db.security = {}; cookie = ''; await call('/api/auth/login', { method: 'POST', body: { email, password } }); };
+  try {
+    db.fun.notify = {};
+    await login(SUE, 'segredo1');
+    const note = (await call('/api/fun/notes', { method: 'POST', body: { text: 'te amo, não esquece o pão', color: 'pink' } })).data.note;
+    assert.deepEqual(sent, ['mari'], 'Mari sabe do recado novo');
+    const tx = (await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Luz', category: 'casa', amount: 150, date: '2026-11-27', owner: 'casal', paymentMethod: 'pix', status: 'pendente' } })).data.transaction;
+    sent.length = 0;
+    await login(MARI, 'senhaMari');
+    await call(`/api/fun/notes/${note.id}/like`, { method: 'POST' });
+    assert.deepEqual(sent, ['sue'], 'Sue sabe da curtida');
+    await call(`/api/fun/notes/${note.id}/like`, { method: 'POST' }); // descurtir não avisa
+    assert.equal(sent.length, 1);
+    await call(`/api/transactions/${tx.id}/react`, { method: 'POST', body: { emoji: '😍' } });
+    assert.deepEqual(sent, ['sue', 'sue'], 'Sue sabe da reação');
+    db.fun.notify = { [SUE]: { pagamentos: false } };
+    await call(`/api/transactions/${tx.id}/pay`, { method: 'POST', body: {} });
+    assert.equal(sent.length, 2, 'Sue desligou o aviso de pagamentos');
+  } finally { global.fetch = realFetch; db.fun.notify = {}; db.push.subs = []; }
+});

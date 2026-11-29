@@ -2275,3 +2275,13 @@ html[data-palette="neblina"]:not([data-theme="dark"]) .shell::before {
 }
 html[data-palette="pessego"]:not([data-theme="dark"]) { --bg: #fbe9df; --bg-2: #f3d8c9; --paper: #fff6f1; --border: #f0d7c9; --hover: #fdf0e8; --baseline: #e0bba6; --glow-a: rgba(255, 138, 92, .28); --glow-b: rgba(198, 244, 50, .24); }
 html[data-palette="pessego"][data-theme="dark"] { --bg: #170e0a; --bg-2: #33211a; --paper: #221510; --border: #3a261d; --hover: #2b1b15; --baseline: #563a2e; --glow-a: rgba(255, 138, 92, .2); --glow-b: rgba(198, 244, 50, .1); }
+/* qualquer grupo de 2+ botões dentro de um cartão estreito estica para preencher a linha */
+@container (max-width: 560px) {
+  .card :is(div, span, p):has(> .btn + .btn):not(.modal-foot):not(.card-head):not(.tf-x) { display: flex; flex-wrap: wrap; width: 100%; gap: .5rem; }
+  .card :is(div, span, p):has(> .btn + .btn):not(.modal-foot):not(.card-head) > .btn { flex: 1 1 auto; justify-content: center; }
+  .pet-info .pet-links { margin-top: .2rem; }
+}
+
+/* Notificações: outros avisos (um interruptor por tipo) */
+.rem-ev { display: grid; gap: .55rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+.rem-ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }

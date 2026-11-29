@@ -5,6 +5,7 @@
  * Tudo fica em db.fun e volta inteiro em cada resposta ({ fun }).
  */
 const store = require('./db');
+const { notifyEvent, nameOf, short } = require('./push');
 const v = require('./validate');
 const { USERS } = require('./config');
 
@@ -122,7 +123,12 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     const justDone = !jar.doneAt && total >= jar.targetCents;
     if (justDone) jar.doneAt = todayISO();
     if (total < jar.targetCents) jar.doneAt = null;
-    return done({ jar, deposit: dep, justDone });
+    const out = await done({ jar, deposit: dep, justDone });
+    const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    await notifyEvent(email, 'cofrinhos', justDone
+      ? { title: `Cofrinho “${short(jar.name, 40)}” completo! 🎉`, body: `${nameOf(email)} fez o último depósito: ${brl(total)} juntados.`, url: '/app/metas' }
+      : { title: withdraw ? `${nameOf(email)} tirou ${brl(cents)} do cofrinho` : `${nameOf(email)} guardou ${brl(cents)} no cofrinho 🫙`, body: `“${short(jar.name, 40)}”: ${brl(total)} de ${brl(jar.targetCents)}.`, url: '/app/metas' });
+    return out;
   }
   if ((m = path.match(/^\/api\/fun\/jars\/([\w-]+)\/deposits\/([\w-]+)$/)) && method === 'DELETE') {
     const jar = f.jars.find((j) => j.id === m[1]);
@@ -169,7 +175,9 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     const note = { id: store.id('note'), text: text(body.text, 'recado', 220), color: ['lime', 'pink', 'blue', 'orange'].includes(body.color) ? body.color : 'lime', by: email, createdAt: now(), likes: [] };
     f.notes.unshift(note);
     f.notes = f.notes.slice(0, 60);
-    return done({ note });
+    const out = await done({ note });
+    await notifyEvent(email, 'mural', { title: `${nameOf(email)} escreveu no mural 📌`, body: `“${short(note.text, 110)}”` });
+    return out;
   }
   if ((m = path.match(/^\/api\/fun\/notes\/([\w-]+)$/)) && method === 'DELETE') {
     const n = f.notes.find((x) => x.id === m[1]);
@@ -181,8 +189,11 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
   if ((m = path.match(/^\/api\/fun\/notes\/([\w-]+)\/like$/)) && method === 'POST') {
     const n = f.notes.find((x) => x.id === m[1]);
     if (!n) throw new HttpError(404, 'Recado não encontrado.');
-    n.likes = n.likes.includes(email) ? n.likes.filter((e) => e !== email) : [...n.likes, email];
-    return done();
+    const liked = !n.likes.includes(email);
+    n.likes = liked ? [...n.likes, email] : n.likes.filter((e) => e !== email);
+    const out = await done();
+    if (liked && n.by !== email) await notifyEvent(email, 'curtidas', { title: `${nameOf(email)} curtiu seu recado ❤️`, body: `“${short(n.text, 110)}”` }, n.by);
+    return out;
   }
 
   // ---- lista de desejos ----
@@ -201,7 +212,9 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
       votes: { [email]: 'quero' }, by: email, createdAt: now(), boughtAt: null, jarId: null,
     };
     f.wishes.unshift(w);
-    return done({ wish: w });
+    const out = await done({ wish: w });
+    await notifyEvent(email, 'desejos', { title: `${nameOf(email)} adicionou um desejo ${w.emoji || '✨'}`, body: `“${short(w.name, 60)}”. Você também quer? Vote em Metas.`, url: '/app/metas' });
+    return out;
   }
   if ((m = path.match(/^\/api\/fun\/wishes\/([\w-]+)$/))) {
     const w = f.wishes.find((x) => x.id === m[1]);
@@ -212,12 +225,18 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
       if (body.price !== undefined) w.priceCents = body.price ? money(body.price, 'preço') : null;
       if (body.url !== undefined) w.url = wishUrl(body.url);
       if (body.priority !== undefined) w.priority = prio(body.priority);
+      let match = false;
       if (body.vote !== undefined) {
         if (!['quero', 'talvez', 'nao', null].includes(body.vote)) throw new HttpError(400, 'Voto inválido.');
+        const before = Object.values(w.votes).filter((x) => x === 'quero').length;
         if (body.vote) w.votes[email] = body.vote; else delete w.votes[email];
+        const after = Object.values(w.votes).filter((x) => x === 'quero').length;
+        match = before < 2 && after >= 2 && w.by !== email;
       }
       if (body.bought !== undefined) w.boughtAt = body.bought ? todayISO() : null;
-      return done({ wish: w });
+      const out = await done({ wish: w });
+      if (match) await notifyEvent(email, 'desejos', { title: 'Deu match! 💞', body: `${nameOf(email)} também quer “${short(w.name, 60)}”.`, url: '/app/metas' });
+      return out;
     }
     if (method === 'DELETE') { f.wishes = f.wishes.filter((x) => x.id !== w.id); return done(); }
   }
@@ -259,7 +278,9 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     if (!EMAILS().includes(from) || !EMAILS().includes(to) || from === to) throw new HttpError(400, 'Quem pagou quem?');
     const s = { id: store.id('acerto'), from, to, amountCents: money(body.amount, 'valor'), date: todayISO(), by: email, createdAt: now() };
     f.settlements.push(s);
-    return done({ settlement: s });
+    const out = await done({ settlement: s });
+    await notifyEvent(email, 'acertos', { title: 'Acerto do casal registrado 🤝', body: `${nameOf(from)} pagou ${(s.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} para ${nameOf(to)}.` });
+    return out;
   }
   if ((m = path.match(/^\/api\/fun\/settlements\/([\w-]+)$/)) && method === 'DELETE') {
     f.settlements = f.settlements.filter((x) => x.id !== m[1]);

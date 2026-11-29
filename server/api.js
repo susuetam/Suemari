@@ -6,7 +6,7 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
-const { pushRoutes, notifyPartner } = require('./push');
+const { pushRoutes, notifyPartner, notifyEvent, nameOf, short } = require('./push');
 const { canonicalMerchant, merchantKey } = require('./merchants');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
@@ -289,6 +289,9 @@ async function privateRoutes(ctx, session) {
     if (!emoji || tx.reactions[email] === emoji) delete tx.reactions[email];
     else tx.reactions[email] = emoji;
     await store.save();
+    if (tx.reactions[email] && tx.createdBy && tx.createdBy !== email) {
+      await notifyEvent(email, 'reacoes', { title: `${nameOf(email)} reagiu ${tx.reactions[email]} ao seu lançamento`, body: `${short(tx.description || tx.merchant || 'Lançamento', 60)} · ${(tx.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, url: '/app/historico' }, tx.createdBy);
+    }
     return { transaction: tx };
   }
   // "ainda usamos essa assinatura?"
@@ -385,6 +388,9 @@ async function privateRoutes(ctx, session) {
     }
     tx.updatedAt = new Date().toISOString();
     await store.save();
+    if (body.paid !== false && tx.owner === 'casal' && !isHiddenFor(tx, Object.keys(db.users).find((e) => e !== email) || email)) {
+      await notifyEvent(email, 'pagamentos', { title: `${nameOf(email)} pagou uma conta ✅`, body: `${short(tx.description || tx.merchant || 'Conta', 60)} · ${(tx.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, url: '/app/painel#contas' });
+    }
     return { transaction: tx };
   }
 
@@ -393,6 +399,7 @@ async function privateRoutes(ctx, session) {
     const g = { id: store.id('goal'), ...v.goal(body), createdBy: email, createdAt: new Date().toISOString() };
     db.goals.push(g);
     await store.save();
+    await notifyEvent(email, 'metas', { title: `${nameOf(email)} criou uma meta 🎯`, body: `${g.emoji || ''} ${short(g.title, 70)}`.trim(), url: '/app/metas' });
     return { goal: g };
   }
 
