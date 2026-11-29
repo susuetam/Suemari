@@ -100,7 +100,7 @@ function frame(page, title) {
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
       ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
-      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more aria-haspopup="dialog"><span>☰</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
+      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span>☰</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;
@@ -223,7 +223,7 @@ function bindShellEvents(root, onMonthMove) {
       return;
     }
     if (e.target.closest('.fab')) return toggleFabMenu();
-    if (e.target.closest('[data-more]')) return openMore();
+    if (e.target.closest("[data-more-menu]")) return openMore();
     if (e.target.closest('[data-side-toggle]')) { toggleSidebar(); return; }
     const tt = e.target.closest('[data-theme-toggle]');
     if (tt) { toggleTheme(e); return; }
