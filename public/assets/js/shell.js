@@ -1,5 +1,5 @@
 // Moldura das páginas internas: menu lateral, navegação inferior (celular), seletor de mês e botão "+".
-import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth } from './store.js';
+import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth, isCouple } from './store.js';
 import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';
 import { $, toastError, celebrateUnlock } from './ui.js';
@@ -47,6 +47,9 @@ export function toggleSidebar() {
   toggleSidebar.t = setTimeout(() => html.classList.remove('side-animating'), 650);
 }
 
+// no Solo, o Placar vira as conquistas da própria pessoa
+const navLabel = (n) => (n.key === 'placar' && !isCouple() ? 'Conquistas' : n.label);
+
 function frame(page, title) {
   const avatars = state.users.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)}">${avatarHtml(u.avatar)}</span>`).join('');
   return `
@@ -56,10 +59,10 @@ function frame(page, title) {
       <button class="side-toggle" type="button" data-side-toggle aria-label="Recolher menu" title="Recolher menu ( [ )"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="brand" href="/app/painel"><img class="logo-dark" src="/assets/brand/suemari-glifo-escuro.svg" alt=""><img class="logo-light" src="/assets/brand/suemari-simbolo-color.svg" alt=""><b class="n-label">suemari</b></a>
       <nav class="nav">
-        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(n.label)}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span><span class="n-label">${n.label}</span></a>`).join('')}
+        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(navLabel(n))}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span><span class="n-label">${navLabel(n)}</span></a>`).join('')}
       </nav>
       <div class="side-foot">
-        <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label"><b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}</div></div>
+        <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label">${isCouple() ? `<b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}` : `<b>${esc(state.me.name)}</b>${state.space?.invite ? 'Casal: convite pendente' : 'Modo Solo'}`}</div></div>
         <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
@@ -68,7 +71,7 @@ function frame(page, title) {
         <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
         <div class="mh-right"><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
       </div>
-      ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> com um casal fictício. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
+      ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> no modo Casal, com duas pessoas fictícias. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
       <header class="topbar">
         <div><h1>${esc(title)}</h1><p class="sub" id="page-sub"></p></div>
         <div class="top-actions" id="top-actions"></div>
@@ -76,7 +79,7 @@ function frame(page, title) {
       <div id="page" aria-live="polite"></div>
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
-      ${NAV.filter((n) => !n.desktopOnly).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}"><span>${n.ico}</span>${n.label}</a>`).join('')}
+      ${NAV.filter((n) => !n.desktopOnly).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}"><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;
@@ -141,9 +144,9 @@ export async function mountPage(opts) {
   };
 
   const paint = () => {
-    root.innerHTML = frame(opts.page, opts.title);
+    root.innerHTML = frame(opts.page, opts.page === 'placar' && !isCouple() ? 'Conquistas' : opts.title);
     syncSideToggle();
-    document.title = `${opts.title} · Suemari`;
+    document.title = `${opts.page === 'placar' && !isCouple() ? 'Conquistas' : opts.title} · Suemari`;
     bindShellEvents(root, (d) => { swapDir = d || (swapDir || 1); });
     onChange(draw);
     draw();

@@ -1,5 +1,6 @@
 import { mountPage } from '../shell.js';
-import { state, updateProfile, funApi } from '../store.js';
+import { state, updateProfile, funApi, isCouple } from '../store.js';
+import { spaceCardHtml, adminCardHtml, bindSpaceCard } from '../spacecard.js';
 import { splitShare } from '../fun.js';
 import { reminderCardHtml, bindReminderCard } from '../reminders.js';
 import { esc } from '../fmt.js';
@@ -22,6 +23,7 @@ function applyMotion(pref) {
 }
 
 function splitSectionHtml() {
+  if (!isCouple()) return '';
   const sh = splitShare(state);
   const [a, b] = state.users;
   return `<div class="card settings-section" id="divisao">
@@ -54,6 +56,8 @@ function render(el) {
     </div>
 
     <div class="stack">
+      ${spaceCardHtml()}
+      ${adminCardHtml()}
       ${splitSectionHtml()}
       ${reminderCardHtml()}
       <div class="card settings-section">
@@ -63,15 +67,8 @@ function render(el) {
       </div>
       <div class="card settings-section">
         <h3>💾 Seus dados</h3>
-        <p class="small muted">Tudo fica salvo no banco de dados de vocês, com backup automático todo dia. Baixe uma cópia quando quiser:</p>
+        <p class="small muted">Tudo fica salvo no seu espaço, com backup automático todo dia. Baixe uma cópia quando quiser:</p>
         <div class="row" style="flex-wrap:wrap"><a class="btn btn-ghost" href="/api/export" download>⬇️ Baixar backup (JSON)</a><a class="btn btn-ghost" href="/app/historico">📄 Exportar CSV no Histórico</a></div>
-      </div>
-      <div class="card settings-section">
-        <h3>🔐 Acesso</h3>
-        <p class="small muted">O Suemari é exclusivo de vocês dois:</p>
-        <div class="stack" style="gap:.5rem">${state.users.map((u) => `<div class="acc-row"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span class="acc-who"><b>${esc(u.name)}</b><span class="small muted">${esc(u.email)}</span></span>${u.hasPassword ? '<span class="tag good">✓ ativa</span>' : '<span class="tag warn">aguardando 1º acesso</span>'}</div>`).join('')}</div>
-        <p class="small muted">Para trocar a senha, saia e use “Esqueci minha senha” na tela de login (precisa do código de acesso que aparece no terminal do servidor).</p>
-        <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
       </div>
       <div class="card settings-section" id="tamanho">
         <h3>🔍 Tamanho da tela</h3>
@@ -119,13 +116,15 @@ function render(el) {
   const mm = el.querySelector('#aj-merchants');
   if (mm) mountMerchantManager(mm);
   bindReminderCard(el);
+  bindSpaceCard(el, () => render(el));
+  if (location.hash === '#espaco') setTimeout(() => el.querySelector('#espaco')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
   if (location.hash === '#divisao') setTimeout(() => el.querySelector('#divisao')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
 }
 
 mountPage({
   page: 'ajustes',
   title: 'Ajustes',
-  sub: () => 'Perfil, dados e acesso',
+  sub: () => 'Perfil, espaço, dados e aparência',
   render(el) {
     render(el);
     if (el.dataset.bound) return;

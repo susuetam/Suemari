@@ -1,5 +1,5 @@
 // Cartões desenhados em vetor (HTML + SVG): nítidos em qualquer tela, sem foto.
-import { state, userBy } from './store.js';
+import { state, userBy, isCouple } from './store.js';
 import { esc } from './fmt.js';
 import { avatarHtml } from './avatars.js';
 
@@ -30,8 +30,31 @@ const CHIP = `<svg class="ca-chip" viewBox="0 0 50 38" aria-hidden="true">
 const WAVE = `<svg class="ca-contactless" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
   <path d="M7 8.5a6 6 0 0 1 0 7"/><path d="M10.5 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>`;
 
+// cor → degradê do cartão (para qualquer banco/cartão cadastrado)
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v) => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
+  return `#${[n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('')}`;
+}
+function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+/** Visual do cartão: banco conhecido (LOOK) ou um degradê a partir da cor escolhida. */
+export function lookOf(key) {
+  const c = state.cards?.[key] || {};
+  const meta = state.catalog?.CARDS?.find((x) => x.key === key) || {};
+  const base = LOOK[key] || (c.bank && LOOK[c.bank]);
+  if (base && !c.color) return { ...base, name: c.label && !LOOK[key] ? c.label : base.name, short: LOOK[key] ? base.short : undefined, brand: LOOK[key] ? base.brand : undefined, sub: LOOK[key] ? base.sub : undefined };
+  const color = c.color || meta.color || '#5b6472';
+  const light = lum(color) > 0.62;
+  return {
+    name: c.label || meta.label || 'Cartão', tier: '',
+    grad: `linear-gradient(140deg,${shade(color, 0.28)} 0%,${color} 42%,${shade(color, -0.18)} 74%,${shade(color, -0.34)} 100%)`,
+    glow: `${color}88`, ink: light ? '#141414' : '#fff', accent: light ? '#141414' : '#fff',
+  };
+}
+
 /** Quem é o dono: { label, avatars:[html], color } */
 export function cardOwner(key) {
+  if (!isCouple()) return state.me ? { label: state.me.name, users: [state.me] } : null;
   const o = state.cards?.[key]?.owner;
   if (!o) return null;
   if (o === 'casal') return { label: state.users.map((u) => u.name).join(' & '), users: state.users };
@@ -46,7 +69,7 @@ export function ownerAvatars(owner, cls = '') {
 
 /** Frente do cartão. ownerOverride permite pré-visualizar (ex.: tela de ajustes). */
 export function cardArt(key, { owner, mini = false } = {}) {
-  const L = LOOK[key];
+  const L = lookOf(key);
   const ow = owner === undefined ? cardOwner(key) : owner;
   if (mini) return `<span class="ca ca-${key} ca-mini" style="background:${L.grad}" aria-hidden="true"><i></i></span>`;
   return `<div class="ca ca-${key}" style="background:${L.grad};--ca-ink:${L.ink};--ca-accent:${L.accent}">

@@ -4,8 +4,10 @@
  * O servidor nunca confia no cliente: campos desconhecidos são descartados,
  * enums são conferidos e valores monetários viram centavos inteiros.
  */
-const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS } = require('./catalog');
-const { USERS } = require('./config');
+const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, BANKS } = require('./catalog');
+const store = require('./db');
+const MEMBERS = () => store.members();
+const isEmail = (e) => /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(String(e || '')) && String(e).length <= 120;
 const { canonicalMerchant } = require('./merchants');
 
 class ValidationError extends Error {
@@ -20,7 +22,8 @@ const keys = (list) => new Set(list.map((x) => x.key));
 const EXP = keys(EXPENSE_CATEGORIES);
 const INC = keys(INCOME_CATEGORIES);
 const PAY = keys(PAYMENT_METHODS);
-const CARD = keys(CARDS);
+// cartões são do espaço (cada pessoa/casal cadastra os seus)
+const CARD_SET = () => new Set(Object.keys(store.get()?.cards || {}));
 const AUTO = new Set(PAYMENT_METHODS.filter((m) => m.auto).map((m) => m.key));
 
 function str(v, field, { min = 0, max = 200, required = false } = {}) {
@@ -76,7 +79,9 @@ function oneOf(v, set, field, fallback) {
   return s;
 }
 
-const OWNERS = () => new Set([...USERS.map((u) => u.email), 'casal']);
+// no modo Solo não existe "do casal": tudo é da própria pessoa
+const soloOwner = (o) => (o === 'casal' && MEMBERS().length === 1 ? MEMBERS()[0] : o);
+const OWNERS = () => new Set([...MEMBERS(), 'casal']);
 
 function transaction(input, existing = null) {
   const b = { ...(existing || {}), ...(input || {}) };
@@ -92,7 +97,7 @@ function transaction(input, existing = null) {
     type: oneOf(b.type, new Set(['fixo', 'variavel']), 'fixo/variável', 'variavel'),
     date: date(b.date, 'data', { required: true }),
     time: b.time == null || b.time === '' ? null : (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time)) ? String(b.time) : (() => { throw new ValidationError('horário', 'Horário inválido (use HH:MM).'); })()),
-    owner: oneOf(b.owner, OWNERS(), 'de quem é'),
+    owner: soloOwner(oneOf(b.owner, OWNERS(), 'de quem é')),
     description: str(b.description, 'descrição', { max: 500 }),
     merchant: canonicalMerchant(str(b.merchant, 'estabelecimento', { max: 60 })).slice(0, 60),
     // lançamento que substitui um mês de algo que se repete (editado "só neste mês")
@@ -102,7 +107,7 @@ function transaction(input, existing = null) {
     surpriseUntil: b.surpriseUntil ? date(b.surpriseUntil, 'revelar em') : null,
   };
   // gasto do casal: quem tirou o dinheiro do bolso (para o "quem paga?")
-  t.payer = isExp && t.owner === 'casal' && USERS.some((u) => u.email === b.payer) ? b.payer : null;
+  t.payer = isExp && t.owner === 'casal' && MEMBERS().includes(b.payer) ? b.payer : null;
 
   if (isExp) {
     t.paymentMethod = oneOf(b.paymentMethod, PAY, 'método de pagamento');
@@ -124,7 +129,7 @@ function transaction(input, existing = null) {
       t.endMonth = b.endMonth ? month(b.endMonth, 'encerrada em') : null;
       if (t.endMonth && t.endMonth < t.date.slice(0, 7)) throw new ValidationError('encerrada em', 'O débito automático não pode terminar antes de começar.');
     } else if (t.paymentMethod === 'credito') {
-      t.card = oneOf(b.card, CARD, 'qual cartão');
+      t.card = oneOf(b.card, CARD_SET(), 'qual cartão');
       t.recurrence = oneOf(b.recurrence, new Set(['parcelado', 'mensal']), 'cobrança', 'parcelado');
       if (t.recurrence === 'mensal' && t.category !== 'assinaturas') {
         throw new ValidationError('cobrança', 'A cobrança mensal no cartão é para a categoria Assinaturas.');
@@ -227,9 +232,12 @@ function cardSettings(input) {
   // dono do cartão: e-mail de um dos dois, 'casal' ou vazio (sem dono)
   if (Object.prototype.hasOwnProperty.call(b, 'owner')) {
     const o = b.owner === null || b.owner === undefined ? '' : String(b.owner).trim().toLowerCase();
-    if (o && o !== 'casal' && !USERS.some((u) => u.email === o)) throw new ValidationError('owner', 'Escolha de quem é o cartão.');
-    out.owner = o || null;
+    if (o && !OWNERS().has(o)) throw new ValidationError('owner', 'Escolha de quem é o cartão.');
+    out.owner = MEMBERS().length === 1 ? null : o || null;
   }
+  if (b.label !== undefined) out.label = str(b.label, 'nome do cartão', { required: true, max: 24 });
+  if (b.bank !== undefined) out.bank = b.bank && BANKS.some((x) => x.key === b.bank) ? b.bank : null;
+  if (b.color !== undefined) out.color = /^#[0-9a-f]{6}$/i.test(String(b.color || '')) ? String(b.color).toLowerCase() : null;
   return out;
 }
 
@@ -248,4 +256,4 @@ function profile(input) {
   };
 }
 
-module.exports = { ValidationError, transaction, goal, profile, cardSettings, cardAdvance, month, date, str, cents };
+module.exports = { isEmail, ValidationError, transaction, goal, profile, cardSettings, cardAdvance, month, date, str, cents };

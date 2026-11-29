@@ -14,7 +14,7 @@ const emit = () => listeners.forEach((fn) => fn(state));
 // Cópia dos dados na sessão do navegador: a próxima página abre na hora e depois se atualiza.
 const CACHE = 'suemari:boot';
 let lastRaw = null;
-const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards, fun: d.fun, merchants: d.merchants });
+const snapshot = (d) => JSON.stringify({ me: d.me, users: d.users, space: d.space, formerUsers: d.formerUsers, catalog: d.catalog, today: d.today, transactions: d.transactions, goals: d.goals, cards: d.cards, fun: d.fun, merchants: d.merchants });
 function saveCache() {
   try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
 }
@@ -29,6 +29,7 @@ export function loadCached() {
     if (!d?.me) return false;
     Object.assign(state, d, { ready: true });
     lastRaw = raw;
+    markMode();
     return true;
   } catch {
     return false;
@@ -39,6 +40,7 @@ export async function load() {
   const data = await api('/api/bootstrap');
   if (lastRaw && snapshot(data) === lastRaw) { checkUnlocks(); return state; } // nada mudou: não redesenha
   Object.assign(state, data, { ready: true });
+  markMode();
   saveCache();
   // marca como "já vistas" as conquistas existentes na primeira visita deste navegador
   const seen = seenSet();
@@ -73,8 +75,22 @@ function commit() {
   checkUnlocks();
 }
 
+// ---------- Solo ou Casal ----------
+/** Duas pessoas no espaço (modo Casal ativo). Com o convite pendente ainda é Solo na prática. */
+export const isCouple = () => (state.users?.length || 0) >= 2;
+/** Marca o <html> para o CSS esconder o que só faz sentido a dois. */
+function markMode() {
+  const c = isCouple();
+  document.documentElement.classList.toggle('mode-solo', !c);
+  document.documentElement.classList.toggle('mode-casal', c);
+}
+/** Nome do "nós": "vocês" no Casal, "você" no Solo (textos que servem aos dois modos). */
+export const we = (casal, solo) => (isCouple() ? casal : solo);
+
 // ---------- consultas ----------
-export const userBy = (email) => state.users.find((u) => u.email === email);
+export const userBy = (email) => state.users.find((u) => u.email === email) || formerUser(email);
+// quem já saiu do espaço (desvinculou) continua com nome nos lançamentos antigos
+const formerUser = (email) => { const f = state.formerUsers?.[email]; return f ? { email, name: f.name, avatar: f.avatar, color: '' } : undefined; };
 export const partner = () => state.users.find((u) => u.email !== state.me.email);
 export function ownerInfo(owner) {
   if (owner === 'casal') return { name: 'Casal', avatar: '💞', color: 'casal' };
@@ -180,10 +196,28 @@ export async function updateProfile(body) {
 
 // ---------- cartões ----------
 export async function updateCard(key, body) {
-  const { cards } = await api(`/api/cards/${key}`, { method: 'PUT', body });
+  const { cards, CARDS } = await api(`/api/cards/${key}`, { method: 'PUT', body });
   state.cards = cards;
+  if (CARDS) state.catalog = { ...state.catalog, CARDS };
   commit();
   return cards[key];
+}
+export async function createCard(body) {
+  const { cards, CARDS, key } = await api('/api/cards', { method: 'POST', body });
+  state.cards = cards;
+  state.catalog = { ...state.catalog, CARDS };
+  commit();
+  return key;
+}
+export async function deleteCard(key) {
+  const { cards, CARDS } = await api(`/api/cards/${key}`, { method: 'DELETE' });
+  state.cards = cards;
+  state.catalog = { ...state.catalog, CARDS };
+  commit();
+}
+export function setSpace(space) {
+  state.space = space;
+  commit();
 }
 export async function addAdvance(key, body) {
   const { cards, advance } = await api(`/api/cards/${key}/advances`, { method: 'POST', body });

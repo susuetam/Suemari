@@ -1,5 +1,5 @@
 // Cofrinhos de sonho e desafios da semana (página Metas).
-import { state, userBy, funApi } from './store.js';
+import { state, userBy, funApi, we } from './store.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, addDays } from './fmt.js';
 import { $, modal, toast, toastError, confetti, sound, pointsPop, confirmDialog } from './ui.js';
 import { avatarHtml } from './avatars.js';
@@ -42,7 +42,7 @@ export function jarsSection() {
       <button class="btn btn-lime btn-sm" data-new-jar>＋ Novo sonho</button></div>
     ${jars.length ? `<div class="jars">${jars.map(jarCard).join('')}</div>` : `<div class="jars-empty">
       <div class="je-art">${jarSvg(0.35, '#c6f432')}</div>
-      <div><b>Qual é o sonho de vocês?</b><p class="small muted">Viagem, sofá novo, casamento, reserva de emergência… cada cofrinho tem foto, meta e enche com cada depósito.</p>
+      <div><b>${we('Qual é o sonho de vocês?', 'Qual é o seu sonho?')}</b><p class="small muted">Viagem, sofá novo, casamento, reserva de emergência… cada cofrinho tem foto, meta e enche com cada depósito.</p>
       <div class="row" style="flex-wrap:wrap;gap:.4rem;margin-top:.6rem">${[['✈️', 'Viagem dos sonhos', 5000], ['🛋️', 'Sofá novo', 3000], ['🛟', 'Reserva de emergência', 10000]].map(([e, n, v]) => `<button class="qchip" data-jar-tpl="${esc(n)}|${e}|${v}">${e} ${esc(n)}</button>`).join('')}</div></div></div>`}
   </div>`;
 }
@@ -137,7 +137,7 @@ function openJarForm(jar = null, preset = {}) {
     const name = $('#jf-name', root).value.trim();
     const target = parseMoney($('#jf-target', root).value);
     if (!name) { $('#jf-err', root).textContent = 'Dá um nome para o sonho.'; return; }
-    if (!(target > 0)) { $('#jf-err', root).textContent = 'Quanto vocês precisam juntar?'; return; }
+    if (!(target > 0)) { $('#jf-err', root).textContent = we('Quanto vocês precisam juntar?', 'Quanto você precisa juntar?'); return; }
     try {
       const body = { name, emoji, color, target: target / 100, photo };
       if (jar) await funApi(`/jars/${jar.id}`, 'PUT', body);
@@ -158,7 +158,7 @@ function openDeposit(jar, withdraw = false) {
     title: withdraw ? `Tirar do “${esc(jar.name)}”` : `🪙 Guardar no “${esc(jar.name)}”`,
     size: 'sm',
     body: `<div class="dep-art">${jarSvg(jar.targetCents ? s / jar.targetCents : 0, jar.color)}</div>
-      <div class="field"><label for="dp-amount">${withdraw ? 'Quanto vai tirar?' : 'Quanto vocês guardaram?'}</label><div class="money-input"><span>R$</span><input class="input num" id="dp-amount" inputmode="decimal" placeholder="0,00"></div>
+      <div class="field"><label for="dp-amount">${withdraw ? 'Quanto vai tirar?' : we('Quanto vocês guardaram?', 'Quanto você guardou?')}</label><div class="money-input"><span>R$</span><input class="input num" id="dp-amount" inputmode="decimal" placeholder="0,00"></div>
       ${quick.length ? `<div class="adv-quick">${quick.map((c) => `<button type="button" class="qchip" data-q="${c}">${c === left ? 'Completar' : money(c)}${c === left ? `<small>${money(c)}</small>` : ''}</button>`).join('')}</div>` : ''}</div>
       <div class="field"><label for="dp-note">Observação <span class="muted">(opcional)</span></label><input class="input" id="dp-note" maxlength="60" placeholder="${withdraw ? 'Ex.: imprevisto do carro' : 'Ex.: sobrou do mês, 13º…'}"></div>
       <p class="hint" id="dp-err" style="color:var(--bad);font-weight:700"></p>`,
@@ -203,7 +203,7 @@ function celebrateDream(jar) {
     size: 'sm',
     body: `<div class="dream-done" ${jar.photo ? `style="background-image:url('${jar.photo}')"` : ''}><span>${esc(jar.emoji)}</span></div>
       <h2 class="center" style="margin-top:.8rem">“${esc(jar.name)}”</h2>
-      <p class="center muted">Vocês juntaram <b>${money(saved(jar))}</b>. +30 pts para cada um! 🎉</p>`,
+      <p class="center muted">${we('Vocês juntaram', 'Você juntou')} <b>${money(saved(jar))}</b>. +30 pts${we(' para cada um', '')}! 🎉</p>`,
     foot: '<button class="btn btn-lime btn-block" data-close>Bora realizar! 🚀</button>',
   });
 }

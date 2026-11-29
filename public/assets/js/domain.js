@@ -286,7 +286,7 @@ const LEVELS = [
   [700, 'Estrategista do lar', '♟️'],
   [1000, 'Mestre das finanças', '🧠'],
   [1400, 'Lenda do orçamento', '🌟'],
-  [2000, 'Magnata do casal', '💎'],
+  [2000, 'Magnata do cofre', '💎'],
 ];
 export function level(points) {
   let i = 0;
@@ -358,7 +358,9 @@ export function achievements(state, email) {
     ['sonhador', '🌈', 'Sonho realizado', 'Encheu um cofrinho de sonho', ev.filter((e) => e.type === 'sonho').length, 1],
     ['apostador', '🎲', 'Sortudo(a)', 'Venceu uma aposta do mês', ev.filter((e) => e.type === 'aposta').length, 1],
   ];
-  return list.map(([key, emoji, title, desc, value, goal]) => ({
+  // no Solo não há duelos nem apostas (são entre duas pessoas)
+  const solo = (state.users?.length || 0) < 2;
+  return list.filter(([key]) => !solo || !['duelista', 'imbativel', 'apostador'].includes(key)).map(([key, emoji, title, desc, value, goal]) => ({
     key, emoji, title, desc, value: Math.min(value, goal), goal, unlocked: value >= goal, ratio: Math.min(1, value / goal),
   }));
 }
@@ -441,7 +443,8 @@ export function monthBills(state, ym) {
 // ---------------------------------------------------------------------------
 // Cartões: fatura certa pelo fechamento, uso do limite, faturas e dicas
 // ---------------------------------------------------------------------------
-export const CARD_KEYS = ['itau', 'picpay', 'bb'];
+/** Cartões cadastrados no espaço (cada pessoa/casal tem os seus). */
+export const cardKeys = (st) => Object.keys(st?.cards || {});
 
 /** Fatura em que uma compra cai: antes do fechamento entra na fatura que fecha neste mês. */
 export function cardInvoiceDue(card, purchaseDate) {

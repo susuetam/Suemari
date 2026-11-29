@@ -2,7 +2,7 @@
 // não estiver disponível, responde sozinho com um motor local (sem internet).
 import { state, category, method, userBy, partner } from './store.js';
 import { money, monthLabel, addMonths, ymOf, norm, dateShort, parseMoney } from './fmt.js';
-import { monthEntries, totals, sumBy, goalStatus, upcomingBills, monthBills, CARD_KEYS, cardUsage, cardInvoices, scoreboard, isMonthly, monthlyActiveIn } from './domain.js';
+import { monthEntries, totals, sumBy, goalStatus, upcomingBills, monthBills, cardKeys, cardUsage, cardInvoices, scoreboard, isMonthly, monthlyActiveIn } from './domain.js';
 import { forecast, splitBalance, subscriptionReview, canAfford, petState } from './fun.js';
 import { api } from './api.js';
 
@@ -47,7 +47,7 @@ export function buildContext() {
     ultimos_lancamentos: recent.map((t) => ({ nome: t.name, tipo: t.kind === 'income' ? 'receita' : 'gasto', valor: money(t.amountCents), data: dateShort(t.date), categoria: catLabel(t), de: nameOf(t.owner), forma: method(t.paymentMethod).label, parcelas: t.installments > 1 ? t.installments : undefined, mensal: isMonthly(t) || undefined })),
     contas_do_mes: monthBills(state, ym).filter((b) => !b.tx.masked).slice(0, 25).map((b) => ({ nome: b.tx.name, valor: money(b.cents), vence: b.due ? dateShort(b.due) : null, situacao: b.paid ? 'paga' : b.late ? 'atrasada' : b.confirm ? 'débito automático (confirmar)' : 'a pagar' })),
     proximos_vencimentos_15_dias: upcomingBills(state, 15).filter((t) => !t.masked).map((t) => ({ nome: t.name, valor: money(t.amountCents), vence: dateShort(t.dueDate) })),
-    cartoes: CARD_KEYS.filter((k) => state.cards?.[k]).map((k) => {
+    cartoes: cardKeys(state).map((k) => {
       const u = cardUsage(state, k);
       const inv = cardInvoices(state, k, u.openYm, 2);
       return { cartao: cardLabel(k), dono: state.cards[k].owner ? nameOf(state.cards[k].owner) : null, fecha_dia: state.cards[k].closingDay, vence_dia: state.cards[k].dueDay, limite: u.limit ? money(u.limit) : 'não definido', usado: money(u.used), disponivel: u.available != null ? money(u.available) : null, faturas: inv.map((f) => ({ mes: monthLabel(f.ym), total: money(f.total), falta_pagar: money(f.remaining), vence: dateShort(f.due), situacao: f.status })) };
@@ -112,9 +112,9 @@ export function localAnswer(question) {
   }
 
   // cartões
-  const cardKey = CARD_KEYS.find((k) => q.includes(k) || q.includes(norm(cardLabel(k))) || (k === 'bb' && /banco do brasil|ourocard/.test(q)));
+  const cardKey = cardKeys(state).find((k) => q.includes(k) || q.includes(norm(cardLabel(k))) || (k === 'bb' && /banco do brasil|ourocard/.test(q)));
   if (cardKey || /cartao|fatura|limite|credito/.test(q)) {
-    const keys = cardKey ? [cardKey] : CARD_KEYS.filter((k) => state.cards?.[k]);
+    const keys = cardKey ? [cardKey] : cardKeys(state);
     return keys.map((k) => {
       const u = cardUsage(state, k);
       const f = cardInvoices(state, k, u.openYm, 1)[0];

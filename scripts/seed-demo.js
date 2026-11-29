@@ -141,5 +141,8 @@ const fun = {
   ],
   settlements: [],
 };
+// recomeça do zero: o diretório (contas/sessões) é recriado a partir deste banco na primeira requisição
+for (const f of ['directory.json']) fs.rmSync(path.join(DIR, f), { force: true });
+fs.rmSync(path.join(DIR, 'spaces'), { recursive: true, force: true });
 fs.writeFileSync(path.join(DIR, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users, sessions: {}, transactions: txs, goals, cards: { itau: { owner: SUE, limitCents: 800000, closingDay: 3, dueDay: 10, paidInvoices: {} }, picpay: { owner: MARI, limitCents: 450000, closingDay: 8, dueDay: 15, paidInvoices: {} }, bb: { owner: 'casal', limitCents: 600000, closingDay: 5, dueDay: 12, paidInvoices: {} } }, fun }, null, 2));
 console.log(`✔ Demo criada em ${DIR}: ${txs.length} lançamentos, ${goals.length} metas. Senha dos dois: demo123`);

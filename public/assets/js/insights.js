@@ -1,5 +1,5 @@
 // Relatórios divertidos: calendário de calor, revisão de assinaturas e atalho da retrospectiva.
-import { state, confirmSub, updateTx } from './store.js';
+import { state, confirmSub, updateTx, we } from './store.js';
 import { txIconHtml } from './brands.js';
 import { esc, money, monthLabel, monthName, dateLabel, ymOf, addMonths } from './fmt.js';
 import { toast, toastError, confirmDialog, sound } from './ui.js';
@@ -33,7 +33,7 @@ export function subsReviewCard() {
   if (!r.subs.length) return '';
   return `<div class="card span-2 subs-card">
     <div class="card-head"><h3>🕵️ Detetive de assinaturas</h3><span class="tag">${money(r.total)}/mês · ${money(r.total * 12)}/ano</span></div>
-    ${r.streaming.length >= 3 ? `<div class="insight warn"><span>📺</span><p>Vocês pagam <b>${r.streaming.length} assinaturas/streamings</b> (${money(r.streamingTotal)}/mês). Será que usam todos?</p></div>` : ''}
+    ${r.streaming.length >= 3 ? `<div class="insight warn"><span>📺</span><p>${we('Vocês pagam', 'Você paga')} <b>${r.streaming.length} assinaturas/streamings</b> (${money(r.streamingTotal)}/mês). Será que usam todos?</p></div>` : ''}
     ${r.suspects.length ? `<p class="small muted" style="margin:.6rem 0">Essas estão rodando há um tempo e ninguém confirmou que ainda usa:</p>
       ${r.suspects.map((t) => `<div class="sub-suspect">
         <div><b>${txIconHtml(t, '')} ${esc(t.name)}</b><small class="muted">desde ${esc(monthLabel(monthlyStartYm(t)))} · ${money(t.amountCents)}/mês = ${money(t.amountCents * 12)}/ano</small></div>

@@ -46,11 +46,23 @@ const PAYMENT_METHODS = [
   { key: 'vale', label: 'Vale-refeição / alimentação', emoji: '🎟️' },
 ];
 
-// Cartões de crédito do casal (aparecem quando o pagamento é no crédito).
-const CARDS = [
-  { key: 'itau', label: 'Itaú', emoji: '🟠' },
-  { key: 'picpay', label: 'PicPay', emoji: '🟢' },
-  { key: 'bb', label: 'Banco do Brasil', emoji: '🟡' },
+// Bancos com arte própria no cartão (cada espaço cadastra os cartões que tem; os demais usam uma cor).
+const BANKS = [
+  { key: 'itau', label: 'Itaú', color: '#ec7000' },
+  { key: 'picpay', label: 'PicPay', color: '#11c76f' },
+  { key: 'bb', label: 'Banco do Brasil', color: '#f8d117' },
+  { key: 'nubank', label: 'Nubank', color: '#820ad1' },
+  { key: 'inter', label: 'Inter', color: '#ff7a00' },
+  { key: 'c6', label: 'C6 Bank', color: '#242424' },
+  { key: 'santander', label: 'Santander', color: '#ec0000' },
+  { key: 'bradesco', label: 'Bradesco', color: '#cc092f' },
+  { key: 'caixa', label: 'Caixa', color: '#005ca9' },
+  { key: 'mercadopago', label: 'Mercado Pago', color: '#00b1ea' },
+  { key: 'xp', label: 'XP', color: '#111111' },
+  { key: 'outro', label: 'Outro', color: '#5b6472' },
 ];
 
-module.exports = { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, CARDS };
+/** Lista de cartões do espaço, no formato que o app usa (key, label, emoji). */
+const cardsOf = (db) => Object.entries(db.cards || {}).map(([key, c]) => ({ key, label: c.label || key, emoji: '💳', bank: c.bank || null, color: c.color || BANKS.find((b) => b.key === c.bank)?.color || null }));
+
+module.exports = { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, BANKS, cardsOf };

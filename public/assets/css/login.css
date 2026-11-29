@@ -200,3 +200,47 @@
 .demo-user b { flex: 1; text-align: left; }
 .demo-user:hover { transform: translateY(-2px); border-color: #b5e61d; background: #f6ffd9; }
 .demo-note { display: block; margin-top: .9rem; }
+
+/* =====================================================================
+   Boas-vindas (Solo ou Casal) e convite
+   ===================================================================== */
+.onboard { align-content: start; gap: 1.6rem; }
+.onboard-card { margin-top: clamp(.5rem, 6vh, 4rem); }
+.onboard .dots i.on { width: 34px; background: var(--lime); }
+.ob-kicker { color: var(--lime); font-weight: 800; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+.ob-title { font-size: clamp(1.5rem, 5.5vw, 1.9rem); line-height: 1.1; letter-spacing: -.03em; margin: .15rem 0 .25rem; }
+.mode-pick { display: grid; gap: .7rem; margin-top: 1rem; }
+.mode-opt {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem; width: 100%;
+  padding: 1rem 1rem 1rem .9rem; border-radius: 20px; text-align: left; cursor: pointer; font: inherit; color: #fff;
+  background: rgba(255, 255, 255, .05); border: 1.5px solid var(--glass-line);
+  transition: transform .25s var(--ease-pop), border-color .2s, background .2s;
+  animation: rise .6s var(--ease-pop) both calc(.15s + var(--i, 0) * .08s);
+}
+.mode-opt:hover, .mode-opt:focus-visible { transform: translateY(-2px); border-color: var(--lime); background: rgba(198, 244, 50, .08); outline: none; }
+.mode-opt:active { transform: scale(.98); }
+.mode-opt[disabled] { opacity: .6; }
+.mo-ico { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-size: 1.7rem; background: rgba(255, 255, 255, .08); }
+.mo-ico .gi { width: 30px; height: 30px; }
+.mo-text { display: grid; gap: .15rem; min-width: 0; }
+.mo-text b { font-size: 1.15rem; }
+.mo-text small { color: var(--text-soft); font-size: .88rem; line-height: 1.35; }
+.mode-opt .arrow { font-size: 1.2rem; color: var(--lime); transition: transform .2s; }
+.mode-opt:hover .arrow { transform: translateX(3px); }
+.onboard .muted { color: var(--text-soft); }
+.onboard .small { font-size: .86rem; }
+.ob-loading { padding: 1rem 0; }
+
+/* compartilhar convite (também usado em Ajustes, no tema claro/escuro do app) */
+.invite-share { display: grid; gap: .7rem; margin: .8rem 0 .4rem; }
+.is-link { display: flex; gap: .5rem; align-items: center; }
+.is-link .is-url { flex: 1; min-width: 0; font-size: .85rem; padding: .7rem .8rem; text-overflow: ellipsis; }
+.is-link .is-copy { flex: none; }
+.is-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }
+.is-actions .btn { justify-content: center; white-space: nowrap; }
+.btn-wa { background: #25d366; color: #062e16; font-weight: 800; border: 0; }
+.btn-wa:hover { filter: brightness(1.05); }
+.is-note { margin: 0; color: var(--text-soft, var(--muted)); }
+.login-page .is-link .is-url { background: rgba(255, 255, 255, .07); color: #fff; border-color: var(--glass-line); }
+.login-page .is-copy { background: #fff; color: #111; }
+.login-page .btn-soft { background: rgba(255, 255, 255, .1); color: #fff; }

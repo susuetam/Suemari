@@ -1,0 +1,166 @@
+// Ajustes → "Seu espaço" (Solo/Casal, convite, desvincular, senha) e "Administração".
+import { state, setSpace, clearCache } from './store.js';
+import { api } from './api.js';
+import { esc, dateLabel } from './fmt.js';
+import { modal, toast, toastError, confetti } from './ui.js';
+import { avatarHtml } from './avatars.js';
+import { shareInviteHtml, bindShareInvite } from './invite.js';
+
+const expIn = (ts) => { const d = Math.max(0, Math.ceil((ts - Date.now()) / 864e5)); return d <= 1 ? 'vence em menos de 1 dia' : `vale mais ${d} dias`; };
+
+export function spaceCardHtml() {
+  const sp = state.space || {};
+  const couple = state.users.length >= 2;
+  const members = state.users.map((u) => `<div class="acc-row"><span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span><span class="acc-who"><b>${esc(u.name)}${u.email === state.me.email ? ' <span class="small muted">(você)</span>' : ''}</b><span class="small muted">${esc(u.email)}</span></span></div>`).join('');
+  let body;
+  if (couple) {
+    body = `<p class="small muted">Vocês dividem lançamentos, cartões, contas, metas e o placar. Cada um entra com o próprio e-mail e senha.</p>
+      <div class="stack" style="gap:.5rem">${members}</div>
+      <details class="sp-more"><summary>Desvincular o casal</summary>
+        <p class="small muted">Cada pessoa fica com uma <b>cópia</b>: os próprios lançamentos e os que eram do casal. Dali em diante cada um segue no modo Solo. Dá para convidar de novo depois.</p>
+        <button class="btn btn-danger btn-sm" data-sp-leave>Desvincular…</button></details>`;
+  } else if (sp.invite) {
+    body = `<div class="stack" style="gap:.5rem">${members}</div>
+      <div class="sp-pending"><span class="tag warn">⏳ convite pendente</span><p class="small">Esperando <b>${esc(sp.invite.email)}</b> criar a conta (${expIn(sp.invite.exp)}).</p>
+        <div class="sp-actions"><button class="btn btn-primary btn-sm" data-sp-reinvite="${esc(sp.invite.email)}">Gerar novo link</button><button class="btn btn-ghost btn-sm" data-sp-cancel>Cancelar convite</button></div></div>
+      <div id="sp-share"></div>`;
+  } else {
+    body = `<p class="small muted">Você usa o Suemari <b>sozinho(a)</b>. Quer dividir as contas com alguém? Convide pelo e-mail: a pessoa entra direto no seu espaço e vocês passam a ver tudo juntos.</p>
+      <form class="sp-invite" data-sp-invite novalidate>
+        <input class="input" type="email" name="email" inputmode="email" autocomplete="off" placeholder="e-mail da outra pessoa" required>
+        <button class="btn btn-primary" type="submit">💞 Convidar</button>
+      </form>
+      <div id="sp-share"></div>`;
+  }
+  return `<div class="card settings-section" id="espaco">
+    <h3>👥 Seu espaço <span class="tag ${couple ? 'lime' : ''}">${couple ? '💞 Casal' : '🙋 Solo'}</span></h3>
+    ${body}
+    <details class="sp-more"><summary>Trocar minha senha</summary>
+      <form class="stack" data-sp-pass novalidate style="gap:.6rem">
+        <input class="input" type="password" name="current" autocomplete="current-password" placeholder="Senha atual">
+        <input class="input" type="password" name="password" autocomplete="new-password" placeholder="Nova senha (mín. 8)">
+        <button class="btn btn-primary btn-sm" type="submit">Salvar nova senha</button>
+      </form></details>
+    <div><button class="btn btn-danger" data-logout>Sair da conta</button></div>
+  </div>`;
+}
+
+export function adminCardHtml() {
+  if (!state.space?.admin) return '';
+  return `<div class="card settings-section" id="admin">
+    <h3>🛡️ Administração</h3>
+    <p class="small muted">Só você vê isto. Controle quem pode criar conta e ajude quem esqueceu a senha.</p>
+    <div id="adm-body"><div class="skeleton" style="height:60px"></div></div>
+  </div>`;
+}
+
+async function paintAdmin(el) {
+  const box = el.querySelector('#adm-body');
+  if (!box) return;
+  try {
+    const a = await api('/api/admin');
+    box.innerHTML = `
+      <div class="adm-stats">
+        <div><b class="num">${a.stats.accounts}</b><small>contas</small></div>
+        <div><b class="num">${a.stats.solo}</b><small>Solo</small></div>
+        <div><b class="num">${a.stats.casal}</b><small>casais</small></div>
+        <div><b class="num">${a.stats.pending}</b><small>convites</small></div>
+      </div>
+      <form class="stack" data-adm-code novalidate style="gap:.5rem">
+        <label class="label" for="adm-code">Código de acesso para criar conta</label>
+        <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo para trocar' : 'novo código'}"><button class="btn btn-primary" type="submit">Trocar</button></div>
+        <span class="hint">${a.code.set ? `Trocado em ${esc(dateLabel(a.code.updatedAt.slice(0, 10)))}. O código antigo para de valer na hora.` : 'Ainda vale o código da configuração do servidor. Defina um aqui para controlar pelo app.'} Maiúsculas e minúsculas não fazem diferença.</span>
+      </form>
+      <details class="sp-more"><summary>Contas (${a.accounts.length})</summary>
+        <div class="adm-list">${a.accounts.map((x) => `<div class="acc-row"><span class="avatar">${avatarHtml(x.avatar || '🙂')}</span><span class="acc-who"><b>${esc(x.name)}</b><span class="small muted">${esc(x.email)} · ${x.mode === 'casal' ? '💞 Casal' : x.mode === 'solo' ? '🙋 Solo' : '🆕 escolhendo'}</span></span>
+          <button class="btn btn-ghost btn-sm" data-adm-reset="${esc(x.email)}" title="Gerar link de nova senha">🔑</button></div>`).join('')}</div>
+      </details>
+      <div id="adm-link"></div>`;
+  } catch (err) { box.innerHTML = `<p class="small muted">${esc(err.message)}</p>`; }
+}
+
+function leaveDialog() {
+  const other = state.users.find((u) => u.email !== state.me.email);
+  const { root, close } = modal({
+    title: '💔 Desvincular o casal',
+    size: 'sm',
+    body: `<p>Você e <b>${esc(other?.name || 'a outra pessoa')}</b> passam para o modo Solo, cada um com uma cópia:</p>
+      <ul class="small" style="margin:.2rem 0 .8rem 1.1rem;display:grid;gap:.3rem"><li>os seus lançamentos e os que eram do casal;</li><li>cartões, metas e cofrinhos;</li><li>o que era só da outra pessoa fica só com ela.</li></ul>
+      <div class="field"><label for="lv-confirm">Para confirmar, digite <b>DESVINCULAR</b></label><input class="input" id="lv-confirm" autocomplete="off" autocapitalize="characters"></div>
+      <p class="hint" id="lv-err" style="color:var(--bad);font-weight:700"></p>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-danger" data-lv-go>Desvincular</button>',
+  });
+  root.querySelector('[data-lv-go]').addEventListener('click', async () => {
+    try {
+      await api('/api/space/leave', { method: 'POST', body: { confirm: root.querySelector('#lv-confirm').value.trim().toUpperCase() } });
+      close();
+      clearCache();
+      location.href = '/app/painel';
+    } catch (err) { root.querySelector('#lv-err').textContent = err.message; }
+  });
+}
+
+export function bindSpaceCard(el, rerender) {
+  paintAdmin(el);
+  if (el.dataset.spBound) return;
+  el.dataset.spBound = '1';
+  bindShareInvite(el);
+  const showInvite = (inv) => {
+    const box = el.querySelector('#sp-share');
+    if (box) box.innerHTML = shareInviteHtml(inv, state.me.name);
+  };
+  const invite = async (email) => {
+    const r = await api('/api/space/invite', { method: 'POST', body: { email } });
+    setSpace(r.space);
+    rerender();
+    showInvite(r.invite);
+    confetti({ count: 60, say: 'Convite pronto! 💞' });
+  };
+  el.addEventListener('submit', async (e) => {
+    const f = e.target;
+    if (f.matches('[data-sp-invite]')) {
+      e.preventDefault();
+      try { await invite(f.email.value.trim().toLowerCase()); } catch (err) { toastError(err); }
+    }
+    if (f.matches('[data-sp-pass]')) {
+      e.preventDefault();
+      try {
+        await api('/api/space/password', { method: 'POST', body: { current: f.current.value, password: f.password.value } });
+        f.reset();
+        toast('Senha trocada! Os outros aparelhos vão pedir para entrar de novo.', { emoji: '🔑' });
+      } catch (err) { toastError(err); }
+    }
+    if (f.matches('[data-adm-code]')) {
+      e.preventDefault();
+      try {
+        await api('/api/admin/code', { method: 'PUT', body: { code: f.code.value } });
+        f.reset();
+        toast('Código de acesso trocado.', { emoji: '🛡️' });
+        paintAdmin(el);
+      } catch (err) { toastError(err); }
+    }
+  });
+  el.addEventListener('click', async (e) => {
+    const re = e.target.closest('[data-sp-reinvite]');
+    if (re) { try { await invite(re.dataset.spReinvite); } catch (err) { toastError(err); } return; }
+    if (e.target.closest('[data-sp-cancel]')) {
+      try { const r = await api('/api/space/invite', { method: 'DELETE' }); setSpace(r.space); rerender(); toast('Convite cancelado.', { emoji: '↩️' }); } catch (err) { toastError(err); }
+      return;
+    }
+    if (e.target.closest('[data-sp-leave]')) return leaveDialog();
+    const rs = e.target.closest('[data-adm-reset]');
+    if (rs) {
+      try {
+        const r = await api('/api/admin/reset', { method: 'POST', body: { email: rs.dataset.admReset } });
+        el.querySelector('#adm-link').innerHTML = `<div class="sp-pending"><p class="small">Link de nova senha para <b>${esc(rs.dataset.admReset)}</b> (vale ${r.hours} h, uso único):</p>
+          <div class="is-link"><input class="input is-url" readonly value="${esc(r.link)}"><button type="button" class="btn btn-sm" data-copy-reset>Copiar</button></div></div>`;
+      } catch (err) { toastError(err); }
+      return;
+    }
+    const cp = e.target.closest('[data-copy-reset]');
+    if (cp) {
+      const input = cp.previousElementSibling;
+      try { await navigator.clipboard.writeText(input.value); cp.textContent = 'Copiado ✓'; } catch { input.select(); }
+    }
+  });
+}

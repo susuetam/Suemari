@@ -30,6 +30,11 @@ async function call(p, { method = 'GET', body, headers = {}, auth = true } = {})
   return { status: res.status, data, res };
 }
 
+// instalação antiga: os dois e-mails fixos, ainda sem senha (vira o primeiro espaço Casal)
+fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({ version: 1, createdAt: new Date().toISOString(), users: {}, transactions: [], goals: [] }));
+const space = (fn) => store.mutate('main', fn);
+const directory = (fn) => store.mutate('dir', fn);
+
 before(async () => {
   await store.load();
   server = createServer();
@@ -38,21 +43,27 @@ before(async () => {
 });
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
-test('só os dois e-mails do casal podem entrar', async () => {
-  const r = await call('/api/auth/setup', { method: 'POST', body: { email: 'outra@gmail.com', code: '424242', password: 'abcdef' } });
-  assert.equal(r.status, 403);
+test('e-mail novo só cria conta com o código de acesso', async () => {
   const c = await call('/api/auth/check', { method: 'POST', body: { email: 'Outra@Gmail.com' } });
-  assert.equal(c.data.allowed, false);
+  assert.equal(c.data.exists, false);
+  let r = await call('/api/auth/signup', { method: 'POST', body: { email: 'outra@gmail.com', code: '000000', name: 'Outra', password: 'abcdefgh' } });
+  assert.equal(r.status, 401, 'código errado não cria nada');
+  assert.equal((await call('/api/auth/check', { method: 'POST', body: { email: 'outra@gmail.com' } })).data.exists, false);
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'outra@gmail.com', password: 'abcdefgh' } })).status, 401);
+  cookie = '';
 });
 
 test('primeiro acesso exige o código e cria a senha', async () => {
-  let r = await call('/api/auth/setup', { method: 'POST', body: { email: SUE, code: '000000', password: 'segredo1' } });
+  let r = await call('/api/auth/signup', { method: 'POST', body: { email: SUE, code: '000000', name: 'Sue', password: 'segredo1' } });
   assert.equal(r.status, 401);
-  r = await call('/api/auth/setup', { method: 'POST', body: { email: SUE, code: '424242', password: 'segredo1' } });
+  r = await call('/api/auth/signup', { method: 'POST', body: { email: SUE, code: '424242', name: 'Sue', password: 'segredo1' } });
   assert.equal(r.status, 200);
   assert.ok(cookie.startsWith('suemari_sid='));
-  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
-  assert.ok(raw.users[SUE].pass.hash && !JSON.stringify(raw).includes('segredo1'), 'senha não fica em texto puro');
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'directory.json'), 'utf8'));
+  assert.ok(raw.accounts[SUE].pass.hash && !JSON.stringify(raw).includes('segredo1'), 'senha não fica em texto puro');
+  assert.ok(!JSON.stringify(raw.sessions).includes(cookie.split('=')[1]), 'sessão guardada só como hash');
+  assert.equal(raw.accounts[SUE].spaceId, 'main', 'continua no espaço original');
+  assert.equal((await call('/api/auth/signup', { method: 'POST', body: { email: SUE, code: '424242', name: 'X', password: 'outrasenha' } })).status, 409, 'não recria conta existente');
 });
 
 test('páginas e API internas exigem login', async () => {
@@ -223,7 +234,7 @@ test('diversão: cofrinho, mural, aposta e surpresa', async () => {
   // a outra pessoa só vê o segredo com a senha de quem lançou (e nada fica salvo)
   const sueCookie = cookie;
   cookie = '';
-  await call('/api/auth/setup', { method: 'POST', body: { email: MARI, code: '424242', password: 'senhaMari' } });
+  await call('/api/auth/signup', { method: 'POST', body: { email: MARI, code: '424242', name: 'Mari', password: 'senhaMari' } });
   assert.equal((await call('/api/bootstrap')).data.transactions.find((t) => t.id === secretId).masked, true);
   assert.equal((await call(`/api/transactions/${secretId}/peek`, { method: 'POST', body: { password: 'senhaMari' } })).status, 403, 'a própria senha não abre');
   r = await call(`/api/transactions/${secretId}/peek`, { method: 'POST', body: { password: 'segredo1' } });
@@ -289,7 +300,7 @@ test('logout encerra a sessão', async () => {
   await call('/api/auth/logout', { method: 'POST' });
   assert.equal((await call('/api/bootstrap')).status, 401);
   const m = await call('/api/auth/check', { method: 'POST', body: { email: MARI } });
-  assert.equal(m.data.hasPassword, true, 'Mari criou a senha no teste da surpresa');
+  assert.equal(m.data.exists, true, 'Mari criou a senha no teste da surpresa');
 });
 
 test('conta do casal ainda não paga não tem "quem pagou"', async () => {
@@ -311,7 +322,7 @@ test('força bruta: limite gravado no banco e por conta', async () => {
   for (let i = 0; i < 9; i++) last = await call('/api/auth/login', { method: 'POST', body: { email: MARI, password: `errada-${i}` } });
   assert.equal(last.status, 429, 'bloqueia depois de várias senhas erradas');
   assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: MARI, password: 'senhaMari' } })).status, 429, 'nem a senha certa passa durante o bloqueio');
-  const fails = store.get().security?.fails || {};
+  const fails = await directory((d) => d.security?.fails || {});
   assert.ok(Object.keys(fails).length >= 2, 'contadores ficam no banco (sobrevivem a outra instância)');
   assert.ok(!JSON.stringify(fails).includes(MARI), 'chaves guardadas como hash');
 });
@@ -322,8 +333,7 @@ test('aviso no celular da outra pessoa quando alguém lança', async () => {
   // aparelho fake da Mari
   const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
   const authSecret = crypto.randomBytes(16);
-  const db = store.get();
-  db.push ||= {}; db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys: { p256dh: push.b64u(ua.getPublicKey()), auth: push.b64u(authSecret) }, email: MARI }];
+  await space((db) => { db.push ||= {}; db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys: { p256dh: push.b64u(ua.getPublicKey()), auth: push.b64u(authSecret) }, email: MARI }]; });
   const sent = [];
   const realFetch = global.fetch;
   global.fetch = async (url, opts) => {
@@ -331,7 +341,7 @@ test('aviso no celular da outra pessoa quando alguém lança', async () => {
     return realFetch(url, opts);
   };
   try {
-    db.security = {}; // limpa bloqueios de tentativas de testes anteriores
+    await directory((d) => { d.security = {}; }); // limpa bloqueios de tentativas de testes anteriores
     cookie = '';
     await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
     await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Mercado', category: 'mercado', amount: 234.56, date: '2026-11-27', owner: 'casal', paymentMethod: 'pix' } });
@@ -341,10 +351,10 @@ test('aviso no celular da outra pessoa quando alguém lança', async () => {
     await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Anel secreto', category: 'presentes', amount: 900, date: '2026-11-27', owner: 'casal', paymentMethod: 'pix', surpriseUntil: '2099-01-01' } });
     assert.equal(sent.length, 2);
     // Mari desliga o aviso: nada é enviado
-    db.fun.notify = { [MARI]: { partnerTx: false } };
+    await space((db) => { db.fun.notify = { [MARI]: { partnerTx: false } }; });
     await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Uber', category: 'transporte', amount: 20, date: '2026-11-27', owner: SUE, paymentMethod: 'pix' } });
     assert.equal(sent.length, 2, 'respeita a preferência');
-  } finally { global.fetch = realFetch; db.fun.notify = {}; db.push.subs = []; }
+  } finally { global.fetch = realFetch; await space((db) => { db.fun.notify = {}; db.push.subs = []; }); }
 });
 
 test('avisos de mural, curtida, reação e pagamento respeitam cada preferência', async () => {
@@ -352,18 +362,16 @@ test('avisos de mural, curtida, reação e pagamento respeitam cada preferência
   const push = require('../server/push');
   const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
   const keys = { p256dh: push.b64u(ua.getPublicKey()), auth: push.b64u(crypto.randomBytes(16)) };
-  const db = store.get();
-  db.push ||= {};
-  db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys, email: MARI }, { endpoint: 'https://push.example.com/sue', keys, email: SUE }];
+  await space((db) => { db.push ||= {}; db.push.subs = [{ endpoint: 'https://push.example.com/mari', keys, email: MARI }, { endpoint: 'https://push.example.com/sue', keys, email: SUE }]; });
   const sent = [];
   const realFetch = global.fetch;
   global.fetch = async (url, opts) => {
     if (String(url).startsWith('https://push.example.com/')) { sent.push(String(url).split('/').pop()); return new Response('', { status: 201 }); }
     return realFetch(url, opts);
   };
-  const login = async (email, password) => { db.security = {}; cookie = ''; await call('/api/auth/login', { method: 'POST', body: { email, password } }); };
+  const login = async (email, password) => { await directory((d) => { d.security = {}; }); cookie = ''; await call('/api/auth/login', { method: 'POST', body: { email, password } }); };
   try {
-    db.fun.notify = {};
+    await space((db) => { db.fun.notify = {}; });
     await login(SUE, 'segredo1');
     const note = (await call('/api/fun/notes', { method: 'POST', body: { text: 'te amo, não esquece o pão', color: 'pink' } })).data.note;
     assert.deepEqual(sent, ['mari'], 'Mari sabe do recado novo');
@@ -376,8 +384,137 @@ test('avisos de mural, curtida, reação e pagamento respeitam cada preferência
     assert.equal(sent.length, 1);
     await call(`/api/transactions/${tx.id}/react`, { method: 'POST', body: { emoji: '😍' } });
     assert.deepEqual(sent, ['sue', 'sue'], 'Sue sabe da reação');
-    db.fun.notify = { [SUE]: { pagamentos: false } };
+    await space((db) => { db.fun.notify = { [SUE]: { pagamentos: false } }; });
     await call(`/api/transactions/${tx.id}/pay`, { method: 'POST', body: {} });
     assert.equal(sent.length, 2, 'Sue desligou o aviso de pagamentos');
-  } finally { global.fetch = realFetch; db.fun.notify = {}; db.push.subs = []; }
+  } finally { global.fetch = realFetch; await space((db) => { db.fun.notify = {}; db.push.subs = []; }); }
+});
+
+// ---------------------------------------------------------------------------
+// Solo e Casal
+// ---------------------------------------------------------------------------
+const signup = async (email, name, password = 'senha-forte-1') => {
+  await directory((d) => { d.security = {}; });
+  cookie = '';
+  return call('/api/auth/signup', { method: 'POST', body: { email, code: '424242', name, password } });
+};
+
+test('conta Solo nova: espaço próprio, sem enxergar nada de ninguém', async () => {
+  const r = await signup('ana@gmail.com', 'Ana');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.next, '/app/boasvindas');
+  const page = await call('/app/painel');
+  assert.equal(page.status, 302, 'antes de escolher o modo vai para as boas-vindas');
+  assert.match(page.res.headers.get('location'), /boasvindas/);
+  let s = await call('/api/space/mode', { method: 'POST', body: { mode: 'solo' } });
+  assert.equal(s.data.space.mode, 'solo');
+  assert.equal((await call('/app/painel')).status, 200);
+  const boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 1);
+  assert.equal(boot.transactions.length, 0, 'não vê os lançamentos do casal');
+  assert.deepEqual(boot.catalog.CARDS, [], 'começa sem cartões');
+  // cadastra o próprio cartão
+  const c = await call('/api/cards', { method: 'POST', body: { label: 'Nubank', bank: 'nubank', closingDay: 2, dueDay: 9 } });
+  assert.equal(c.status, 200);
+  // no Solo "do casal" vira da própria pessoa
+  const t = await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Feira', category: 'mercado', amount: 80, date: '2026-11-27', owner: 'casal', paymentMethod: 'credito', card: c.data.key, cardDueDate: '2026-12-09' } });
+  assert.equal(t.status, 200);
+  assert.equal(t.data.transaction.owner, 'ana@gmail.com');
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'X', category: 'mercado', amount: 1, date: '2026-11-27', owner: 'casal', paymentMethod: 'credito', card: 'itau', cardDueDate: '2026-12-09' } })).status, 400, 'cartão de outro espaço não existe aqui');
+  // o casal original não vê a Ana
+  cookie = '';
+  await directory((d) => { d.security = {}; });
+  await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+  const sue = (await call('/api/bootstrap')).data;
+  assert.ok(!sue.transactions.some((x) => x.name === 'Feira'));
+  assert.equal(sue.users.length, 2);
+  assert.equal(sue.space.couple, true);
+});
+
+test('convite do modo Casal: link só para o e-mail convidado', async () => {
+  await signup('bia@gmail.com', 'Bia');
+  const r = await call('/api/space/mode', { method: 'POST', body: { mode: 'casal', partnerEmail: 'caio@gmail.com' } });
+  assert.equal(r.status, 200);
+  const token = r.data.invite.link.split('#')[1];
+  assert.ok(token.length > 20);
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'directory.json'), 'utf8'));
+  assert.ok(!JSON.stringify(raw.invites).includes(token), 'token do convite guardado só como hash');
+  await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Aluguel', category: 'casa', amount: 1500, date: '2026-11-05', owner: 'bia@gmail.com', paymentMethod: 'pix' } });
+  cookie = '';
+  const info = await call('/api/auth/invite-info', { method: 'POST', body: { token } });
+  assert.equal(info.data.email, 'caio@gmail.com');
+  assert.equal(info.data.from, 'Bia');
+  assert.equal((await call('/api/auth/invite-info', { method: 'POST', body: { token: 'x'.repeat(32) } })).status, 404);
+  const j = await call('/api/auth/invite-signup', { method: 'POST', body: { token, name: 'Caio', password: 'senha-do-caio' } });
+  assert.equal(j.status, 200);
+  const boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 2);
+  assert.ok(boot.transactions.some((t) => t.name === 'Aluguel'), 'entra no espaço da Bia');
+  assert.equal(boot.space.couple, true);
+  assert.equal((await call('/api/auth/invite-info', { method: 'POST', body: { token } })).status, 404, 'convite é de uso único');
+});
+
+test('conta Solo existente aceita convite e leva os lançamentos', async () => {
+  await signup('davi@gmail.com', 'Davi');
+  await call('/api/space/mode', { method: 'POST', body: { mode: 'solo' } });
+  await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Barbeiro', category: 'beleza', amount: 40, date: '2026-11-10', owner: 'davi@gmail.com', paymentMethod: 'pix' } });
+  await signup('eva@gmail.com', 'Eva');
+  const inv = await call('/api/space/invite', { method: 'POST', body: { email: 'davi@gmail.com' } });
+  const token = inv.data.invite.link.split('#')[1];
+  // outra conta não consegue usar o convite
+  const wrong = await call('/api/space/accept', { method: 'POST', body: { token } });
+  assert.equal(wrong.status, 403, 'convite é para o Davi, não para a Eva');
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-1' } });
+  assert.equal((await call('/api/space/accept', { method: 'POST', body: { token } })).status, 403, 'convite de outro e-mail');
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: 'davi@gmail.com', password: 'senha-forte-1' } });
+  assert.equal((await call('/api/space/accept', { method: 'POST', body: { token } })).status, 200);
+  const boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 2);
+  assert.ok(boot.transactions.some((t) => t.name === 'Barbeiro' && t.owner === 'davi@gmail.com'));
+});
+
+test('desvincular: cada pessoa fica com uma cópia', async () => {
+  cookie = '';
+  await directory((d) => { d.security = {}; });
+  await call('/api/auth/login', { method: 'POST', body: { email: 'eva@gmail.com', password: 'senha-forte-1' } });
+  await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Mercado juntos', category: 'mercado', amount: 300, date: '2026-11-12', owner: 'casal', paymentMethod: 'pix' } });
+  await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Curso da Eva', category: 'educacao', amount: 200, date: '2026-11-12', owner: 'eva@gmail.com', paymentMethod: 'pix' } });
+  assert.equal((await call('/api/space/leave', { method: 'POST', body: {} })).status, 400, 'pede confirmação');
+  assert.equal((await call('/api/space/leave', { method: 'POST', body: { confirm: 'DESVINCULAR' } })).status, 200);
+  let boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 1);
+  assert.ok(boot.transactions.some((t) => t.name === 'Mercado juntos' && t.owner === 'eva@gmail.com'));
+  assert.ok(boot.transactions.some((t) => t.name === 'Curso da Eva'));
+  assert.ok(!boot.transactions.some((t) => t.name === 'Barbeiro'), 'o que era só do Davi não vem');
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: 'davi@gmail.com', password: 'senha-forte-1' } });
+  boot = (await call('/api/bootstrap')).data;
+  assert.equal(boot.users.length, 1);
+  assert.ok(boot.transactions.some((t) => t.name === 'Mercado juntos' && t.owner === 'davi@gmail.com'));
+  assert.ok(!boot.transactions.some((t) => t.name === 'Curso da Eva'));
+});
+
+test('administração: trocar o código e gerar link de nova senha', async () => {
+  cookie = '';
+  await directory((d) => { d.security = {}; });
+  await call('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-1' } });
+  assert.equal((await call('/api/admin')).status, 403, 'só quem administra');
+  cookie = '';
+  await call('/api/auth/login', { method: 'POST', body: { email: SUE, password: 'segredo1' } });
+  const a = await call('/api/admin');
+  assert.equal(a.status, 200);
+  assert.ok(a.data.accounts.length >= 6);
+  assert.equal((await call('/api/admin/code', { method: 'PUT', body: { code: 'Pato-2027' } })).status, 200);
+  const reset = await call('/api/admin/reset', { method: 'POST', body: { email: 'ana@gmail.com' } });
+  const rt = reset.data.link.split('#reset=')[1];
+  cookie = '';
+  assert.equal((await call('/api/auth/signup', { method: 'POST', body: { email: 'novo@gmail.com', code: '424242', name: 'N', password: 'abcdefgh' } })).status, 401, 'código antigo parou de valer');
+  assert.equal((await call('/api/auth/signup', { method: 'POST', body: { email: 'novo@gmail.com', code: 'pato-2027', name: 'N', password: 'abcdefgh' } })).status, 200, 'código novo (sem diferenciar maiúsculas)');
+  cookie = '';
+  assert.equal((await call('/api/auth/reset', { method: 'POST', body: { token: rt, password: 'nova-senha-ana' } })).status, 200);
+  assert.equal((await call('/api/auth/reset', { method: 'POST', body: { token: rt, password: 'outra-senha' } })).status, 404, 'link de uso único');
+  cookie = '';
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'nova-senha-ana' } })).status, 200);
 });

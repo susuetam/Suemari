@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
-import { state, category, method, ownerInfo } from '../store.js';
+import { state, category, method, ownerInfo, we, isCouple } from '../store.js';
 import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
 import { hbars, splitBar, groupedBars } from '../charts.js';
@@ -14,10 +14,10 @@ const PERSON_COLOR = { sue: 'var(--sue)', mari: 'var(--mari)', casal: 'var(--cas
 function story(month, t, prev, cats, prevCats) {
   if (!t.income && !t.expense) return `Ainda não há lançamentos em <b>${esc(monthLabel(month))}</b>. Que tal começar pelas receitas e contas fixas?`;
   const parts = [];
-  parts.push(`Em ${esc(monthName(month))}, vocês receberam <b>${money(t.income)}</b> e gastaram <b>${money(t.expense)}</b>, ${t.balance >= 0 ? `sobrando <b>${money(t.balance)}</b> 💚` : `ficando <b>${money(-t.balance)}</b> no vermelho`}.`);
+  parts.push(`Em ${esc(monthName(month))}, ${we('vocês receberam', 'você recebeu')} <b>${money(t.income)}</b> e ${we('gastaram', 'gastou')} <b>${money(t.expense)}</b>, ${t.balance >= 0 ? `sobrando <b>${money(t.balance)}</b> 💚` : `ficando <b>${money(-t.balance)}</b> no vermelho`}.`);
   if (prev.expense) {
     const d = (t.expense - prev.expense) / prev.expense;
-    parts.push(Math.abs(d) < 0.02 ? 'Os gastos ficaram praticamente iguais aos do mês anterior.' : `Os gastos ${d > 0 ? 'subiram' : 'caíram'} <b>${pct(Math.abs(d))}</b> em relação a ${esc(monthName(addMonths(month, -1)))}${d < 0 ? ' — mandaram bem!' : '.'}`);
+    parts.push(Math.abs(d) < 0.02 ? 'Os gastos ficaram praticamente iguais aos do mês anterior.' : `Os gastos ${d > 0 ? 'subiram' : 'caíram'} <b>${pct(Math.abs(d))}</b> em relação a ${esc(monthName(addMonths(month, -1)))}${d < 0 ? we(' — mandaram bem!', ' — mandou bem!') : '.'}`);
   }
   if (cats[0]) parts.push(`A maior fatia foi <b>${esc(category('expense', cats[0].key).label)}</b> (${pct(cats[0].cents / t.expense)} das despesas).`);
   const prevMap = Object.fromEntries(prevCats.map((c) => [c.key, c.cents]));
@@ -75,7 +75,7 @@ function render(el, { month }) {
     <div class="card kpi"><span class="k-label">💳 Fatura(s) do mês</span><span class="k-value num">${money(creditThis)}</span><span class="k-foot">${money(futureTotal)} em parcelas futuras${subsTotal ? ` + ${money(subsTotal)}/mês de assinaturas` : ''}</span></div>
   </div>
 
-  <div class="card" style="margin-bottom:1.1rem"><div class="card-head"><h3>📖 Resumo do casal</h3></div><p class="story">${story(month, t, prev, cats, prevCats)}</p></div>
+  <div class="card" style="margin-bottom:1.1rem"><div class="card-head"><h3>📖 ${we('Resumo do casal', 'Resumo do mês')}</h3></div><p class="story">${story(month, t, prev, cats, prevCats)}</p></div>
 
   <div class="grid cols-2">
     <div class="card span-2">
@@ -110,11 +110,11 @@ function render(el, { month }) {
       <p class="small muted" style="margin:1.1rem 0 .5rem">Receitas</p>${splitBar(byType(inc).map((p, i) => ({ ...p, color: i === 0 ? 'var(--income)' : '#b4a6f0' })))}
     </div>
 
-    <div class="card">
+    ${isCouple() ? `<div class="card">
       <div class="card-head"><h3>👫 Quem gastou o quê</h3></div>
       <p class="small muted" style="margin-bottom:.5rem">Despesas por pessoa</p>${splitBar(byOwner(exp))}
       <p class="small muted" style="margin:1.1rem 0 .5rem">Receitas por pessoa</p>${splitBar(byOwner(inc))}
-    </div>
+    </div>` : ''}
 
     <div class="card">
       <div class="card-head"><h3>💳 Métodos de pagamento</h3></div>

@@ -6,6 +6,7 @@ const v = require('./validate');
 const catalog = require('./catalog');
 const { funRoutes, normalizeFun } = require('./fun');
 const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
+const spaces = require('./spaces');
 const { pushRoutes, notifyPartner, notifyEvent, nameOf, short } = require('./push');
 const { canonicalMerchant, merchantKey } = require('./merchants');
 
@@ -29,8 +30,8 @@ class HttpError extends Error {
   }
 }
 
-const publicUser = (u) => ({ email: u.email, name: u.name, avatar: u.avatar, color: u.color, hasPassword: !!u.pass });
-const users = () => USERS.map((u) => publicUser(store.get().users[u.email]));
+const publicUser = (u) => ({ email: u.email, name: u.name, avatar: u.avatar, color: u.color });
+const users = () => store.members().map((e) => publicUser(store.get().users[e]));
 
 function findTx(id) {
   const tx = store.get().transactions.find((t) => t.id === id);
@@ -82,7 +83,7 @@ function newTransaction(body, email) {
 // ---------------------------------------------------------------------------
 async function authRoutes(ctx) {
   const { method, path, body, ip, res } = ctx;
-  const db = store.get();
+  const dir = store.dir();
 
   // Demonstração pública: lista o casal fictício e entra sem senha.
   if (method === 'GET' && path === '/api/auth/demo-info') {
@@ -92,56 +93,102 @@ async function authRoutes(ctx) {
   if (method === 'POST' && path === '/api/auth/demo') {
     if (!DEMO) throw new HttpError(404, 'Não encontrado.');
     const email = auth.normalizeEmail(body.email);
-    if (!auth.isAllowed(email)) throw new HttpError(403, 'Escolha uma das duas pessoas da demonstração.');
-    const token = auth.createSession(email);
+    const acct = dir.accounts[email];
+    if (!acct || !USERS.some((u) => u.email === email)) throw new HttpError(403, 'Escolha uma das duas pessoas da demonstração.');
+    const token = auth.createSession(email, acct.spaceId);
     await store.save();
     res.setHeader('Set-Cookie', auth.cookieHeader(token, 86400));
-    return { ok: true, me: publicUser(db.users[email]) };
+    return { ok: true };
   }
+
+  // limite geral por aparelho/IP para as rotas abertas
+  const ipKey = `ip|${ip}`;
+  const guardIp = () => { if (auth.limited(ipKey, 40)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.'); };
 
   if (method === 'POST' && path === '/api/auth/check') {
+    guardIp();
     const email = auth.normalizeEmail(body.email);
-    if (!auth.isAllowed(email)) return { allowed: false };
-    return { allowed: true, hasPassword: !!db.users[email].pass, name: db.users[email].name, avatar: db.users[email].avatar, color: db.users[email].color };
+    if (!v.isEmail(email)) throw new HttpError(400, 'Digite um e-mail válido.');
+    const a = dir.accounts[email];
+    if (!a || !a.pass) return { exists: false, needsCode: auth.hasAccessCode() };
+    return { exists: true, name: a.name, avatar: a.avatar, color: a.color };
   }
 
-  if (method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/setup')) {
+  if (method === 'POST' && path === '/api/auth/login') {
     const email = auth.normalizeEmail(body.email);
     const key = `${ip}|${email}`;
     // por aparelho/IP e também por conta (trocar de IP não libera mais tentativas)
-    const acct = `acct|${email}`;
-    if (auth.limited(key) || auth.limited(acct, 20)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
-    const failBoth = async () => { await auth.fail(key); if (auth.isAllowed(email)) await auth.fail(acct); };
-    if (!auth.isAllowed(email)) {
-      await failBoth();
-      throw new HttpError(403, 'Este e-mail não tem acesso ao Suemari. O app é exclusivo do casal. 💛');
-    }
-    const user = db.users[email];
-    const password = String(body.password || '');
-
-    if (path === '/api/auth/setup') {
-      if (!auth.setupCode) throw new HttpError(503, 'Defina a variável SUEMARI_SETUP_CODE na hospedagem e publique de novo.');
-      if (!auth.safeEqual(String(body.code || '').trim(), auth.setupCode)) {
-        await failBoth();
-        throw new HttpError(401, 'Código de acesso incorreto. Ele aparece no terminal onde o servidor está rodando.');
-      }
-      if (password.length < 8) throw new HttpError(400, 'A senha precisa ter pelo menos 8 caracteres.');
-      if (password.length > 200) throw new HttpError(400, 'Senha longa demais.');
-      user.pass = auth.hashPassword(password);
-      // redefinir a senha derruba as sessões antigas dessa pessoa
-      for (const [k, s] of Object.entries(db.sessions)) if (s.email === email) delete db.sessions[k];
-    } else {
-      if (!user.pass) throw new HttpError(409, 'Primeiro acesso: crie sua senha.');
-      if (!auth.verifyPassword(password, user.pass)) {
-        await failBoth();
-        throw new HttpError(401, 'E-mail ou senha incorretos.');
-      }
+    const acctKey = `acct|${email}`;
+    if (auth.limited(key) || auth.limited(acctKey, 20)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    const a = dir.accounts[email];
+    if (!a || !auth.verifyPassword(String(body.password || ''), a.pass)) {
+      await auth.fail(key);
+      if (a) await auth.fail(acctKey);
+      throw new HttpError(401, 'E-mail ou senha incorretos.');
     }
     auth.clearFails(key);
-    const token = auth.createSession(email);
+    const token = auth.createSession(email, a.spaceId);
     await store.save();
     res.setHeader('Set-Cookie', auth.cookieHeader(token, SESSION_DAYS * 86400));
-    return { ok: true, me: publicUser(user) };
+    return { ok: true };
+  }
+
+  // Criar conta: e-mail + código de acesso + nome + senha. Só depois do código validado a conta existe.
+  if (method === 'POST' && path === '/api/auth/signup') {
+    guardIp();
+    const email = auth.normalizeEmail(body.email);
+    if (!v.isEmail(email)) throw new HttpError(400, 'Digite um e-mail válido.');
+    if (!auth.hasAccessCode()) throw new HttpError(503, 'Os cadastros ainda não foram liberados. Fale com quem administra o Suemari.');
+    // além do limite por IP, um limite geral: trocar de IP não ajuda a adivinhar o código
+    if (auth.limited('signup|global', 200)) throw new HttpError(429, 'Muitas tentativas de cadastro agora. Tente de novo em 15 minutos.');
+    if (!auth.accessCodeOk(body.code)) {
+      await auth.fail(ipKey);
+      await auth.fail('signup|global');
+      throw new HttpError(401, 'Código de acesso incorreto.');
+    }
+    if (dir.accounts[email]?.pass) throw new HttpError(409, 'Este e-mail já tem conta. Volte e entre com sua senha.');
+    const name = v.str(body.name, 'nome', { required: true, max: 24 });
+    const pass = newPassword(body.password);
+    const token = await spaces.createAccount({ email, name, pass });
+    await store.save();
+    res.setHeader('Set-Cookie', auth.cookieHeader(token, SESSION_DAYS * 86400));
+    return { ok: true, next: '/app/boasvindas' };
+  }
+
+  // Convite do modo Casal: o link vale como código de acesso, mas só para o e-mail convidado.
+  if (method === 'POST' && path === '/api/auth/invite-info') {
+    guardIp();
+    const inv = spaces.findInvite(body.token);
+    if (!inv) { await auth.fail(ipKey); throw new HttpError(404, 'Convite inválido ou vencido. Peça um link novo.'); }
+    const a = dir.accounts[inv.email];
+    return { email: inv.email, from: inv.fromName, fromAvatar: inv.fromAvatar, exists: !!a?.pass };
+  }
+  if (method === 'POST' && path === '/api/auth/invite-signup') {
+    guardIp();
+    const inv = spaces.findInvite(body.token);
+    if (!inv) { await auth.fail(ipKey); throw new HttpError(404, 'Convite inválido ou vencido. Peça um link novo.'); }
+    if (dir.accounts[inv.email]?.pass) throw new HttpError(409, 'Você já tem conta. Entre com sua senha para aceitar o convite.');
+    const name = v.str(body.name, 'nome', { required: true, max: 24 });
+    const pass = newPassword(body.password);
+    const token = await spaces.createAccount({ email: inv.email, name, pass, invite: inv });
+    await store.save();
+    res.setHeader('Set-Cookie', auth.cookieHeader(token, SESSION_DAYS * 86400));
+    return { ok: true, next: '/app/painel' };
+  }
+
+  // Redefinir senha com o link de uso único gerado pelo administrador.
+  if (method === 'POST' && path === '/api/auth/reset') {
+    guardIp();
+    const r = spaces.findReset(body.token);
+    if (!r) { await auth.fail(ipKey); throw new HttpError(404, 'Link de redefinição inválido ou vencido.'); }
+    const a = dir.accounts[r.email];
+    a.pass = newPassword(body.password);
+    delete dir.resets[r.key];
+    auth.destroyAllSessions(r.email);
+    const token = auth.createSession(r.email, a.spaceId);
+    await store.save();
+    res.setHeader('Set-Cookie', auth.cookieHeader(token, SESSION_DAYS * 86400));
+    return { ok: true };
   }
 
   if (method === 'POST' && path === '/api/auth/logout') {
@@ -156,6 +203,13 @@ async function authRoutes(ctx) {
   return undefined;
 }
 
+function newPassword(pw) {
+  const password = String(pw || '');
+  if (password.length < 8) throw new HttpError(400, 'A senha precisa ter pelo menos 8 caracteres.');
+  if (password.length > 200) throw new HttpError(400, 'Senha longa demais.');
+  return auth.hashPassword(password);
+}
+
 // ---------------------------------------------------------------------------
 // Rotas autenticadas
 // ---------------------------------------------------------------------------
@@ -168,47 +222,69 @@ async function privateRoutes(ctx, session) {
   const unhideMerchant = (name) => { const k = name && merchantKey(name); if (k) db.merchants.hidden = db.merchants.hidden.filter((x) => x !== k); };
 
   if (method === 'GET' && path === '/api/me') return { me: publicUser(session.user) };
+  if (path.startsWith('/api/space') || path.startsWith('/api/admin')) return spaces.routes(ctx, session, HttpError);
 
   if (method === 'GET' && path === '/api/bootstrap') {
     return {
       me: publicUser(session.user),
       users: users(),
-      catalog,
+      catalog: { ...catalog, CARDS: catalog.cardsOf(db) },
       today: todayISO(),
       transactions: db.transactions.map((t) => maskFor(t, email)),
       goals: db.goals,
       cards: db.cards,
       fun: normalizeFun(db),
       merchants: db.merchants,
+      space: spaces.info(session),
+      formerUsers: db.formerUsers || {},
       demo: DEMO,
     };
   }
 
   // ---- cartões ----
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)$/)) && method === 'PUT') {
-    Object.assign(db.cards[m[1]], v.cardSettings(body), { updatedAt: new Date().toISOString() });
+  const cardOr404 = (key) => { const c = db.cards[key]; if (!c) throw new HttpError(404, 'Cartão não encontrado.'); return c; };
+  const cardsOut = () => ({ cards: db.cards, CARDS: catalog.cardsOf(db) });
+  if (method === 'POST' && path === '/api/cards') {
+    if (Object.keys(db.cards).length >= 12) throw new HttpError(400, 'Limite de 12 cartões.');
+    const s = v.cardSettings({ closingDay: 5, dueDay: 12, ...body });
+    if (!s.label) throw new HttpError(400, 'Dê um nome para o cartão.');
+    const key = store.id('card');
+    db.cards[key] = { limitCents: null, owner: null, bank: null, color: null, ...s, paidInvoices: {}, advances: [], createdBy: email, createdAt: new Date().toISOString() };
     await store.save();
-    return { card: db.cards[m[1]], cards: db.cards };
+    return { key, ...cardsOut() };
+  }
+  if ((m = path.match(/^\/api\/cards\/([\w-]+)$/)) && method === 'DELETE') {
+    cardOr404(m[1]);
+    const used = db.transactions.some((t) => t.card === m[1]);
+    if (used) throw new HttpError(409, 'Esse cartão tem lançamentos. Apague ou mude o cartão deles antes.');
+    delete db.cards[m[1]];
+    await store.save();
+    return cardsOut();
+  }
+  if ((m = path.match(/^\/api\/cards\/([\w-]+)$/)) && method === 'PUT') {
+    Object.assign(cardOr404(m[1]), v.cardSettings(body), { updatedAt: new Date().toISOString() });
+    await store.save();
+    return { card: db.cards[m[1]], ...cardsOut() };
   }
   // adiantamento de fatura: paga parte da fatura antes e libera limite
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/advances$/)) && method === 'POST') {
-    const card = db.cards[m[1]];
+  if ((m = path.match(/^\/api\/cards\/([\w-]+)\/advances$/)) && method === 'POST') {
+    const card = cardOr404(m[1]);
     const a = v.cardAdvance(body);
     const adv = { id: store.id('adv'), ym: a.month, amountCents: a.amountCents, note: a.note, date: todayISO(), by: email, createdAt: new Date().toISOString() };
     card.advances.push(adv);
     await store.save();
     return { advance: adv, cards: db.cards };
   }
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/advances\/([\w-]+)$/)) && method === 'DELETE') {
-    const card = db.cards[m[1]];
+  if ((m = path.match(/^\/api\/cards\/([\w-]+)\/advances\/([\w-]+)$/)) && method === 'DELETE') {
+    const card = cardOr404(m[1]);
     const i = card.advances.findIndex((x) => x.id === m[2]);
     if (i < 0) throw new HttpError(404, 'Adiantamento não encontrado.');
     card.advances.splice(i, 1);
     await store.save();
     return { cards: db.cards };
   }
-  if ((m = path.match(/^\/api\/cards\/(itau|picpay|bb)\/invoice$/)) && method === 'POST') {
-    const card = db.cards[m[1]];
+  if ((m = path.match(/^\/api\/cards\/([\w-]+)\/invoice$/)) && method === 'POST') {
+    const card = cardOr404(m[1]);
     const ym = v.month(body.month, 'mês da fatura');
     if (body.paid === false) delete card.paidInvoices[ym];
     else {
@@ -220,7 +296,9 @@ async function privateRoutes(ctx, session) {
   }
 
   if (method === 'PUT' && path === '/api/profile') {
-    Object.assign(db.users[email], v.profile(body));
+    const prof = v.profile(body);
+    Object.assign(db.users[email], prof);
+    Object.assign(store.dir().accounts[email], prof);
     await store.save();
     return { me: publicUser(db.users[email]), users: users() };
   }
@@ -271,7 +349,7 @@ async function privateRoutes(ctx, session) {
   if (method === 'POST' && (m = path.match(/^\/api\/transactions\/([\w-]+)\/peek$/))) {
     const tx = findTx(m[1]);
     if (!isHiddenFor(tx, email)) return { transaction: tx };
-    const author = db.users[tx.createdBy];
+    const author = store.dir().accounts[tx.createdBy];
     const key = `peek|${tx.createdBy}`; // por conta: não adianta trocar de IP
     if (auth.limited(key)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
     if (!author?.pass || !auth.verifyPassword(String(body.password || ''), author.pass)) {
@@ -388,7 +466,7 @@ async function privateRoutes(ctx, session) {
     }
     tx.updatedAt = new Date().toISOString();
     await store.save();
-    if (body.paid !== false && tx.owner === 'casal' && !isHiddenFor(tx, Object.keys(db.users).find((e) => e !== email) || email)) {
+    if (body.paid !== false && tx.owner === 'casal' && !isHiddenFor(tx, store.members().find((e) => e !== email) || email)) {
       await notifyEvent(email, 'pagamentos', { title: `${nameOf(email)} pagou uma conta ✅`, body: `${short(tx.description || tx.merchant || 'Conta', 60)} · ${(tx.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`, url: '/app/painel#contas' });
     }
     return { transaction: tx };

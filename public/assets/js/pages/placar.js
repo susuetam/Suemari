@@ -1,12 +1,75 @@
 import { mountPage } from '../shell.js';
-import { state, category, partner } from '../store.js';
+import { state, category, partner, isCouple } from '../store.js';
 import { scoreboard, level, streak, achievements, champions, monthEntries, goalStatus, pointEvents, RULES, isClosed } from '../domain.js';
 import { esc, money, monthLabel, monthName, norm } from '../fmt.js';
 import { emptyState } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { betCard, bindWidgets } from '../widgets.js';
 
+/** Modo Solo: as conquistas da própria pessoa (sem versus). */
+function renderSolo(el, month) {
+  const me = state.me;
+  const sb = scoreboard(state, month)[me.email];
+  const lv = level(sb.total);
+  const st = streak(state, me.email);
+  const ach = achievements(state, me.email);
+  const ev = pointEvents(state).filter((e) => e.email === me.email);
+  const byMonth = {};
+  for (const e of ev) byMonth[e.ym] = (byMonth[e.ym] || 0) + e.pts;
+  const months = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8);
+  const best = Math.max(1, ...months.map(([, v]) => v));
+  const rules = RULES.filter((r) => !/duelo|casal|aposta/i.test(r.label)).map((r) => ({ ...r, label: r.label.replace(' (cada um)', '') }));
+  el.innerHTML = `
+  <section class="arena solo-arena" style="margin-bottom:1.1rem">
+    <div class="sa-main">
+      <span class="avatar xl ${me.color}">${avatarHtml(me.avatar)}</span>
+      <div class="sa-info">
+        <b class="sa-name">${esc(me.name)}</b>
+        <span class="level">${lv.emoji} Nível ${lv.n} · ${esc(lv.name)}</span>
+        <span class="lvl-bar" title="${lv.next ? `${lv.toNext} pts para o próximo nível` : 'nível máximo!'}"><i style="width:${lv.ratio * 100}%"></i></span>
+        <span class="tiny" style="color:#8a8a86">${lv.next ? `faltam ${lv.toNext} pts para o nível ${lv.n + 1}` : 'nível máximo!'}</span>
+      </div>
+    </div>
+    <div class="sa-stats">
+      <div><b class="num">${sb.month}</b><small>pts em ${esc(monthName(month))}</small></div>
+      <div><b class="num">${sb.total}</b><small>pts no total</small></div>
+      <div><b class="num">🔥 ${st.current}</b><small>dias seguidos (recorde ${st.best || st.current})</small></div>
+      <div><b class="num">${ach.filter((a) => a.unlocked).length}/${ach.length}</b><small>medalhas</small></div>
+    </div>
+  </section>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-head"><h3>✨ De onde vieram os pontos</h3><span class="tag">${esc(monthLabel(month))}</span></div>
+      ${sb.breakdown.length ? `<div class="rules">${sb.breakdown.map((b) => `<div class="small"><span>${esc(b.emoji)}</span><span>${esc(b.label)}${b.n > 1 ? ` ×${b.n}` : ''}</span><b class="pts">+${b.pts}</b></div>`).join('')}</div>` : '<p class="small muted">Ainda sem pontos neste mês. Lançar um gasto já vale +2.</p>'}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>📈 Seus meses</h3></div>
+      ${months.length ? `<div class="timeline">${months.map(([ym, v]) => `<div class="tl-row static"><span class="tl-m">${esc(monthLabel(ym))}</span><span class="tl-bar"><i style="width:${(v / best) * 100}%"></i></span><span class="tl-v num">${v} pts</span></div>`).join('')}</div>`
+        : emptyState('📈', 'Seu histórico aparece aqui', 'Cada mês com lançamentos, contas em dia e metas batidas soma pontos.')}
+    </div>
+
+    <div class="card span-2">
+      <div class="card-head"><h3>🏅 Medalhas</h3><span class="tag">${ach.filter((a) => a.unlocked).length}/${ach.length}</span></div>
+      <div class="badges">
+        ${ach.map((a) => `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}">
+            <span class="b-ico">${esc(a.emoji)}</span><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
+            ${a.unlocked ? '' : `<span class="b-prog" title="${a.value}/${a.goal}"><i style="width:${a.ratio * 100}%"></i></span><small>${a.value}/${a.goal}</small>`}
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card span-2">
+      <div class="card-head"><h3>📜 Como pontuar</h3></div>
+      <div class="rules">${rules.map((r) => `<div><span>${r.emoji}</span><span>${esc(r.label)}</span><b class="pts">${esc(r.pts)}</b></div>`).join('')}</div>
+      <p class="tiny muted" style="margin-top:1rem">Os pontos acumulados sobem seu nível. Quer competir com alguém? Convide uma pessoa em Ajustes → Seu espaço.</p>
+    </div>
+  </div>`;
+}
+
 function render(el, { month }) {
+  if (!isCouple()) return renderSolo(el, month);
   const me = state.me;
   const other = partner();
   const users = [me, other];
@@ -137,7 +200,7 @@ function render(el, { month }) {
 }
 
 mountPage({
-  page: 'placar', title: 'Placar do casal', monthPicker: true, sub: ({ month }) => `Competição saudável em ${monthLabel(month)}`,
+  page: 'placar', title: 'Placar do casal', monthPicker: true, sub: ({ month }) => (isCouple() ? `Competição saudável em ${monthLabel(month)}` : `Seus pontos, nível e medalhas em ${monthLabel(month)}`),
   render(el, ctx) {
     render(el, ctx);
     if (el.dataset.bound) return;

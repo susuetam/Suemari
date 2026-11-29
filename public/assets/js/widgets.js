@@ -1,5 +1,5 @@
 // Blocos divertidos do Painel: pato, previsão + "dá pra comprar?", acerto do casal, mural e aposta.
-import { state, userBy, partner, funApi, category } from './store.js';
+import { state, userBy, partner, funApi, category, isCouple } from './store.js';
 import { patoTips } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, monthLabel, monthName, dateLabel, ymOf, addMonths, daysBetween, localDate } from './fmt.js';
 import { $, modal, toast, toastError, confetti, sound, pointsPop } from './ui.js';
@@ -122,6 +122,7 @@ function openAfford() {
 // 🤝 Acerto do casal (quem paga?)
 // ---------------------------------------------------------------------------
 export function splitCard() {
+  if (!isCouple()) return '';
   const s = splitBalance(state);
   if (!s.items && !state.fun?.settlements?.length) {
     return `<div class="card split-card"><div class="card-head"><h3>🤝 Acerto do casal</h3></div>
@@ -149,18 +150,18 @@ export function muralCard() {
   const notes = state.fun?.notes || [];
   const shown = muralAll ? notes : notes.slice(0, 4);
   return `<div class="card mural-card">
-    <div class="card-head"><h3>📌 Mural do casal</h3>${notes.length > 4 ? `<button class="link-btn" data-mural-all>${muralAll ? 'ver menos' : `ver todos (${notes.length})`}</button>` : ''}</div>
+    <div class="card-head"><h3>${isCouple() ? '📌 Mural do casal' : '📌 Meus lembretes'}</h3>${notes.length > 4 ? `<button class="link-btn" data-mural-all>${muralAll ? 'ver menos' : `ver todos (${notes.length})`}</button>` : ''}</div>
     <form class="mural-form" data-mural-form>
-      <input class="input" name="note" maxlength="220" placeholder="Deixa um recadinho… 💌" autocomplete="off">
+      <input class="input" name="note" maxlength="220" placeholder="${isCouple() ? 'Deixa um recadinho… 💌' : 'Anote algo para lembrar… ✍️'}" autocomplete="off">
       <div class="mural-colors">${['lime', 'pink', 'blue', 'orange'].map((c, i) => `<input type="radio" name="ncolor" id="nc-${c}" value="${c}" ${i === 0 ? 'checked' : ''}><label for="nc-${c}" class="nc ${c}" aria-label="Cor ${c}"></label>`).join('')}</div>
       <button class="btn btn-primary btn-sm" type="submit">Colar</button>
     </form>
     <div class="notes">${shown.length ? shown.map((n, i) => `<div class="note ${n.color}" style="--r:${[-2.5, 1.8, -1.2, 2.4][i % 4]}deg">
         <p>${esc(n.text)}</p>
         <div class="note-foot">${av(n.by, 'xs')}<span>${esc(timeAgo(n.createdAt))}</span>
-          <button class="note-like ${n.likes?.includes(state.me.email) ? 'on' : ''}" data-like-note="${n.id}" aria-label="Curtir">${n.likes?.length ? `❤️ ${n.likes.length}` : '🤍'}</button>
+          ${isCouple() ? `<button class="note-like ${n.likes?.includes(state.me.email) ? 'on' : ''}" data-like-note="${n.id}" aria-label="Curtir">${n.likes?.length ? `❤️ ${n.likes.length}` : '🤍'}</button>` : ''}
           ${n.by === state.me.email ? `<button class="note-del" data-del-note="${n.id}" aria-label="Apagar recado">${ICON.close}</button>` : ''}</div>
-      </div>`).join('') : '<p class="tiny muted">Nenhum recado ainda. Que tal um “te amo, mas o iFood de ontem…” 😅</p>'}</div>
+      </div>`).join('') : `<p class="tiny muted">${isCouple() ? 'Nenhum recado ainda. Que tal um “te amo, mas o iFood de ontem…” 😅' : 'Nada anotado. Ex.: “cancelar a academia antes do dia 10”.'}</p>`}</div>
   </div>`;
 }
 function timeAgo(iso) {
@@ -177,6 +178,7 @@ function timeAgo(iso) {
 // 🎲 Aposta do mês (aviso no Painel)
 // ---------------------------------------------------------------------------
 export function betBanner(month) {
+  if (!isCouple()) return '';
   const prev = addMonths(ymOf(state.today), -1);
   const b = state.fun?.bets?.[prev];
   if (month !== ymOf(state.today) || !b || b.paidAt) return '';
@@ -196,6 +198,7 @@ export function betBanner(month) {
 // ---------------------------------------------------------------------------
 const PRIZES = ['Quem perder paga o açaí 🍧', 'Vencedor escolhe o filme 🎬', 'Perdedor lava a louça a semana toda 🧽', 'Jantar por conta de quem perder 🍝', 'Massagem de 15 minutos 💆', 'Vencedor escolhe o rolê do fim de semana 🎡'];
 export function betCard(month) {
+  if (!isCouple()) return '';
   const bet = state.fun?.bets?.[month];
   const isCur = month === ymOf(state.today);
   const isPast = month < ymOf(state.today);
@@ -287,7 +290,7 @@ export function bindWidgets(el) {
     try {
       await funApi('/notes', 'POST', { text, color: f.elements.ncolor.value });
       sound('pop');
-      toast(`Recado colado no mural para ${partner().name}! 📌`, { emoji: '💌' });
+      toast(partner() ? `Recado colado no mural para ${partner().name}! 📌` : 'Anotado! 📌', { emoji: partner() ? '💌' : '📝' });
     } catch (err) { toastError(err); }
   });
 }

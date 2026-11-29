@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
-import { state, partner, category, createTxBulk, currentMonth } from '../store.js';
+import { state, partner, category, createTxBulk, currentMonth, isCouple } from '../store.js';
 import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti } from '../ui.js';
@@ -24,6 +24,31 @@ const TIPS = [
   ['⌨️', 'Atalhos: N abre um novo gasto, R uma nova receita.'],
 ];
 
+/** Modo Casal com convite pendente: lembra de chamar a outra pessoa. */
+function inviteBanner() {
+  const inv = state.space?.invite;
+  if (isCouple() || state.space?.mode !== 'casal') return '';
+  return `<div class="banner invite-banner" style="margin-bottom:1.1rem">
+    <p>💞 ${inv ? `Convite enviado para <b>${esc(inv.email)}</b>. Assim que a pessoa criar a conta, vocês passam a ver tudo juntos.` : 'Você escolheu o modo Casal, mas ainda não convidou ninguém.'}</p>
+    <a class="btn btn-sm btn-primary" href="/app/ajustes#espaco">${inv ? 'Gerar novo link' : 'Convidar agora'}</a></div>`;
+}
+
+/** Placar no modo Solo: só os seus pontos, nível e ofensiva. */
+function soloScore(month, myS, st, lvl) {
+  const next = lvl.next;
+  const pct = next ? Math.min(100, Math.round(((myS.total - lvl.min) / (next - lvl.min)) * 100)) : 100;
+  return `<div class="card card-dark solo-score">
+        <div class="card-head"><h3>🏆 Seus pontos em ${esc(monthName(month))}</h3><a href="/app/placar?m=${month}" style="color:#b8b8b3">Detalhes →</a></div>
+        <div class="ss-main"><span class="avatar lg ${state.me.color}">${avatarHtml(state.me.avatar)}</span>
+          <div><b class="ss-pts num">${myS.month}<small> pts</small></b><span class="small" style="color:#b8b8b3">${myS.total} no total · ${lvl.emoji} ${esc(lvl.name)}</span></div></div>
+        <div class="ss-bar" role="img" aria-label="${pct}% até o próximo nível"><i style="width:${pct}%"></i></div>
+        <div class="row" style="justify-content:space-between;margin-top:.8rem;flex-wrap:wrap">
+          <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} dia(s) seguidos${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
+          <span class="small" style="color:#b8b8b3">${next ? `faltam ${next - myS.total} pts para subir` : 'nível máximo!'}</span>
+        </div>
+      </div>`;
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -34,9 +59,10 @@ function render(el, { month }) {
   const t = totals(entries);
   const prev = totals(monthEntries(state, addMonths(month, -1)));
   const me = state.me;
-  const other = partner();
+  const couple = isCouple();
+  const other = partner() || me;
   const sb = scoreboard(state, month);
-  const myS = sb[me.email], otS = sb[other.email];
+  const myS = sb[me.email], otS = couple ? sb[other.email] : { month: 0, total: 0 };
   const st = streak(state, me.email);
   const bills = monthBills(state, month);
   const paidCount = bills.filter((b) => b.paid).length;
@@ -50,7 +76,7 @@ function render(el, { month }) {
   const hasAny = state.transactions.length > 0;
 
   const expDelta = prev.expense ? (t.expense - prev.expense) / prev.expense : null;
-  const lead = myS.month === otS.month ? null : myS.month > otS.month ? me : other;
+  const lead = !couple || myS.month === otS.month ? null : myS.month > otS.month ? me : other;
   const totalPts = myS.month + otS.month;
   const lvl = level(myS.total);
 
@@ -70,10 +96,12 @@ function render(el, { month }) {
       <div style="font-size:3rem">👋</div>
       <div class="stack" style="gap:.6rem">
         <h2 style="font-size:1.3rem">Boas-vindas ao Suemari, ${esc(me.name)}!</h2>
-        <p class="muted">Comece cadastrando as receitas e os gastos fixos do mês (aluguel, contas, assinaturas). Depois é só ir lançando o dia a dia — cada registro vale pontos no placar.</p>
+        <p class="muted">Comece cadastrando as receitas e os gastos fixos do mês (aluguel, contas, assinaturas). Depois é só ir lançando o dia a dia: cada registro vale pontos${couple ? ' no placar' : ' e sobe o seu nível'}.</p>
+        ${Object.keys(state.cards || {}).length ? '' : '<p class="small muted">💳 Usa cartão de crédito? Cadastre em <a href="/app/cartoes">Cartões</a> para as parcelas caírem na fatura certa.</p>'}
         <div class="row" style="flex-wrap:wrap"><button class="btn btn-lime" data-new="income">💰 Cadastrar uma receita</button><button class="btn btn-primary" data-new="expense">💸 Cadastrar um gasto</button></div>
       </div></div>` : ''}
 
+  ${inviteBanner()}
   ${betBanner(month)}
   ${wrappedBanner(month)}
   ${toCopy.length ? `<div class="banner" style="margin-bottom:1.1rem">
@@ -115,7 +143,7 @@ function render(el, { month }) {
     </div>
 
     <div class="stack">
-      <div class="card card-dark">
+      ${couple ? `<div class="card card-dark">
         <div class="card-head"><h3>🏆 Placar de ${esc(monthName(month))}</h3><a href="/app/placar?m=${month}" style="color:#b8b8b3">Detalhes →</a></div>
         <div class="versus">
           ${[me, other].map((u, i) => `${i === 1 ? '<span class="vs">VS</span>' : ''}<div class="player">
@@ -130,7 +158,7 @@ function render(el, { month }) {
           <span class="streak ${st.current ? '' : 'cold'}">🔥 ${st.current} dia(s) seguidos${st.today ? '' : st.current ? ' — registre hoje!' : ''}</span>
           <span class="small" style="color:#b8b8b3">${lvl.emoji} ${esc(lvl.name)}</span>
         </div>
-      </div>
+      </div>` : soloScore(month, myS, st, lvl)}
 
       ${petCard()}
 

@@ -42,7 +42,7 @@ export function openImporter() {
         <label class="imp-card">Cartão <select class="input" id="imp-card">${cards.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('')}</select></label>
         <label class="imp-card">Vencimento desta fatura <input class="input" type="date" id="imp-due" value="${nextDue(defaultCard)}"></label>
         <label class="imp-acc" hidden>Forma <select class="input" id="imp-pm"><option value="pix">Pix</option><option value="debito">Débito</option><option value="transferencia">Transferência</option><option value="boleto">Boleto</option></select></label>
-        <label>De quem <select class="input" id="imp-owner">${state.users.map((u) => `<option value="${u.email}" ${u.email === state.me.email ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}<option value="casal">Casal</option></select></label>
+        <label ${state.users.length >= 2 ? '' : 'hidden'}>De quem <select class="input" id="imp-owner">${state.users.map((u) => `<option value="${u.email}" ${u.email === state.me.email ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}${state.users.length >= 2 ? '<option value="casal">Casal</option>' : ''}</select></label>
       </div>
       <label class="imp-drop" id="imp-drop"><input type="file" id="imp-file" accept=".csv,.ofx,.txt,text/csv,text/plain" hidden>
         <span>📄</span><b>Escolher arquivo CSV ou OFX</b><small>Baixe a fatura ou o extrato no app do banco (Nubank, Itaú, Inter, BB, PicPay…) e escolha aqui.</small></label>

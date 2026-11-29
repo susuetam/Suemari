@@ -15,6 +15,7 @@ const { runReminders } = require('./server/push');
 const { aiRoutes } = require('./server/ai');
 const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
+const { cardsOf } = require('./server/catalog');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +54,7 @@ const SECURITY_HEADERS = {
 const PAGE_ALIASES = {
   '/': '/index.html',
   '/login': '/login.html',
+  '/convite': '/convite.html',
   '/app': '/app/painel.html',
   '/app/': '/app/painel.html',
 };
@@ -136,13 +138,28 @@ async function handleApi(req, res, url) {
   if (method === 'GET' && url.pathname === '/api/cron/reminders') {
     const secret = process.env.CRON_SECRET || '';
     if (!secret || !auth.safeEqual(String(req.headers.authorization || ''), `Bearer ${secret}`)) throw new HttpError(401, 'Não autorizado.');
-    const out = await store.exclusive(async () => { await store.refresh(); return runReminders(todayISO); });
+    // um espaço de cada vez (cada um tem suas contas, aparelhos e preferências)
+    const ids = await store.exclusive(async () => Object.keys((await store.loadDir()).spaces));
+    const out = {};
+    for (const id of ids) {
+      out[id] = await store.exclusive(async () => { await store.loadDir(); await store.useSpace(id); return runReminders(todayISO); })
+        .catch((e) => ({ error: e.message }));
+    }
     return sendJson(res, 200, out);
   }
 
   // Leitura de comprovante/fatura por IA: não grava nada, roda fora da trava do banco.
+  // rotas sem gravação: só confere a sessão e lê o que precisam do espaço
+  const quickSession = () => store.scope(async () => {
+    await store.loadDir();
+    const s = auth.sessionFrom(req);
+    if (!s?.spaceId) return s;
+    await store.useSpace(s.spaceId);
+    const db = store.get();
+    return { ...s, user: db.users[s.email], cards: cardsOf(db), couple: store.members().length >= 2, users: store.members().map((e) => ({ email: e, name: db.users[e]?.name })) };
+  });
   if (url.pathname.startsWith('/api/ai/')) {
-    const session = auth.sessionFrom(req);
+    const session = await quickSession();
     if (!session) throw new HttpError(401, 'Faça login para continuar.');
     const out = await aiRoutes({ method, path: url.pathname, body, req }, session, HttpError);
     if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
@@ -151,7 +168,7 @@ async function handleApi(req, res, url) {
 
   // Chat do Patolino: não mexe no banco, então roda fora da trava de gravação.
   if (method === 'POST' && url.pathname === '/api/patolino/chat') {
-    const session = auth.sessionFrom(req);
+    const session = await quickSession();
     if (!session) throw new HttpError(401, 'Faça login para continuar.');
     return sendJson(res, 200, await patolinoChat({ req, body }, session));
   }
@@ -160,7 +177,7 @@ async function handleApi(req, res, url) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await store.exclusive(async () => {
-        await store.refresh();
+        await store.loadDir();
         return runApi(req, res, url, method, structuredClone(body), ip);
       });
     } catch (err) {
@@ -181,6 +198,10 @@ async function runApi(req, res, url, method, body, ip) {
 
   const session = auth.sessionFrom(req);
   if (!session) throw new HttpError(401, 'Faça login para continuar.');
+  if (!session.spaceId) throw new HttpError(409, 'Sua conta não está ligada a nenhum espaço.');
+  await store.useSpace(session.spaceId);
+  session.user = store.get().users[session.email];
+  if (!session.user) throw new HttpError(409, 'Sua conta não está ligada a este espaço.');
   const out = await privateRoutes(ctx, session);
   if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
   return sendJson(res, 200, out);
@@ -201,6 +222,9 @@ function serveStatic(req, res, url) {
   if (isAppPage && !session) return redirect(res, `/login?next=${encodeURIComponent(url.pathname)}`);
   // Quem já está logado e abre o login vai direto para o painel
   if (pathname === '/login.html' && session) return redirect(res, '/app/painel');
+  // conta nova: primeiro escolhe Solo ou Casal
+  const mode = session && store.dir()?.spaces?.[session.spaceId]?.mode;
+  if (isAppPage && session && !mode && pathname !== '/app/boasvindas.html') return redirect(res, '/app/boasvindas');
 
   return sendFile(req, res, file);
 }
@@ -232,13 +256,13 @@ async function handler(req, res) {
     const ext = path.extname(url.pathname);
     if (!ext || ext === '.html') {
       return await store.exclusive(async () => {
-        await store.refresh();
+        await store.loadDir();
         return serveStatic(req, res, url);
       });
     }
     return serveStatic(req, res, url);
   } catch (err) {
-    const known = err instanceof HttpError || err instanceof ValidationError || err.conflict;
+    const known = err instanceof HttpError || err instanceof ValidationError || err.conflict || err.expose;
     const status = known ? err.status : 500;
     if (status === 500) console.error(err);
     if (!res.headersSent) {
@@ -255,7 +279,6 @@ async function start() {
   await store.load();
   const server = createServer();
   server.listen(config.PORT, config.HOST, () => {
-    const pending = config.USERS.filter((u) => !store.get().users[u.email].pass);
     const line = '─'.repeat(58);
     console.log(`\n${line}`);
     console.log('  💚 Suemari no ar!');
@@ -265,8 +288,7 @@ async function start() {
       console.log('\n  ⚠️  ATENÇÃO: nenhum volume persistente detectado. Os dados vão sumir a cada deploy!');
       console.log('     Monte um volume em /data (ou defina SUEMARI_DATA_DIR) e faça o deploy de novo.');
     }
-    console.log(`\n  🔑 Código de acesso (primeiro acesso / esqueci a senha): ${auth.setupCode}`);
-    if (pending.length) console.log(`     Ainda sem senha: ${pending.map((u) => u.email).join(', ')}`);
+    console.log(`\n  🔑 Código de acesso para criar contas: ${auth.setupCode || '(definido no app)'}`);
     console.log(`${line}\n`);
   });
   return server;

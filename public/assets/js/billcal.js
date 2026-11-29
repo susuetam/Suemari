@@ -1,7 +1,7 @@
 // Calendário de contas: o mês inteiro com os vencimentos marcados em cada dia (contas + faturas de cartão).
 import { state, category } from './store.js';
 import { txIconHtml } from './brands.js';
-import { cardInvoices, CARD_KEYS } from './domain.js';
+import { cardInvoices, cardKeys } from './domain.js';
 import { esc, money, daysInMonth, dateLabel } from './fmt.js';
 
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -16,7 +16,7 @@ function items(month, bills) {
     day: b.due, name: b.tx.name, cents: b.cents, emoji: category('expense', b.tx.category).emoji, icon: txIconHtml(b.tx, ''),
     st: b.paid ? 'paid' : b.late ? 'late' : 'due',
   }));
-  for (const key of CARD_KEYS) {
+  for (const key of cardKeys(state)) {
     const inv = cardInvoices(state, key, month, 1)[0];
     if (!inv || !inv.total || inv.due.slice(0, 7) !== month) continue;
     const label = state.catalog.CARDS.find((c) => c.key === key)?.label || key;

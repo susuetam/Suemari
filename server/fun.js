@@ -7,9 +7,9 @@
 const store = require('./db');
 const { notifyEvent, nameOf, short } = require('./push');
 const v = require('./validate');
-const { USERS } = require('./config');
 
-const EMAILS = () => USERS.map((u) => u.email);
+
+const EMAILS = () => store.members();
 const now = () => new Date().toISOString();
 
 const ACCESSORIES = new Set(['nenhum', 'bone', 'laco', 'oculos', 'coroa', 'cartola', 'colar', 'fone', 'chapeu-praia']);

@@ -1,7 +1,7 @@
 {
   "name": "Suemari",
   "short_name": "Suemari",
-  "description": "O assistente financeiro do casal",
+  "description": "Suas finanças, sozinho ou a dois",
   "start_url": "/app/painel",
   "scope": "/",
   "display": "standalone",

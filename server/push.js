@@ -21,9 +21,11 @@ function pushState() {
   return db.push;
 }
 
-/** Chaves VAPID do app (cria na primeira vez). */
+/** Chaves VAPID do app, uma só para todos os espaços, no diretório (cria na primeira vez). */
 function vapid() {
-  const p = pushState();
+  const p = store.dir() || pushState();
+  // instalação antiga: aproveita a chave do espaço original (os aparelhos já inscritos continuam valendo)
+  if (!p.vapid?.publicKey && store.get()?.push?.vapid?.publicKey) p.vapid = store.get().push.vapid;
   if (!p.vapid?.publicKey || !p.vapid?.privateJwk) {
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     const jwk = publicKey.export({ format: 'jwk' });
@@ -242,7 +244,7 @@ function prefsFor(email) {
 async function notifyEvent(authorEmail, type, msg, to = null) {
   try {
     const db = store.get();
-    const target = to || Object.keys(db.users).find((e) => e !== authorEmail);
+    const target = to || store.members().find((e) => e !== authorEmail);
     if (!target || target === authorEmail) return;
     if (!pushState().subs.some((x) => x.email === target)) return;
     if (prefsFor(target)[type] === false) return;
@@ -256,7 +258,7 @@ async function notifyPartner(authorEmail, txs) {
   const db = store.get();
   const ps = pushState();
   const author = db.users[authorEmail];
-  const partner = Object.keys(db.users).find((e) => e !== authorEmail);
+  const partner = store.members().find((e) => e !== authorEmail);
   if (!author || !partner || !ps.subs.some((s) => s.email === partner)) return;
   const pref = prefsFor(partner);
   if (!pref.partnerTx) return;

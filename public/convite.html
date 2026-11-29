@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Suemari · suas finanças viraram um jogo, sozinho ou a dois">
+  <meta property="og:description" content="Gastos, cartões, contas, metas e um pato de estimação. Use no modo Solo ou convide alguém para o modo Casal.">
+  <meta property="og:image" content="https://suemari-demo.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Convite · Suemari</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Suemari">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..900&display=swap">
+  <script src="/assets/js/motion.js"></script>
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/login.css">
+  <meta name="robots" content="noindex">
+</head>
+<body class="login-page onboard-page">
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+  <div class="grain" aria-hidden="true"></div>
+  <main class="login onboard">
+    <header class="login-top">
+      <a class="brand" href="/" aria-label="Suemari"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
+      <a class="back-home" href="/login">Entrar →</a>
+    </header>
+    <section class="auth-card onboard-card" aria-live="polite" id="card">
+      <div class="ob-loading"><div class="skeleton" style="width:60%;height:22px"></div></div>
+    </section>
+    <p class="form-error" id="err" role="alert"></p>
+  </main>
+  <script type="module" src="/assets/js/pages/convite.js"></script>
+</body>
+</html>

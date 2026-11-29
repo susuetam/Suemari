@@ -1,5 +1,5 @@
 // Formulário de gasto/receita (criar, editar, duplicar) em um modal.
-import { state, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
+import { state, isCouple, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
 import { brandIcon, merchantBrand } from './brands.js';
 import { budgetSnapshot, budgetCrossings } from './patotips.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
@@ -100,7 +100,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     return `<div class="merchant-chips" aria-label="Estabelecimentos já usados">${known.slice(0, MAX_CHIPS).map((m) => `<button type="button" class="m-chip" data-merchant="${esc(m.label)}">${brandIcon(merchantBrand(m.label, '', m.category))}${esc(m.label)}</button>`).join('')}
       <button type="button" class="m-chip more" data-m-all aria-expanded="false">${known.length > MAX_CHIPS ? `Ver todos (${known.length})` : 'Editar lista'}</button></div>
       <div class="m-panel" hidden></div>
-      <span class="hint">Os estabelecimentos que vocês digitam ficam salvos. Ao escolher um, a categoria vem junto.</span>`;
+      <span class="hint">Os estabelecimentos digitados ficam salvos. Ao escolher um, a categoria vem junto.</span>`;
   }
   function redrawSaved() {
     known = merchantMemory();
@@ -230,7 +230,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
           <div class="seg" role="radiogroup" aria-label="Cobrança">
             ${radio('recurrence', 'mensal', '🔁 Mensal', base.recurrence !== 'parcelado')}${radio('recurrence', 'parcelado', '🧾 Parcelada / à vista', base.recurrence === 'parcelado')}
           </div>
-          <span class="hint">Mensal: entra sozinha em toda fatura até vocês encerrarem.</span>
+          <span class="hint">Mensal: entra sozinha em toda fatura até ser encerrada.</span>
         </div>
         <div class="grid-2">
           <div class="field" id="inst-field">
@@ -268,7 +268,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       ${isExp ? `<label class="switch" id="paid-switch"><input type="checkbox" name="paid" id="f-paid" ${base.status !== 'pendente' ? 'checked' : ''}> <span id="paid-label">Já está pago</span></label>
       <p class="hint" id="paid-hint" style="margin-top:-.5rem"></p>` : ''}
 
-      <div class="field">
+      ${!isCouple() ? `<input type="hidden" name="owner" value="${esc(state.me.email)}">` : `<div class="field">
         <span class="label">${isExp ? 'De quem é o gasto?' : 'Quem recebeu?'}</span>
         <div class="seg" role="radiogroup" aria-label="Dono">
           ${owners.map((o) => radio('owner', o.key, `${avatarHtml(o.avatar)} ${esc(o.name)}`, o.key === base.owner)).join('')}
@@ -292,7 +292,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
           <input class="input" type="date" id="f-surprise-until" name="surpriseUntil" value="${esc(base.surpriseUntil || '')}" min="${state.today}">
           <span class="hint">Até lá, aparece só “🎁 Surpresa” (o valor continua contando no saldo).</span>
         </div>
-      </div>
+      </div>`}
 
       ${isExp ? `
       <div class="field">
@@ -368,7 +368,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       if (first && first < start) first = sameDayIn(`2000-01-${String(d).padStart(2, '0')}`, addMonths(ymOf(start), 1));
       const mLabel = val('paymentMethod') === 'pix_auto' ? 'Pix automático' : 'débito automático';
       $('#auto-preview', root).innerHTML = d && Number.isFinite(amt) && amt > 0
-        ? `🔄 <b>${money(amt)}</b> todo dia <b>${d}</b> no ${mLabel}, a partir de <b>${dateLabel(first)}</b>, até vocês encerrarem.`
+        ? `🔄 <b>${money(amt)}</b> todo dia <b>${d}</b> no ${mLabel}, a partir de <b>${dateLabel(first)}</b>, até encerrar.`
         : 'Informe o valor mensal e o dia do desconto.';
     }
     const isSub = val('category') === 'assinaturas';

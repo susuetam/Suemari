@@ -1,5 +1,5 @@
 import { mountPage } from '../shell.js';
-import { state, category, ownerInfo, createGoal, updateGoal, deleteGoal, copyGoals, userBy, currentMonth } from '../store.js';
+import { state, category, ownerInfo, createGoal, updateGoal, deleteGoal, copyGoals, userBy, currentMonth, isCouple, we } from '../store.js';
 import { goalStatus, isClosed } from '../domain.js';
 import { esc, money, pct, monthName, monthLabel, addMonths, parseMoney, centsToInput, ymOf, daysInMonth } from '../fmt.js';
 import { $, modal, toast, toastError, confirmDialog, emptyState, confetti, pointsPop } from '../ui.js';
@@ -16,6 +16,14 @@ const TEMPLATES = [
   { kind: 'duelo', title: 'Duelo do lazer', emoji: '🎉', category: 'lazer', keyword: '', desc: 'Quem economiza mais no lazer' },
   { kind: 'teto', title: 'Teto geral do mês', emoji: '🧯', category: '', owner: 'casal', limit: 5000, desc: 'Todas as despesas do casal' },
 ];
+// no Solo: sem duelos e sem "do casal" (as metas são só suas)
+const templates = () => (isCouple() ? TEMPLATES : [
+  { kind: 'teto', title: 'Teto do mercado', emoji: '🛒', category: 'mercado', owner: 'casal', limit: 800, desc: 'Gastar até R$ 800 no mercado' },
+  { kind: 'economia', title: 'Guardar R$ 500', emoji: '🐷', target: 500, desc: 'Sobrar pelo menos R$ 500' },
+  { kind: 'teto', title: 'Teto de delivery', emoji: '🍕', category: 'delivery', owner: 'casal', limit: 200, desc: 'Até R$ 200 em delivery' },
+  { kind: 'teto', title: 'Teto de compras', emoji: '👗', category: 'roupas', owner: 'casal', limit: 300, desc: 'Até R$ 300 em roupas' },
+  { kind: 'teto', title: 'Teto geral do mês', emoji: '🧯', category: '', owner: 'casal', limit: 3000, desc: 'Todas as despesas do mês' },
+]);
 const EMOJIS = ['🎯', '🐷', '⚔️', '🛵', '🛒', '👗', '🍕', '🎉', '🍺', '☕', '✈️', '🏠', '💊', '🚗', '📺', '🧯', '💎', '🏆'];
 
 function openGoalForm(goal = null, preset = {}) {
@@ -35,8 +43,8 @@ function openGoalForm(goal = null, preset = {}) {
         <div class="field"><label for="g-cat">Categoria</label><select class="input" id="g-cat" name="category">${catOptions(g.category, 'Todas as despesas')}</select></div>
         <div class="field"><label for="g-limit">Teto (máximo a gastar)</label><div class="money-input"><span>R$</span><input class="input num" id="g-limit" name="limit" inputmode="decimal" value="${g.limit ? centsToInput(Math.round(g.limit * 100)) : ''}" placeholder="0,00"></div></div>
       </div>
-      <div class="field"><span class="label">Vale para</span><div class="seg">${owners.map((o) => r('owner', o.key, `${avatarHtml(o.avatar)} ${esc(o.name)}`, o.key === g.owner)).join('')}</div>
-      <span class="hint">Teto individual cumprido: +30 pts para a pessoa. Teto do casal: +20 pts para cada.</span></div>`;
+      ${isCouple() ? `<div class="field"><span class="label">Vale para</span><div class="seg">${owners.map((o) => r('owner', o.key, `${avatarHtml(o.avatar)} ${esc(o.name)}`, o.key === g.owner)).join('')}</div>
+      <span class="hint">Teto individual cumprido: +30 pts para a pessoa. Teto do casal: +20 pts para cada.</span></div>` : '<input type="hidden" name="owner" value="casal"><p class="hint">Teto cumprido no fim do mês: +20 pts.</p>'}`;
     if (kind === 'economia') return `
       <div class="field"><label for="g-target">Quanto querem que sobre no fim do mês?</label><div class="money-input"><span>R$</span><input class="input num" id="g-target" name="target" inputmode="decimal" value="${g.target ? centsToInput(Math.round(g.target * 100)) : ''}" placeholder="0,00"></div>
       <span class="hint">Conta como economia: receitas − despesas do mês. Batendo a meta: +40 pts para cada.</span></div>`;
@@ -51,7 +59,7 @@ function openGoalForm(goal = null, preset = {}) {
 
   const body = `
     <form id="gf" class="stack" novalidate>
-      ${goal ? '' : `<div class="seg lime" role="radiogroup" aria-label="Tipo de meta">${r('kind', 'teto', '🎯 Teto de gasto', kind === 'teto')}${r('kind', 'economia', '🐷 Economia', kind === 'economia')}${r('kind', 'duelo', '⚔️ Duelo', kind === 'duelo')}</div>`}
+      ${goal ? '' : `<div class="seg lime" role="radiogroup" aria-label="Tipo de meta">${r('kind', 'teto', '🎯 Teto de gasto', kind === 'teto')}${r('kind', 'economia', '🐷 Economia', kind === 'economia')}${isCouple() ? r('kind', 'duelo', '⚔️ Duelo', kind === 'duelo') : ''}</div>`}
       <div class="field"><label for="g-title">Nome da meta</label><input class="input" id="g-title" name="title" maxlength="60" value="${esc(g.title || '')}" placeholder="Ex.: Menos iFood em ${esc(monthName(month))}" autofocus></div>
       <div class="field"><span class="label">Emoji</span><div class="emoji-pick">${EMOJIS.map((e) => `<button type="button" data-emoji="${e}" class="${e === g.emoji ? 'on' : ''}">${e}</button>`).join('')}</div></div>
       <div id="g-specific" class="stack">${specific()}</div>
@@ -88,7 +96,7 @@ function openGoalForm(goal = null, preset = {}) {
       else {
         await createGoal(data);
         confetti({ count: 70 });
-        toast(kind === 'duelo' ? 'Duelo lançado! Que vença quem gastar menos 😏' : 'Meta criada. Vocês conseguem!', { emoji: kind === 'duelo' ? '⚔️' : '🎯' });
+        toast(kind === 'duelo' ? 'Duelo lançado! Que vença quem gastar menos 😏' : we('Meta criada. Vocês conseguem!', 'Meta criada. Você consegue!'), { emoji: kind === 'duelo' ? '⚔️' : '🎯' });
       }
       close();
     } catch (ex) { err(ex.message); toastError(ex); }
@@ -155,13 +163,13 @@ function render(el, { month }) {
     <div class="card" style="margin-bottom:1.1rem">
       <div class="card-head"><h3>✨ Ideias rápidas</h3>
         <div class="row">${prevGoals.length ? `<button class="btn btn-ghost btn-sm" data-copy>Copiar metas de ${esc(monthName(addMonths(month, -1)))}</button>` : ''}<button class="btn btn-primary btn-sm" data-new="teto">+ Nova meta</button></div></div>
-      <div class="templates">${TEMPLATES.map((t, i) => `<button class="template" data-tpl="${i}"><b>${t.emoji} ${esc(t.title)}</b><span>${esc(t.desc)}</span></button>`).join('')}</div>
+      <div class="templates">${templates().map((t, i) => `<button class="template" data-tpl="${i}"><b>${t.emoji} ${esc(t.title)}</b><span>${esc(t.desc)}</span></button>`).join('')}</div>
     </div>
-    ${!goals.length ? `<div class="card" style="margin-bottom:1.1rem">${emptyState('🎯', `Nenhuma meta em ${monthName(month)}`, 'Metas deixam o mês mais divertido: tetos de gasto, economia e duelos entre vocês dois.')}</div>` : ''}
+    ${!goals.length ? `<div class="card" style="margin-bottom:1.1rem">${emptyState('🎯', `Nenhuma meta em ${monthName(month)}`, isCouple() ? 'Metas deixam o mês mais divertido: tetos de gasto, economia e duelos entre vocês dois.' : 'Crie um teto de gasto ou uma meta de economia e ganhe pontos quando cumprir.')}</div>` : ''}
     <div class="grid cols-2">
-      <div class="span-2">${section('duelo', '⚔️ Duelos do mês', 'Competição saudável: vence quem gastar menos.')}</div>
-      ${section('teto', '🎯 Tetos de gasto', 'Limites por categoria, do casal ou de cada um.')}
-      ${section('economia', '🐷 Metas de economia', 'Quanto querem que sobre no fim do mês.')}
+      ${isCouple() ? `<div class="span-2">${section('duelo', '⚔️ Duelos do mês', 'Competição saudável: vence quem gastar menos.')}</div>` : ''}
+      ${section('teto', '🎯 Tetos de gasto', isCouple() ? 'Limites por categoria, do casal ou de cada um.' : 'Limites por categoria para o mês.')}
+      ${section('economia', '🐷 Metas de economia', isCouple() ? 'Quanto querem que sobre no fim do mês.' : 'Quanto você quer que sobre no fim do mês.')}
     </div>`;
 }
 
@@ -178,7 +186,7 @@ mountPage({
     bindWishes(el);
     el.addEventListener('click', async (e) => {
       const t = e.target.closest('[data-tpl]');
-      if (t) { const tpl = TEMPLATES[Number(t.dataset.tpl)]; return openGoalForm(null, tpl); }
+      if (t) { const tpl = templates()[Number(t.dataset.tpl)]; return openGoalForm(null, tpl); }
       const n = e.target.closest('[data-new]');
       if (n) return openGoalForm(null, { kind: n.dataset.new });
       const ed = e.target.closest('[data-edit]');

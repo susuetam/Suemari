@@ -1,5 +1,5 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
-import { state, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
+import { state, isCouple, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
 import { brandIcon, txIconHtml, merchantBrand } from './brands.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
@@ -19,6 +19,7 @@ export function txTime(tx) {
 const REACTIONS = ['😂', '❤️', '🤨', '😱', '👏', '🙄', '🤔 precisava?'];
 
 function reactionsHtml(tx, actions) {
+  if (!isCouple()) return '<span></span>';
   const r = tx.reactions || {};
   const list = Object.entries(r);
   const mine = r[state.me.email];
@@ -49,7 +50,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const tags = [];
   tags.push(`<span class="tag">${esc(c.label)}</span>`);
   const cardInfo = tx.card && state.catalog.CARDS.find((x) => x.key === tx.card);
-  const CARD_SHORT = { itau: 'Itaú', picpay: 'PicPay', bb: 'BB' };
+  const CARD_SHORT = { bb: 'BB' };
   const mLabel = cardInfo ? `Crédito ${CARD_SHORT[cardInfo.key] || cardInfo.label}` : tx.autoDay ? `${method(tx.paymentMethod).label} · todo dia ${tx.autoDay}` : method(tx.paymentMethod).label;
   if (isExp && tx.paymentMethod) tags.push(`<span class="tag ${tx.autoDay ? 'income' : ''}">${method(tx.paymentMethod).emoji} ${esc(mLabel)}</span>`);
   const monthlySub = isMonthly(tx);
@@ -94,7 +95,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
       <div class="t-when">${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · ${esc(txTime(tx))}` : ` · ${isExp ? `<span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>
     </div>
-    <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || o.name)}</small></div>
+    <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || (isCouple() ? o.name : ''))}</small></div>
     <div class="t-meta">${tags.join('')}</div>
     ${rx || actionsHtml ? `<div class="t-foot">${rx}${actionsHtml}</div>` : ''}
   </div>`;

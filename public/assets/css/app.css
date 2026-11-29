@@ -2285,3 +2285,53 @@ html[data-palette="pessego"][data-theme="dark"] { --bg: #170e0a; --bg-2: #33211a
 /* Notificações: outros avisos (um interruptor por tipo) */
 .rem-ev { display: grid; gap: .55rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
 .rem-ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+
+/* ---- modo Solo: placar só seu ---- */
+.solo-score .ss-main { display: flex; align-items: center; gap: .9rem; margin: .4rem 0 .9rem; }
+.solo-score .ss-pts { display: block; font-size: 2.2rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.solo-score .ss-pts small { font-size: .9rem; font-weight: 700; color: #b8b8b3; }
+.solo-score .ss-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.solo-score .ss-bar i { display: block; height: 100%; border-radius: inherit; background: var(--lime); transition: width .8s var(--ease-pop, ease); }
+.invite-banner { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.invite-banner p { flex: 1 1 240px; }
+/* Solo: sem selo de "de quem é" nos lançamentos */
+.mode-solo .tx .t-ico > .avatar { display: none; }
+/* Conquistas (Solo) */
+.solo-arena { display: grid; gap: 1.2rem; }
+.solo-arena .sa-main { display: flex; align-items: center; gap: 1rem; }
+.solo-arena .sa-info { display: grid; gap: .35rem; flex: 1; min-width: 0; }
+.solo-arena .sa-name { font-size: 1.4rem; }
+.solo-arena .sa-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+.solo-arena .sa-stats > div { background: rgba(255, 255, 255, .06); border-radius: 16px; padding: .8rem .9rem; display: grid; gap: .15rem; }
+.solo-arena .sa-stats b { font-size: 1.4rem; color: #fff; }
+.solo-arena .sa-stats small { color: #b8b8b3; font-size: .78rem; }
+.tl-row.static { cursor: default; }
+
+/* ---- Ajustes → Seu espaço / Administração ---- */
+#espaco h3 { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.sp-invite { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sp-invite .input { flex: 1 1 200px; min-width: 0; }
+.sp-invite .btn { flex: 1 0 auto; justify-content: center; }
+.sp-pending { display: grid; gap: .5rem; padding: .8rem; border-radius: 16px; background: var(--bg); }
+.sp-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sp-actions .btn { flex: 1 1 auto; justify-content: center; }
+.sp-more { border-top: 1px solid var(--border); padding-top: .7rem; }
+.sp-more > summary { cursor: pointer; font-weight: 700; font-size: .92rem; list-style: none; display: flex; align-items: center; gap: .4rem; }
+.sp-more > summary::-webkit-details-marker { display: none; }
+.sp-more > summary::before { content: '›'; display: inline-block; transition: transform .2s; font-size: 1.1rem; }
+.sp-more[open] > summary::before { transform: rotate(90deg); }
+.sp-more[open] > summary { margin-bottom: .7rem; }
+.sp-more > p { margin-bottom: .6rem; }
+.adm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.adm-stats > div { background: var(--bg); border-radius: 14px; padding: .6rem; display: grid; text-align: center; }
+.adm-stats b { font-size: 1.3rem; }
+.adm-stats small { color: var(--muted); font-size: .74rem; }
+.adm-list { display: grid; gap: .5rem; max-height: 340px; overflow: auto; }
+#admin .is-link .is-url { font-size: .8rem; }
+.btn-danger-text { color: var(--bad); margin-right: auto; }
+.color-dots { display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .2rem; }
+.cdot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--paper); background: var(--c); box-shadow: 0 0 0 1px var(--border); cursor: pointer; transition: transform .15s; }
+.cdot.on { box-shadow: 0 0 0 2.5px var(--ink); transform: scale(1.1); }
+.cs-add { flex: none; width: 44px; border-radius: 14px; border: 1.5px dashed var(--border); background: transparent; color: var(--ink); font-size: 1.2rem; font-weight: 800; cursor: pointer; }
+.cs-add:hover { border-color: var(--lime-ink, var(--ink)); }
+.cards-empty { padding: 2rem 1rem; }

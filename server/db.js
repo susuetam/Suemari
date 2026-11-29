@@ -22,7 +22,6 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY || process.env.SUPABASE_PUBLISHABL
 const DB_SECRET = process.env.SUEMARI_DB_SECRET || '';
 const MODE = SUPABASE_URL && SUPABASE_KEY && DB_SECRET ? 'supabase' : 'file';
 const TABLE = 'suemari_store';
-const ROW = 'main';
 
 const DB_FILE = MODE === 'file' ? path.join(DATA_DIR, 'db.json') : `${SUPABASE_URL} (tabela ${TABLE})`;
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
@@ -36,33 +35,34 @@ class ConflictError extends Error {
 }
 
 function emptyDb() {
-  return { version: 1, createdAt: new Date().toISOString(), users: {}, sessions: {}, transactions: [], goals: [] };
+  return { version: 1, createdAt: new Date().toISOString(), users: {}, transactions: [], goals: [] };
 }
 
-let db = null;
-let rowVersion = 0;
+// Cartões que já existiam no espaço original (antes de cada espaço cadastrar os seus).
+const LEGACY_CARDS = {
+  itau: { label: 'Itaú', bank: 'itau', closingDay: 3, dueDay: 10 },
+  picpay: { label: 'PicPay', bank: 'picpay', closingDay: 8, dueDay: 15 },
+  bb: { label: 'Banco do Brasil', bank: 'bb', closingDay: 5, dueDay: 12 },
+};
 
-/** Completa o banco: perfis autorizados, listas e limpeza de sessões vencidas. */
-function normalize(data) {
+/** Completa um ESPAÇO (dados financeiros de uma pessoa ou de um casal). */
+function normalize(data, { legacy = false } = {}) {
   const d = data && typeof data === 'object' ? data : emptyDb();
   d.users ||= {};
-  for (const u of USERS) {
-    if (!d.users[u.email]) {
-      d.users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: null, createdAt: new Date().toISOString() };
+  if (legacy) {
+    // instalação antiga: os dois e-mails fixos da configuração
+    for (const u of USERS) {
+      if (!d.users[u.email]) d.users[u.email] = { email: u.email, name: u.name, avatar: u.avatar, color: u.color, pass: null, createdAt: new Date().toISOString() };
     }
   }
-  for (const email of Object.keys(d.users)) if (!USERS.some((u) => u.email === email)) delete d.users[email];
   d.transactions ||= [];
   d.goals ||= [];
-  // cartões do casal: limite, fechamento, vencimento e faturas pagas
   d.cards ||= {};
-  const CARD_DEFAULTS = { itau: { closingDay: 3, dueDay: 10 }, picpay: { closingDay: 8, dueDay: 15 }, bb: { closingDay: 5, dueDay: 12 } };
-  for (const [key, def] of Object.entries(CARD_DEFAULTS)) {
-    d.cards[key] = { limitCents: null, owner: null, ...def, paidInvoices: {}, ...(d.cards[key] || {}) };
-    d.cards[key].paidInvoices ||= {};
-    d.cards[key].advances ||= [];
+  if (legacy) for (const [key, def] of Object.entries(LEGACY_CARDS)) d.cards[key] ||= { limitCents: null, owner: null, ...def };
+  for (const [key, c] of Object.entries(d.cards)) {
+    const def = LEGACY_CARDS[key] || {};
+    d.cards[key] = { limitCents: null, owner: null, closingDay: 5, dueDay: 12, label: def.label || key, bank: def.bank || null, color: null, ...c, paidInvoices: c.paidInvoices || {}, advances: c.advances || [] };
   }
-  // estabelecimentos: grafia oficial/padronizada e os que foram tirados da lista
   d.merchants ||= {};
   d.merchants.hidden = Array.isArray(d.merchants.hidden) ? d.merchants.hidden : [];
   for (const t of d.transactions) {
@@ -70,55 +70,79 @@ function normalize(data) {
     // conta do casal ainda não paga não tem "quem pagou"
     if (t.kind === 'expense' && t.status === 'pendente' && t.recurrence !== 'mensal' && t.payer) t.payer = null;
   }
-  d.sessions ||= {};
-  const now = Date.now();
-  for (const [k, s] of Object.entries(d.sessions)) if (s.exp < now) delete d.sessions[k];
   return d;
 }
 
-// ---------------------------------------------------------------------------
-// Motor ARQUIVO
-// ---------------------------------------------------------------------------
-let writing = Promise.resolve();
-
-function fileLoad() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const raw = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : null;
-  db = normalize(raw);
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DB_FILE);
+/** Diretório: contas, senhas, sessões, convites, código de acesso e a lista de espaços. */
+function emptyDir() {
+  return { version: 1, createdAt: new Date().toISOString(), accounts: {}, sessions: {}, invites: {}, resets: {}, spaces: {}, security: {}, access: null };
+}
+function normalizeDir(d) {
+  const x = d && typeof d === 'object' ? d : emptyDir();
+  for (const k of ['accounts', 'sessions', 'invites', 'resets', 'spaces', 'security']) x[k] ||= {};
+  const now = Date.now();
+  for (const [k, s] of Object.entries(x.sessions)) if (s.exp < now) delete x.sessions[k];
+  for (const [k, i] of Object.entries(x.invites)) if (i.exp < now - 30 * 864e5) delete x.invites[k];
+  for (const [k, r] of Object.entries(x.resets)) if (r.exp < now) delete x.resets[k];
+  return x;
 }
 
-function fileBackup() {
+const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+
+// ---------------------------------------------------------------------------
+// Linhas (rows): 'dir' = diretório; 'main' = espaço original; 'sp_…' = demais espaços.
+// Cada linha tem versão própria (controle otimista). Uma requisição carrega o diretório
+// e, se houver sessão, o espaço da pessoa. `save()` grava só as linhas que mudaram.
+// ---------------------------------------------------------------------------
+const { AsyncLocalStorage } = require('node:async_hooks');
+const als = new AsyncLocalStorage();
+
+// ---- motor ARQUIVO (um arquivo por linha; 'main' continua sendo data/db.json) ----
+const rowFile = (id) => (id === 'main' ? path.join(DATA_DIR, 'db.json') : id === 'dir' ? path.join(DATA_DIR, 'directory.json') : path.join(DATA_DIR, 'spaces', `${id}.json`));
+const fileRows = new Map(); // id -> { data, version }
+let writing = Promise.resolve();
+
+function fileRead(id) {
+  if (fileRows.has(id)) return fileRows.get(id);
+  const f = rowFile(id);
+  if (!fs.existsSync(f)) return null;
+  const row = { data: JSON.parse(fs.readFileSync(f, 'utf8')), version: 1 };
+  fileRows.set(id, row);
+  return row;
+}
+function fileBackup(id) {
   try {
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
-    const file = path.join(BACKUP_DIR, `db-${new Date().toISOString().slice(0, 10)}.json`);
-    if (!fs.existsSync(file) && fs.existsSync(DB_FILE)) fs.copyFileSync(DB_FILE, file);
-    const all = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith('db-')).sort();
+    const tag = id === 'main' ? 'db' : id;
+    const file = path.join(BACKUP_DIR, `${tag}-${new Date().toISOString().slice(0, 10)}.json`);
+    if (!fs.existsSync(file) && fs.existsSync(rowFile(id))) fs.copyFileSync(rowFile(id), file);
+    const all = fs.readdirSync(BACKUP_DIR).filter((f) => f.startsWith(`${tag}-`)).sort();
     for (const f of all.slice(0, Math.max(0, all.length - 14))) fs.unlinkSync(path.join(BACKUP_DIR, f));
   } catch (e) {
     console.warn('[db] backup falhou:', e.message);
   }
 }
-
-function fileSave() {
+function fileWrite(id, data, expected) {
+  const cur = fileRows.get(id);
+  if (cur && expected !== null && cur.version !== expected) throw new ConflictError();
+  const row = { data, version: (cur?.version || 0) + 1 };
+  fileRows.set(id, row);
+  const json = JSON.stringify(data, null, 2);
   writing = writing
     .then(async () => {
-      fileBackup();
-      const tmp = DB_FILE + '.tmp';
-      await fs.promises.writeFile(tmp, JSON.stringify(db, null, 2));
-      await fs.promises.rename(tmp, DB_FILE);
+      const f = rowFile(id);
+      await fs.promises.mkdir(path.dirname(f), { recursive: true });
+      if (id === 'main' || id === 'dir') fileBackup(id);
+      await fs.promises.writeFile(f + '.tmp', json);
+      await fs.promises.rename(f + '.tmp', f);
     })
     .catch((e) => console.error('[db] erro ao salvar:', e));
-  return writing;
+  return row.version;
 }
 
-// ---------------------------------------------------------------------------
-// Motor SUPABASE (funções RPC protegidas por segredo, sem bibliotecas)
+// ---- motor SUPABASE (funções RPC protegidas por segredo, sem bibliotecas) ----
 // A tabela não é acessível diretamente: só pelas funções suemari_read/init/write,
 // que exigem o SUEMARI_DB_SECRET. Assim basta a chave pública (publishable) do projeto.
-// ---------------------------------------------------------------------------
 async function rpc(fn, args) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
@@ -141,57 +165,190 @@ async function rpc(fn, args) {
   return text ? JSON.parse(text) : null;
 }
 
-async function supaLoad() {
-  let rows = await rpc('suemari_read', { p_id: ROW });
-  if (!rows || !rows.length) {
-    await rpc('suemari_init', { p_id: ROW, p_data: emptyDb(), p_version: 0 });
-    rows = await rpc('suemari_read', { p_id: ROW });
-  }
-  db = normalize(rows[0].data);
-  rowVersion = Number(rows[0].version) || 0;
+const lastBackup = {};
+async function readRow(id) {
+  if (MODE === 'file') { const r = fileRead(id); return r && { data: structuredClone(r.data), version: r.version }; }
+  const rows = await rpc('suemari_read', { p_id: id });
+  return rows && rows.length ? { data: rows[0].data, version: Number(rows[0].version) || 0 } : null;
 }
-
-let lastBackupDay = null;
-async function supaSave() {
-  const v = await rpc('suemari_write', { p_id: ROW, p_data: db, p_expected: rowVersion });
+/** Grava; `expected === null` cria a linha (falha com conflito se ela já existir). */
+async function writeRow(id, data, expected) {
+  if (MODE === 'file') {
+    if (expected === null && fileRead(id)) throw new ConflictError();
+    const v = fileWrite(id, structuredClone(data), expected);
+    await writing; // responde só depois de gravar no disco
+    return v;
+  }
+  if (expected === null) {
+    await rpc('suemari_init', { p_id: id, p_data: data, p_version: 1 });
+    const back = await readRow(id);
+    if (!back || back.version !== 1 || back.data?.createdAt !== data.createdAt) throw new ConflictError();
+    return 1;
+  }
+  const v = await rpc('suemari_write', { p_id: id, p_data: data, p_expected: expected });
   if (v === null || v === undefined) throw new ConflictError();
-  rowVersion = Number(v);
+  // backup diário do diretório e de cada espaço (o original mantém o nome antigo backup-AAAA-MM-DD)
   const day = new Date().toISOString().slice(0, 10);
-  if (lastBackupDay !== day) {
-    lastBackupDay = day;
-    rpc('suemari_init', { p_id: `backup-${day}`, p_data: db, p_version: rowVersion }).catch((e) => console.warn('[db] backup falhou:', e.message));
+  if (lastBackup[id] !== day) {
+    lastBackup[id] = day;
+    const tag = id === 'main' ? `backup-${day}` : `backup-${id}-${day}`;
+    rpc('suemari_init', { p_id: tag, p_data: data, p_version: Number(v) }).catch((e) => console.warn('[db] backup falhou:', e.message));
+  }
+  return Number(v);
+}
+
+// ---------------------------------------------------------------------------
+// Migração: a instalação antiga (um casal fixo, tudo em 'main') vira o primeiro espaço Casal.
+// Senhas e sessões passam para o diretório; os dados financeiros continuam em 'main'.
+// ---------------------------------------------------------------------------
+function migrateLegacy(mainData) {
+  const dir = emptyDir();
+  const main = normalize(mainData, { legacy: true });
+  const members = Object.keys(main.users);
+  for (const email of members) {
+    const u = main.users[email];
+    dir.accounts[email] = { email, name: u.name, avatar: u.avatar, color: u.color, pass: u.pass || null, spaceId: 'main', createdAt: u.createdAt || new Date().toISOString() };
+    delete u.pass;
+  }
+  for (const [token, sess] of Object.entries(main.sessions || {})) {
+    if (members.includes(sess.email)) dir.sessions[sha(token)] = { email: sess.email, spaceId: 'main', exp: sess.exp, createdAt: sess.createdAt || Date.now() };
+  }
+  dir.security = main.security || {};
+  if (main.push?.vapid) dir.vapid = main.push.vapid;
+  delete main.sessions;
+  delete main.security;
+  dir.spaces.main = { mode: members.length >= 2 ? 'casal' : 'solo', members, createdAt: main.createdAt || new Date().toISOString() };
+  return { dir, main };
+}
+
+// ---------------------------------------------------------------------------
+// Estado da requisição
+// ---------------------------------------------------------------------------
+const ctx = () => als.getStore() || fallback;
+let fallback = { rows: {} }; // fora de uma requisição (testes, scripts, servidor local)
+
+/** Roda `fn` com um contexto próprio (cada requisição enxerga as suas linhas). */
+function scope(fn) {
+  return als.run({ rows: {} }, fn);
+}
+
+async function loadRow(id, { create } = {}) {
+  const c = ctx();
+  const r = await readRow(id);
+  if (!r) {
+    if (!create) return null;
+    c.rows[id] = { data: create(), version: null, snap: null };
+  } else {
+    c.rows[id] = { data: r.data, version: r.version, snap: JSON.stringify(r.data) };
+  }
+  return c.rows[id];
+}
+
+/** Carrega (ou cria/migra) o diretório da requisição. */
+async function loadDir() {
+  const c = ctx();
+  const row = await loadRow('dir');
+  if (row) { row.data = normalizeDir(row.data); return row.data; }
+  // ainda não existe: migra a instalação antiga, se houver
+  const main = await readRow('main');
+  if (main && main.data) {
+    const before = JSON.stringify(main.data);
+    const { dir, main: m } = migrateLegacy(main.data);
+    // diretório primeiro: se outra instância migrar ao mesmo tempo, a criação dá conflito e nada muda
+    const v = await writeRow('dir', dir, null);
+    c.rows.dir = { data: dir, version: v, snap: JSON.stringify(dir) };
+    c.rows.main = { data: m, version: main.version, snap: before, fresh: true };
+    await save();
+    return c.rows.dir.data;
+  }
+  c.rows.dir = { data: normalizeDir(null), version: null, snap: null };
+  return c.rows.dir.data;
+}
+
+/** Abre um espaço para esta requisição (store.get() passa a devolvê-lo). */
+async function useSpace(id) {
+  const c = ctx();
+  if (!(c.rows[id] && c.rows[id].fresh)) {
+    const row = await loadRow(id);
+    if (!row) throw Object.assign(new Error('Espaço não encontrado.'), { status: 404, expose: true });
+    row.data = normalize(row.data, { legacy: false });
+    row.fresh = true;
+  }
+  c.spaceId = id;
+  return c.rows[id].data;
+}
+
+/** Cria um espaço novo (gravado no próximo save()). */
+function createSpace(seed = {}) {
+  const c = ctx();
+  const id = `sp_${crypto.randomBytes(9).toString('hex')}`;
+  c.rows[id] = { data: normalize({ ...emptyDb(), ...seed }), version: null, snap: null, fresh: true };
+  return id;
+}
+
+/** Grava as linhas que mudaram. Espaços primeiro, diretório por último (ele aponta para os espaços). */
+async function save() {
+  const c = ctx();
+  const ids = Object.keys(c.rows).sort((a, b) => (a === 'dir') - (b === 'dir'));
+  for (const id of ids) {
+    const row = c.rows[id];
+    const json = JSON.stringify(row.data);
+    if (json === row.snap) continue;
+    row.version = await writeRow(id, row.data, row.version);
+    row.snap = json;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Interface comum
-// ---------------------------------------------------------------------------
-/** Carrega o banco (na inicialização). */
+const dir = () => ctx().rows.dir?.data || null;
+const get = () => {
+  const c = ctx();
+  const row = c.spaceId && c.rows[c.spaceId];
+  return row ? row.data : null;
+};
+const spaceId = () => ctx().spaceId || null;
+/** Membros do espaço aberto, na ordem do diretório. */
+function members() {
+  const d = dir();
+  const id = spaceId();
+  const list = (d && id && d.spaces[id]?.members) || Object.keys(get()?.users || {});
+  return list.filter((e) => get()?.users?.[e]);
+}
+
+// Compatibilidade: na inicialização do servidor local só garante o diretório.
 async function load() {
-  if (MODE === 'file') fileLoad();
-  else await supaLoad();
-  return db;
+  fallback = { rows: {} };
+  return scope(async () => { await loadDir(); });
 }
+async function refresh() { /* cada requisição já carrega o que precisa em loadDir/useSpace */ }
 
-/** No Supabase, relê os dados no começo de cada requisição (vários servidores podem estar no ar). */
-async function refresh() {
-  if (MODE === 'supabase' || !db) await load();
-}
-
-/** Grava. No Supabase pode lançar ConflictError (a requisição é refeita automaticamente). */
-function save() {
-  return MODE === 'file' ? fileSave() : supaSave();
-}
-
-// Uma requisição por vez dentro do mesmo servidor no modo Supabase (o estado fica consistente).
+// Uma requisição por vez dentro do mesmo servidor (o estado fica consistente).
 let lock = Promise.resolve();
 function exclusive(fn) {
-  if (MODE === 'file') return fn();
-  const run = lock.then(fn, fn);
+  const run = lock.then(() => scope(fn), () => scope(fn));
   lock = run.catch(() => {});
   return run;
 }
 
 const id = (prefix) => `${prefix}_${crypto.randomBytes(8).toString('hex')}`;
 
-module.exports = { load, refresh, save, exclusive, get: () => db, id, DB_FILE, MODE, ConflictError };
+/** Abre diretório + espaço fora de uma requisição (cron, testes, scripts). */
+function withSpace(spaceId, fn) {
+  return scope(async () => { await loadDir(); if (spaceId) await useSpace(spaceId); return fn(); });
+}
+/** Altera uma linha direto (testes/scripts), com gravação. */
+function mutate(rowId, fn) {
+  return scope(async () => {
+    await loadDir();
+    if (rowId !== 'dir') await useSpace(rowId);
+    const out = await fn(rowId === 'dir' ? dir() : get(), dir());
+    await save();
+    return out;
+  });
+}
+
+module.exports = {
+  withSpace, mutate,
+  load, refresh, save, exclusive, scope, loadDir, useSpace, createSpace, readRow,
+  get, dir, spaceId, members, id, sha, normalize, normalizeDir, emptyDb, LEGACY_CARDS,
+  DB_FILE, MODE, ConflictError,
+};

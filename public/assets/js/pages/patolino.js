@@ -1,6 +1,6 @@
 // App do Patolino: o pato do casal, com brincadeiras animadas, chat e guarda-roupa.
 import { mountPage } from '../shell.js';
-import { state, funApi } from '../store.js';
+import { state, funApi, we } from '../store.js';
 import { esc } from '../fmt.js';
 import { $, toast, toastError, confetti, sound } from '../ui.js';
 import { petState } from '../fun.js';
@@ -126,7 +126,7 @@ function render(el) {
         </div>
         <div class="pato-stats">
           <div><b>${cnt.open}</b><span>de ${cnt.total} peças</span></div>
-          <div><b>${p.couplePts}</b><span>pontos do casal</span></div>
+          <div><b>${p.couplePts}</b><span>${we('pontos do casal', 'seus pontos')}</span></div>
           <div><b>${ctx.achievements.size}</b><span>medalhas suas</span></div>
         </div>
       </div>
@@ -214,7 +214,7 @@ async function send(el, text) {
 mountPage({
   page: 'patolino',
   title: 'Patolino',
-  sub: () => 'O pato de estimação do casal',
+  sub: () => we('O pato de estimação do casal', 'Seu pato de estimação'),
   render(el) {
     if (busy || thinking) return;
     render(el);

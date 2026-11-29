@@ -69,14 +69,15 @@ export function reminderCardHtml() {
   const d = Number(state.fun?.reminders?.daysBefore ?? 2);
   const pr = myPrefs();
   const other = state.users.find((u) => u.email !== state.me.email)?.name || 'a outra pessoa';
+  const couple = state.users.length >= 2;
   return `<div class="card settings-section" id="lembretes">
     <h3>🔔 Notificações</h3>
-    <p class="small muted">Contas perto de vencer (uma vez por dia, às 8h) e avisos na hora do que a outra pessoa fizer: lançamentos, recados, curtidas, pagamentos e mais.</p>
+    <p class="small muted">${couple ? 'Contas perto de vencer (uma vez por dia, às 8h) e avisos na hora do que a outra pessoa fizer: lançamentos, recados, curtidas, pagamentos e mais.' : 'Contas e faturas perto de vencer, uma vez por dia às 8h, direto no celular.'}</p>
     <div class="rem-status" id="rem-status"><span class="small muted">Verificando este aparelho…</span></div>
     <div class="field"><label for="rem-days">Contas: avisar</label>
       <select class="input" id="rem-days">${DAYS.map(([v, l]) => `<option value="${v}" ${v === d ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <span class="hint">Vale para os dois. Contas atrasadas também entram no aviso.</span></div>
-    <div class="rem-sep"></div>
+      <span class="hint">${couple ? 'Vale para os dois. ' : ''}Contas atrasadas também entram no aviso.</span></div>
+    ${couple ? `    <div class="rem-sep"></div>
     <b class="rem-sub">Novos lançamentos</b>
     <label class="switch"><input type="checkbox" id="np-on" ${pr.partnerTx ? 'checked' : ''}> <span>Avisar quando ${esc(other)} lançar um gasto</span></label>
     <div class="rem-np" id="np-more" ${pr.partnerTx ? '' : 'hidden'}>
@@ -87,7 +88,7 @@ export function reminderCardHtml() {
     <div class="rem-ev">
       <div class="rem-ev-head"><b>Outros avisos</b><span class="small muted">o que ${esc(other)} fizer no app</span></div>
       ${EVENTS.map(([k, e, l]) => `<label class="switch"><input type="checkbox" data-ev="${k}" ${pr[k] ? 'checked' : ''}> <span>${e} ${l}</span></label>`).join('')}
-    </div>
+    </div>` : ''}
   </div>`;
 }
 

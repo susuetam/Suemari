@@ -40,7 +40,7 @@ test('push: mensagem criptografada abre no aparelho', async () => {
 });
 
 test('push: chave VAPID é um ponto P-256 e assina ES256', async () => {
-  const v = push.vapid();
+  const v = await store.withSpace(null, () => push.vapid());
   const pub = push.unb64u(v.publicKey);
   assert.equal(pub.length, 65);
   assert.equal(pub[0], 4);
@@ -51,7 +51,7 @@ test('push: chave VAPID é um ponto P-256 e assina ES256', async () => {
 });
 
 test('lembrete: lista contas e faturas que vencem nos próximos dias', async () => {
-  const db = store.get();
+  const db = store.normalize(null, { legacy: true });
   const today = '2026-11-28';
   const base = { kind: 'expense', owner: 'casal', category: 'contas', paymentMethod: 'boleto', type: 'variavel', installments: 1, precision: 'exato', createdBy: 'x', createdAt: today };
   const fake = {
