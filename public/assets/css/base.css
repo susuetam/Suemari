@@ -329,11 +329,11 @@ html[data-theme="dark"] .card { border-color: rgba(255, 255, 255, .06); }
 html[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, .7); }
 html[data-theme="dark"] .modal { border: 1px solid rgba(255, 255, 255, .08); }
 /* textos sobre o verde-limão continuam escuros */
-html[data-theme="dark"] :is(.btn-lime, .points-pop, .seg.lime input:checked + label, .chips input:checked + label, .tag.lime, .unlock .medal, mark, .all-paid, .t-action) { color: var(--on-lime); }
+html[data-theme="dark"] :is(.btn-lime, .points-pop, .seg.lime input:checked + label, .chips input:checked + label, .tag.lime, .unlock .medal, mark, .t-action) { color: var(--on-lime); }
 html[data-theme="dark"] .chips input:checked + label { border-color: var(--lime); }
 html[data-theme="dark"] .btn-primary:hover { background: #fff; }
 html[data-theme="dark"] .tag.lime { background: #2b3a0b; color: #d7f774; }
-html[data-theme="dark"] .all-paid { background: #2b3a0b; color: #d7f774; }
+html[data-theme="dark"] .all-paid { background: color-mix(in srgb, var(--lime) 22%, var(--paper)); color: #fff; }
 html[data-theme="dark"] .input::placeholder { color: #6f6f69; }
 
 /* troca de tema: círculo que se expande a partir do botão */
