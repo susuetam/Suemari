@@ -1,7 +1,7 @@
 // Regras dos recursos divertidos: pato, cofrinhos, desafios, aposta, acerto, previsão,
 // "dá pra comprar?", assinaturas esquecidas, calendário de calor e retrospectiva.
 import {
-  allEntries, monthEntries, totals, sumBy, goalStatus, scoreboard, level, pointEvents, isMonthly, monthlyActiveIn,
+  allEntries, monthEntries, budgetDate, totals, sumBy, goalStatus, scoreboard, level, pointEvents, isMonthly, monthlyActiveIn,
   monthlyStartYm, cardUsage, cardInvoiceDue, streak, fixedToCopy, achievements,
 } from './domain.js';
 import { ymOf, addMonths, addDays, daysInMonth, daysBetween, localDate, norm } from './fmt.js';
@@ -338,7 +338,7 @@ export function subscriptionReview(state) {
 export function heatmap(state, ym) {
   const days = daysInMonth(ym);
   const byDay = new Map();
-  for (const e of monthEntries(state, ym, 'expense')) byDay.set(e.date, (byDay.get(e.date) || 0) + e.cents);
+  for (const e of monthEntries(state, ym, 'expense')) byDay.set(budgetDate(e), (byDay.get(budgetDate(e)) || 0) + e.cents);
   const list = Array.from({ length: days }, (_, i) => {
     const d = `${ym}-${String(i + 1).padStart(2, '0')}`;
     return { date: d, cents: byDay.get(d) || 0, wd: weekday(d), future: d > state.today };
@@ -357,7 +357,7 @@ export function heatmap(state, ym) {
       if (d > state.today) continue;
       wdCount[weekday(d)]++;
     }
-    for (const e of monthEntries(state, m, 'expense')) if (e.tx.type === 'variavel' && !isMonthly(e.tx) && e.date <= state.today) wdSum[weekday(e.date)] += e.cents;
+    for (const e of monthEntries(state, m, 'expense')) if (e.tx.type === 'variavel' && !isMonthly(e.tx) && budgetDate(e) <= state.today) wdSum[weekday(budgetDate(e))] += e.cents;
   }
   const avg = wdSum.map((s, i) => (wdCount[i] ? s / wdCount[i] : 0));
   const top = avg.indexOf(Math.max(...avg));
@@ -372,7 +372,7 @@ export function wrapped(state, period) {
   const isYear = /^\d{4}$/.test(period);
   const months = isYear ? Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, '0')}`) : [period];
   const inPeriod = (d) => months.includes(ymOf(d)) && d <= state.today;
-  const entries = months.flatMap((m) => monthEntries(state, m)).filter((e) => e.date <= state.today);
+  const entries = months.flatMap((m) => monthEntries(state, m)).filter((e) => budgetDate(e) <= state.today);
   const exp = entries.filter((e) => e.tx.kind === 'expense');
   const t = totals(entries);
   const prevPeriod = isYear ? String(Number(period) - 1) : addMonths(period, -1);

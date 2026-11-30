@@ -1,6 +1,6 @@
 import { mountPage } from '../shell.js';
 import { state, category, method, ownerInfo } from '../store.js';
-import { monthEntries, entriesFor, allEntries } from '../domain.js';
+import { monthEntries, entriesFor, allEntries, budgetDate } from '../domain.js';
 import { esc, money, norm, dateLabel, monthLabel, addDays, addMonths, ymOf, parseMoney, centsToInput } from '../fmt.js';
 import { $, emptyState, toast } from '../ui.js';
 import { txRow, bindTxActions, txTime, dayHeader } from '../txrow.js';
@@ -115,7 +115,7 @@ function chipLabel(k) {
 function filtered(month) {
   const range = periodRange(month);
   let base;
-  if (f.period === 'mes') base = monthEntries(state, month);
+  if (f.period === 'mes') base = monthEntries(state, month).map((e) => ({ ...e, date: budgetDate(e) }));
   else if (f.period === 'todos') base = state.transactions.map((tx) => ({ tx, ym: tx.date.slice(0, 7), date: tx.date, cents: tx.amountCents, inst: 1, n: entriesFor(tx).length }));
   else base = allEntries(state).filter((e) => e.date >= range[0] && e.date <= range[1]);
 

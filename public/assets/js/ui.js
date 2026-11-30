@@ -48,6 +48,31 @@ export function settleFixed() {
   requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY)));
 }
 
+// iPhone: com o teclado aberto o Safari rola a tela, mas às vezes deixa o cursor de digitação
+// (a barrinha azul) desenhado no lugar antigo, fora do campo e em cima de outros botões.
+// Depois de qualquer rolagem ou mudança do teclado, o cursor é redesenhado dentro do campo.
+if (typeof document !== 'undefined' && IOS) {
+  const TEXT = /^(text|search|email|tel|url|password|number|)$/i;
+  const isText = (el) => !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && TEXT.test(el.getAttribute('type') || '')) || el.isContentEditable);
+  let raf = 0, late = 0;
+  const repaint = () => {
+    const el = document.activeElement;
+    if (!isText(el)) return;
+    try { const a = el.selectionStart, b = el.selectionEnd; if (a != null) el.setSelectionRange(a, b, el.selectionDirection || 'none'); } catch { /* campo sem seleção */ }
+    el.style.transform = 'translateZ(0)';
+    requestAnimationFrame(() => { el.style.transform = ''; });
+  };
+  const schedule = () => {
+    if (!isText(document.activeElement)) return;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(repaint);
+    clearTimeout(late); late = setTimeout(repaint, 140);
+  };
+  document.addEventListener('scroll', schedule, true);
+  window.visualViewport?.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('scroll', schedule);
+  document.addEventListener('focusin', (e) => { if (isText(e.target)) { setTimeout(schedule, 80); setTimeout(schedule, 400); } });
+}
+
 // Origem: lembra onde foi o último toque para a janela nascer dali (e voltar para lá ao fechar).
 let lastTap = null;
 if (typeof document !== 'undefined') {

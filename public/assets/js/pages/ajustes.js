@@ -109,7 +109,7 @@ function render(el) {
         <h3>🔍 Tamanho da tela</h3>
         <p class="small muted">Aumenta tudo junto: textos, ícones, botões e a barra de baixo. Vale só para este aparelho.</p>
         <div class="seg scale-seg" role="radiogroup" aria-label="Tamanho da tela">
-          ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}"><span style="font-size:${0.78 * v}rem">A</span>${l}</label>`).join('')}
+          ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}">${l}</label>`).join('')}
         </div>
         <p class="hint">100% é o tamanho normal. Se algo ficar grande demais, é só voltar para ele.</p>
       </div>

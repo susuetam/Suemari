@@ -1,12 +1,13 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
 import { state, partner, category, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
-import { monthEntries, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
+import { monthEntries, budgetDate, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
 import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
 import { openTxForm } from '../txform.js';
+import { openIncomeDetail, openExpenseDetail } from '../kpidetail.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
@@ -76,13 +77,14 @@ function render(el, { month }) {
   const toCopy = fixedToCopy(state, addMonths(month, -1), month);
   const hasAny = state.transactions.length > 0;
 
+  const cardCents = entries.reduce((x, e) => x + (e.tx.kind === 'expense' && e.tx.paymentMethod === 'credito' && e.tx.card ? e.cents : 0), 0);
   const expDelta = prev.expense ? (t.expense - prev.expense) / prev.expense : null;
   const lead = !couple || myS.month === otS.month ? null : myS.month > otS.month ? me : other;
   const totalPts = myS.month + otS.month;
   const lvl = level(myS.total);
 
   if (recentMonth !== month) { recentMonth = month; recentLimit = 5; billsOpen = false; }
-  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const sorted = entries.map((e) => ({ ...e, date: budgetDate(e) })).sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
   const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
   const nInc = sorted.length - nExp;
   const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
@@ -113,9 +115,9 @@ function render(el, { month }) {
   <div class="grid main-side">
     <div class="stack">
       <div class="grid cols-4 kpis">
-        <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas</span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></div>
-        <div class="card kpi"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas</span><span class="k-value num" data-count="${t.expense}">${money(t.expense)}</span>
-          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span></div>
+        <button type="button" class="card kpi kpi-btn" data-kpi="income" aria-label="Ver as receitas de ${esc(monthName(month))} em detalhe"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></button>
+        <button type="button" class="card kpi kpi-btn" data-kpi="expense" aria-label="Ver as despesas de ${esc(monthName(month))} em detalhe, com os cartões"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.expense}">${money(t.expense)}</span>
+          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span>${cardCents ? `<span class="k-card">💳 inclui ${money(cardCents)} do cartão</span>` : ''}</button>
         <div class="card kpi dark"><span class="k-label">Saldo do mês</span><span class="k-value num" data-count="${t.balance}">${money(t.balance)}</span><span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></div>
         <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
       </div>
@@ -209,7 +211,7 @@ let recentLimit = 5;
 
 /** Lista de lançamentos do mês + botões mais/menos (redesenhada sozinha, sem mexer no resto da página). */
 function recentData(month) {
-  const sorted = [...monthEntries(state, month)].sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const sorted = monthEntries(state, month).map((e) => ({ ...e, date: budgetDate(e) })).sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
   const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
   return { recent: shown.slice(0, recentLimit), total: shown.length };
 }
@@ -356,6 +358,8 @@ mountPage({
       el.addEventListener('click', (e) => {
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });
+        const k = e.target.closest('[data-kpi]');
+        if (k) return k.dataset.kpi === 'income' ? openIncomeDetail(currentMonth()) : openExpenseDetail(currentMonth());
         const box = e.target.closest('[data-bill]');
         if (box) {
           const b = lastBills[Number(box.dataset.bill)];

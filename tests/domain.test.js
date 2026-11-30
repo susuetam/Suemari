@@ -149,3 +149,24 @@ test('receita todo dia X entra em todos os meses', async () => {
   assert.equal(monthEntries(state, '2026-12', 'income')[0].date, '2026-12-05');
   void totals;
 });
+
+test('cartão pesa nas Despesas no mês da compra; contas e faturas seguem o vencimento', async () => {
+  const { monthEntries, dueEntries, totals, cardInvoices } = await load();
+  const card = { limitCents: 500000, closingDay: 3, dueDay: 10, paidInvoices: {}, advances: [] };
+  const state = {
+    today: '2026-11-26', goals: [], cards: { itau: card },
+    transactions: [
+      base({ id: 'tv', amountCents: 90000, paymentMethod: 'credito', card: 'itau', installments: 3, date: '2026-11-20', cardDueDate: '2026-12-10' }),
+      base({ id: 'nf', amountCents: 5590, paymentMethod: 'credito', card: 'itau', recurrence: 'mensal', type: 'fixo', date: '2026-11-12', cardDueDate: '2026-12-10' }),
+      base({ id: 'pix', amountCents: 1000, date: '2026-11-05' }),
+    ],
+  };
+  const exp = (ym) => totals(monthEntries(state, ym)).expense;
+  assert.equal(exp('2026-11'), 1000 + 30000 + 5590, 'compra de novembro conta em novembro');
+  assert.equal(exp('2026-12'), 30000 + 5590);
+  assert.equal(exp('2027-01'), 30000 + 5590);
+  assert.equal(monthEntries(state, '2026-11').find((e) => e.tx.id === 'tv').bdate, '2026-11-20');
+  assert.equal(monthEntries(state, '2026-12').find((e) => e.tx.id === 'tv').bdate, '2026-12-20');
+  assert.equal(dueEntries(state, '2026-11', 'expense').length, 1, 'a fatura de dezembro não vence em novembro');
+  assert.equal(cardInvoices(state, 'itau', '2026-12', 1)[0].total, 30000 + 5590, 'fatura continua pelo vencimento');
+});

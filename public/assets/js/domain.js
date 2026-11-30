@@ -7,8 +7,12 @@ import { funPointEvents } from './fun.js';
 // Competência: em que mês cada lançamento pesa
 // ---------------------------------------------------------------------------
 /**
- * Compras no cartão de crédito entram no mês da fatura (vencimento do cartão),
- * divididas pelas parcelas. O resto (Pix, débito, receitas…) entra no mês da data.
+ * Cada entrada tem dois meses:
+ * - `ym`: o mês da cobrança. No cartão é o mês da fatura (vencimento), dividido pelas parcelas.
+ *   É a identidade da ocorrência (pago, valor ajustado, mês pulado) e o que as faturas e contas usam.
+ * - `bym`/`bdate`: o mês e o dia em que o gasto pesa no orçamento. No cartão é o mês da compra
+ *   (parcela 2 = mês seguinte à compra…), para o gasto aparecer em Despesas no mês em que aconteceu.
+ *   Fora do cartão é igual a `ym`/`date`.
  */
 const AUTO_METHODS = new Set(['pix_auto', 'debito_auto']);
 export const isAuto = (tx) => AUTO_METHODS.has(tx.paymentMethod);
@@ -57,11 +61,13 @@ export function entriesFor(tx, horizon = null) {
   // (sem data de fim, gera até o "horizonte": 12 meses à frente de hoje).
   if (tx.kind === 'expense' && tx.paymentMethod === 'credito' && tx.recurrence === 'mensal' && tx.cardDueDate) {
     const start = ymOf(tx.cardDueDate);
+    const lag = monthsApart(ymOf(tx.date), start);
     const last = tx.endMonth || horizon || addMonths(start, 24);
     const out = [];
     for (let ym = start, i = 0; ym <= last && i < 600; ym = addMonths(ym, 1), i++) {
       if (tx.skipMonths?.includes(ym)) continue;
-      out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
+      const bym = addMonths(ym, -lag);
+      out.push({ tx, ym, date: sameDayIn(tx.cardDueDate, ym), bym, bdate: sameDayIn(tx.date, bym), cents: monthCents(tx, ym), inst: i + 1, n: 1, monthly: true, custom: tx.monthAmounts?.[ym] != null });
     }
     return out;
   }
@@ -70,13 +76,25 @@ export function entriesFor(tx, horizon = null) {
     const per = Math.floor(tx.amountCents / n);
     const rest = tx.amountCents - per * n;
     const firstYm = ymOf(tx.cardDueDate);
+    const buyYm = ymOf(tx.date);
     return Array.from({ length: n }, (_, i) => {
       const ym = addMonths(firstYm, i);
-      return { tx, ym, date: sameDayIn(tx.cardDueDate, ym), cents: per + (i === 0 ? rest : 0), inst: i + 1, n };
+      const bym = addMonths(buyYm, i);
+      return { tx, ym, date: sameDayIn(tx.cardDueDate, ym), bym, bdate: i === 0 ? tx.date : sameDayIn(tx.date, bym), cents: per + (i === 0 ? rest : 0), inst: i + 1, n };
     });
   }
   return [{ tx, ym: ymOf(tx.date), date: tx.date, cents: tx.amountCents, inst: 1, n: 1 }];
 }
+
+/** Meses entre dois 'AAAA-MM' (b − a). */
+function monthsApart(a, b) {
+  const [ya, ma] = a.split('-').map(Number);
+  const [yb, mb] = b.split('-').map(Number);
+  return Math.max(0, (yb - ya) * 12 + (mb - ma));
+}
+/** Mês e dia em que a entrada pesa no orçamento (cartão: mês da compra). */
+export const budgetYm = (e) => e.bym || e.ym;
+export const budgetDate = (e) => e.bdate || e.date;
 
 export const isMonthly = (tx) => tx.recurrence === 'mensal' && (isAuto(tx) || tx.paymentMethod === 'credito' || isRecurringIncome(tx));
 /** Cobrança mensal (assinatura no cartão ou automática) ainda valendo no mês informado. */
@@ -98,7 +116,12 @@ export function allEntries(state) {
   return list;
 }
 
+/** Lançamentos que pesam no orçamento do mês (no cartão, pelo mês da compra). */
 export const monthEntries = (state, ym, kind) =>
+  allEntries(state).filter((e) => budgetYm(e) === ym && (!kind || e.tx.kind === kind));
+
+/** Cobranças do mês (no cartão, pelo mês da fatura): base das contas a pagar. */
+export const dueEntries = (state, ym, kind) =>
   allEntries(state).filter((e) => e.ym === ym && (!kind || e.tx.kind === kind));
 
 export function totals(entries) {
@@ -122,7 +145,7 @@ export function sumBy(entries, keyFn) {
   return [...map.entries()].map(([key, cents]) => ({ key, cents })).sort((a, b) => b.cents - a.cents);
 }
 
-export const monthsWithData = (state) => [...new Set(allEntries(state).map((e) => e.ym))].sort();
+export const monthsWithData = (state) => [...new Set(allEntries(state).map(budgetYm))].sort();
 
 // ---------------------------------------------------------------------------
 // Metas
@@ -410,7 +433,7 @@ export function occurrence(tx, entry, today) {
 export function monthBills(state, ym) {
   const seen = new Set();
   const out = [];
-  for (const e of monthEntries(state, ym, 'expense')) {
+  for (const e of dueEntries(state, ym, 'expense')) {
     const tx = e.tx;
     if (tx.type !== 'fixo' && !tx.dueDate) continue;
     if (!isMonthly(tx) && tx.dueDate) continue; // contas com vencimento entram pelo mês do vencimento (abaixo)
