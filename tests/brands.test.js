@@ -63,3 +63,13 @@ test('Google e Google One apontam para o ícone do google.com', async () => {
   assert.equal(brandOf('Google One')?.name, 'Google One');
   assert.equal(brandOf('Google')?.domain, 'google.com');
 });
+
+test('bancos de empréstimo reconhecidos (BMG, Facio, Pan, Caixa depois de "Empréstimo")', async () => {
+  const { brandOf } = await load();
+  assert.equal(brandOf('Empréstimo BMG')?.name, 'Banco BMG');
+  assert.equal(brandOf('Facio')?.domain, 'facio.com.br');
+  assert.equal(brandOf('Consignado Banco Pan')?.name, 'Banco Pan');
+  assert.equal(brandOf('Empréstimo Caixa')?.name, 'Caixa');
+  assert.equal(brandOf('Empréstimo Itaú')?.name, 'Itaú');
+  assert.equal(brandOf('Panificadora Real'), null);
+});
