@@ -1,4 +1,5 @@
 // Moldura das páginas internas: menu lateral, navegação inferior (celular), seletor de mês e botão "+".
+import './scrollfade.js';
 import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth, isCouple } from './store.js';
 import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';

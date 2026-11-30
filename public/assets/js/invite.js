@@ -1,3 +1,4 @@
+import { swapText } from './ui.js';
 // Cartão de compartilhar o convite do modo Casal (copiar, WhatsApp, compartilhar do celular).
 import { esc } from './fmt.js';
 
@@ -23,12 +24,14 @@ export function bindShareInvite(root) {
     if (copy) {
       try {
         await navigator.clipboard.writeText(box.dataset.link);
-        copy.textContent = 'Copiado ✓';
+        const was = copy.textContent;
+        swapText(copy, 'Copiado ✓');
+        setTimeout(() => copy.isConnected && swapText(copy, was), 2200);
       } catch {
         const input = box.querySelector('.is-url');
         input.focus();
         input.select();
-        copy.textContent = 'Selecionado: copie';
+        swapText(copy, 'Selecionado: copie');
       }
       setTimeout(() => (copy.textContent = 'Copiar link'), 2200);
     }

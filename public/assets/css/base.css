@@ -18,7 +18,7 @@
   --lime-soft: #f1fcd2;
   --muted: #5c5c5c;
   --muted-2: #8a8a86;
-  --border: #e7e7e4;
+  --border: rgba(10, 10, 10, .095);
 
   /* identidade das pessoas (paleta validada para daltonismo) */
   --sue: #257de0;
@@ -303,7 +303,7 @@ html[data-theme="dark"] {
   --bg-2: #242424;
   --muted: #a7a7a1;
   --muted-2: #7e7e78;
-  --border: #2a2a2a;
+  --border: rgba(255, 255, 255, .1);
   --hover: #1d1d1d;
   --baseline: #3c3c3c;
   --bar-2: #8d8d87;

@@ -2,7 +2,7 @@
 import { state, setSpace, clearCache } from './store.js';
 import { api } from './api.js';
 import { esc, dateLabel } from './fmt.js';
-import { modal, toast, toastError, confetti, confirmDialog, shake } from './ui.js';
+import { modal, toast, toastError, confetti, confirmDialog, shake, swapText } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { shareInviteHtml, bindShareInvite } from './invite.js';
 
@@ -197,7 +197,7 @@ export function bindSpaceCard(el, rerender) {
     const cp = e.target.closest('[data-copy-reset]');
     if (cp) {
       const input = cp.previousElementSibling;
-      try { await navigator.clipboard.writeText(input.value); cp.textContent = 'Copiado ✓'; } catch { input.select(); }
+      try { await navigator.clipboard.writeText(input.value); const was = cp.textContent; swapText(cp, 'Copiado ✓'); setTimeout(() => cp.isConnected && swapText(cp, was), 2200); } catch { input.select(); }
     }
   });
 }

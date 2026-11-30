@@ -133,6 +133,18 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   return { root, close };
 }
 
+/** Troca com desfoque: o texto antigo some desfocando e o novo aparece entrando em foco. */
+export function swapText(el, text) {
+  if (!el) return;
+  if (document.documentElement.classList.contains('reduce-motion') || !el.animate) { el.textContent = text; return; }
+  const out = el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(4px)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+  out.onfinish = () => {
+    el.textContent = text;
+    out.cancel();
+    el.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'scale(.96)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  };
+}
+
 /** Exagero: um tremidinho curto quando algo foi recusado (senha/código errado). */
 export function shake(el) {
   if (!el || document.documentElement.classList.contains('reduce-motion')) return;
