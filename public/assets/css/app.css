@@ -2719,3 +2719,10 @@ html[data-theme="dark"] .toast { background: color-mix(in srgb, var(--paper) 84%
 html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in srgb, var(--paper) 88%, #fff); }
 /* logo já conhecido: aparece sem a transição (nada de desenho piscando antes) */
 .bi.logo-ok.now .bi-logo { transition: none; opacity: 1; }
+
+/* Cartões: a faixa de cima usa as mesmas colunas da de baixo, então "Todos os cartões"
+   fica exatamente alinhado (mesma largura e mesma borda) com o "Limite disponível" */
+.cards-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; }
+.cards-top > .card-switch { justify-self: start; min-width: 0; max-width: 100%; }
+.cards-top > .cards-total { width: 100%; border-radius: var(--radius); padding: 1rem 1.3rem 1.05rem; }
+@media (max-width: 900px) { .cards-top { grid-template-columns: minmax(0, 1fr); } }
