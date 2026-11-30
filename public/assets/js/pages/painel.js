@@ -1,7 +1,7 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
 import { state, partner, category, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
-import { monthEntries, budgetDate, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
+import { monthEntries, budgetDate, cardSplit, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
@@ -77,8 +77,9 @@ function render(el, { month }) {
   const toCopy = fixedToCopy(state, addMonths(month, -1), month);
   const hasAny = state.transactions.length > 0;
 
-  const cardCents = entries.reduce((x, e) => x + (e.tx.kind === 'expense' && e.tx.paymentMethod === 'credito' && e.tx.card ? e.cents : 0), 0);
-  const offCents = t.expense - cardCents;
+  const sp = cardSplit(state, month);
+  const cardCents = sp.pending; // o que ainda falta pagar nos cartões (adiantamentos já abatidos)
+  const offCents = t.expense - cardCents; // fora do cartão + o que já foi adiantado
   const expDelta = prev.expense ? (t.expense - prev.expense) / prev.expense : null;
   const lead = !couple || myS.month === otS.month ? null : myS.month > otS.month ? me : other;
   const totalPts = myS.month + otS.month;
@@ -118,7 +119,7 @@ function render(el, { month }) {
       <div class="grid cols-4 kpis">
         <button type="button" class="card kpi kpi-btn" data-kpi="income" aria-label="Ver as receitas de ${esc(monthName(month))} em detalhe"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></button>
         <button type="button" class="card kpi kpi-btn" data-kpi="expense" aria-label="Ver as despesas de ${esc(monthName(month))} em detalhe, com os cartões"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${offCents}">${money(offCents)}</span>
-          ${cardCents ? `<span class="k-sum"><span>${money(offCents)}</span> + <span>💳 ${money(cardCents)}</span> = <b>${money(t.expense)}</b></span>` : `<span class="k-sum">sem compras no cartão</span>`}
+          ${cardCents ? `<span class="k-sum"><span>${money(offCents)}</span> + <span>💳 ${money(cardCents)}</span> = <b>${money(t.expense)}</b></span>` : `<span class="k-sum">${sp.bought ? '💳 cartões já pagos' : 'sem compras no cartão'}</span>`}${sp.paid ? `<span class="k-sum k-adv">⚡ ${money(sp.paid)} do cartão já adiantado</span>` : ''}
           <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span></button>
         <button type="button" class="card kpi kpi-btn dark" data-kpi="balance" aria-label="Ver o saldo de ${esc(monthName(month))} em detalhe, com e sem os cartões"><span class="k-label">Saldo do mês<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income - offCents}">${money(t.income - offCents)}</span>
           ${cardCents ? `<span class="k-sum">com 💳 cartões: <b>${money(t.balance)}</b></span>` : ''}

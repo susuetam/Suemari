@@ -2653,3 +2653,11 @@ html.reduce-motion .kd-tb i { animation: none; }
 .kd-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .kd-links .btn { justify-content: center; }
 .kd-hero:focus { outline: none; }
+/* adiantamento de fatura abatido do cartão */
+.kd-card .kd-v { display: grid; justify-items: end; line-height: 1.2; }
+.kd-card .kd-v small { font-size: .7rem; font-weight: 700; color: var(--muted); }
+.kd-adv { margin: 0 0 .55rem; padding: .5rem .7rem; border-radius: 12px; background: var(--paper); display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.kd-adv span { color: var(--muted); font-weight: 700; }
+.kd-adv b { font-weight: 900; }
+.kpi .k-adv { color: var(--good); }
+.kpi.dark .k-adv { color: var(--lime); }

@@ -504,6 +504,36 @@ export function cardInvoices(state, key, fromYm, count) {
   });
 }
 
+/**
+ * Cartões nas Despesas do mês (pelo mês da compra), descontando o que já foi pago:
+ * adiantamentos de uma fatura (ou a fatura marcada como paga) abatem das compras daquela fatura,
+ * na proporção do que cada mês de compra pesa nela.
+ * → { cards:[{ key, bought, paid, pending, items }], bought, paid, pending }
+ */
+export function cardSplit(state, ym) {
+  const mine = monthEntries(state, ym, 'expense').filter((e) => e.tx.paymentMethod === 'credito' && e.tx.card);
+  const keys = [...new Set(mine.map((e) => e.tx.card))];
+  const cards = keys.map((key) => {
+    const card = state.cards?.[key] || {};
+    const items = mine.filter((e) => e.tx.card === key);
+    const bought = items.reduce((s, e) => s + e.cents, 0);
+    let paid = 0;
+    for (const inv of new Set(items.map((e) => e.ym))) {
+      const all = allEntries(state).filter((e) => e.tx.kind === 'expense' && e.tx.paymentMethod === 'credito' && e.tx.card === key && e.ym === inv);
+      const total = all.reduce((s, e) => s + e.cents, 0);
+      if (!total) continue;
+      const adv = (card.advances || []).filter((a) => a.ym === inv).reduce((s, a) => s + a.amountCents, 0);
+      const covered = card.paidInvoices?.[inv] ? total : Math.min(total, adv);
+      const here = items.filter((e) => e.ym === inv).reduce((s, e) => s + e.cents, 0);
+      paid += Math.round((covered * here) / total);
+    }
+    paid = Math.min(paid, bought);
+    return { key, bought, paid, pending: bought - paid, items };
+  }).sort((a, b) => b.bought - a.bought);
+  const add = (k) => cards.reduce((s, c) => s + c[k], 0);
+  return { cards, bought: add('bought'), paid: add('paid'), pending: add('pending') };
+}
+
 export function cardUsage(state, key) {
   const card = state.cards?.[key];
   if (!card) return null;

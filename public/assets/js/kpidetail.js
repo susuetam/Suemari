@@ -1,6 +1,6 @@
 // Detalhe dos cards Receitas e Despesas do Painel: tocar no card abre uma janela com tudo destrinchado.
 import { state, category, method, ownerInfo, isCouple } from './store.js';
-import { monthEntries, totals, sumBy, budgetDate, isMonthly, monthBills } from './domain.js';
+import { monthEntries, totals, sumBy, budgetDate, isMonthly, monthBills, cardSplit } from './domain.js';
 import { esc, money, pct, monthName, monthShort, addMonths, ymOf, dateShort, daysInMonth } from './fmt.js';
 import { openTxForm } from './txform.js';
 import { modal } from './ui.js';
@@ -91,7 +91,10 @@ export function openExpenseDetail(month) {
   const prev = totals(monthEntries(state, addMonths(month, -1))).expense;
   const onCard = list.filter(isCard);
   const offCard = list.filter((e) => !isCard(e));
-  const cardTotal = sum(onCard);
+  const sp = cardSplit(state, month);
+  const cardTotal = sp.bought;
+  const pending = sp.pending;
+  const advanced = sp.paid;
   const estimated = sum(list.filter((e) => e.tx.precision === 'estimado'));
   const fixed = sum(list.filter((e) => e.tx.type === 'fixo' || isMonthly(e.tx)));
   const income = totals(monthEntries(state, month)).income;
@@ -101,14 +104,8 @@ export function openExpenseDetail(month) {
   const perDay = days ? variable / days : 0;
 
   // por cartão: quanto foi comprado no mês e em que fatura vai cair
-  const byCard = new Map();
-  for (const e of onCard) {
-    const k = e.tx.card;
-    if (!byCard.has(k)) byCard.set(k, { key: k, items: [] });
-    byCard.get(k).items.push(e);
-  }
-  const cards = [...byCard.values()].map((c) => ({ ...c, cents: sum(c.items), look: lookOf(c.key), dues: [...new Set(c.items.map((e) => e.ym))].sort() })).sort((a, b) => b.cents - a.cents);
-  const parts = [{ label: 'Pix, débito e boletos', cents: sum(offCard), color: 'var(--expense)' }, ...cards.map((c) => ({ label: c.look.name, cents: c.cents, color: cardColor(c.key) }))];
+  const cards = sp.cards.map((c) => ({ ...c, cents: c.bought, look: lookOf(c.key), dues: [...new Set(c.items.map((e) => e.ym))].sort() }));
+  const parts = [{ label: 'Pix, débito e boletos', cents: sum(offCard), color: 'var(--expense)' }, { label: 'Já adiantado no cartão', cents: advanced, color: '#f5b400' }, ...cards.map((c) => ({ label: `${c.look.name} a pagar`, cents: c.pending, color: cardColor(c.key) }))];
 
   const methods = sumBy(offCard, (e) => e.tx.paymentMethod).map((m) => { const x = method(m.key); return { label: x.label, emoji: x.emoji, cents: m.cents, color: 'var(--expense)' }; });
   const cats = sumBy(list, (e) => e.tx.category).slice(0, 6).map((c) => ({ ...category('expense', c.key), cents: c.cents, color: 'var(--expense)' }));
@@ -117,16 +114,17 @@ export function openExpenseDetail(month) {
   const cardBlock = (c) => `<details class="kd-card">
       <summary><span class="kd-swatch" style="background:${c.look.grad}" aria-hidden="true"></span>
         <span class="kd-who"><b>${esc(c.look.name)}</b><small>${c.items.length} ${c.items.length === 1 ? 'compra' : 'compras'} · fatura de ${c.dues.map((y) => esc(monthName(y).toLowerCase())).join(' e ')}</small></span>
-        <b class="kd-v num">${money(c.cents)}</b></summary>
+        <span class="kd-v"><b class="num">${money(c.pending)}</b>${c.paid ? `<small>${c.pending ? 'falta pagar' : 'tudo pago ✅'}</small>` : ''}</span></summary>
+      ${c.paid ? `<p class="kd-adv"><span>${money(c.bought)} em compras</span><span>− ⚡ ${money(c.paid)} já ${state.cards?.[c.key]?.paidInvoices && c.pending === 0 ? 'pago' : 'adiantado'}</span><b>= ${money(c.pending)} falta pagar</b></p>` : ''}
       <ul class="kd-list">${c.items.map((e) => line(e, { sub: `fatura ${esc(monthShort(e.ym))}` })).join('')}</ul>
     </details>`;
 
   const body = !list.length
     ? `<div class="kd-empty"><span aria-hidden="true">🌵</span><p>Nenhum gasto em ${esc(monthName(month))} ainda.</p><button class="btn btn-primary" data-close data-kd-new="expense">💸 Lançar um gasto</button></div>`
-    : `${hero(`Despesas de ${esc(monthName(month))}${cardTotal ? ' · sem os cartões' : ''}`, total - cardTotal, `${cardTotal ? `com 💳 cartões: <b class="num">${money(total)}</b><br>` : ''}${delta(total, prev, { goodWhenUp: false })}`, 'expense')}
-    <p class="kd-sum">${cardTotal ? `<span>${money(sum(offCard))} <small>fora do cartão</small></span><i>+</i><span>${money(cardTotal)} <small>no cartão</small></span><i>=</i><b>${money(total)}</b>` : `<span>Nada no cartão em ${esc(monthName(month))}.</span>`}</p>
+    : `${hero(`Despesas de ${esc(monthName(month))}${pending ? ' · sem o que falta no cartão' : ''}`, total - pending, `${pending ? `com 💳 cartões: <b class="num">${money(total)}</b><br>` : ''}${delta(total, prev, { goodWhenUp: false })}`, 'expense')}
+    <p class="kd-sum">${cardTotal ? `<span>${money(sum(offCard))} <small>fora do cartão</small></span>${advanced ? `<i>+</i><span>⚡ ${money(advanced)} <small>já adiantado</small></span>` : ''}<i>+</i><span>💳 ${money(pending)} <small>falta pagar no cartão</small></span><i>=</i><b>${money(total)}</b>` : `<span>Nada no cartão em ${esc(monthName(month))}.</span>`}</p>
     <div class="kd-stats">
-      ${stat('💳', 'No cartão', money(cardTotal), total ? `${pct(cardTotal / total)} do total` : '')}
+      ${stat('💳', 'Falta no cartão', money(pending), advanced ? `${money(cardTotal)} em compras − ${money(advanced)} adiantado` : total ? `${pct(cardTotal / total)} do total` : '')}
       ${stat('📌', 'Fixas', money(fixed), total ? `${pct(fixed / total)} do total` : '')}
       ${stat('☕', 'Dia a dia', `${money(perDay)}/dia`, `${days} ${days === 1 ? 'dia' : 'dias'} · só variáveis`)}
       ${stat('⚖️', 'Da renda', income ? pct(total / income) : '—', income ? (total <= income ? `sobra ${money(income - total)}` : `passou ${money(total - income)}`) : 'sem receitas')}
@@ -148,9 +146,11 @@ export function openExpenseDetail(month) {
 export function openBalanceDetail(month) {
   const all = monthEntries(state, month);
   const t = totals(all);
-  const card = sum(all.filter((e) => e.tx.kind === 'expense' && isCard(e)));
-  const off = t.expense - card;
-  const noCard = t.income - off;
+  const sp = cardSplit(state, month);
+  const card = sp.pending;
+  const adv = sp.paid;
+  const off = t.expense - sp.bought;
+  const noCard = t.income - off - adv;
   const prevT = totals(monthEntries(state, addMonths(month, -1)));
   const isCurrent = month === ymOf(state.today);
   const left = isCurrent ? daysInMonth(month) - Number(state.today.slice(8)) + 1 : 0;
@@ -167,8 +167,9 @@ export function openBalanceDetail(month) {
       <ul class="kd-eqs">
         ${row('', '💰 Receitas', t.income, 'inc')}
         ${row('−', '💸 Despesas fora do cartão', off, 'exp')}
+        ${adv ? row('−', '⚡ Já adiantado no cartão', adv, 'exp') : ''}
         ${row('=', '<b>Saldo sem os cartões</b>', noCard, 'sub')}
-        ${card ? row('−', '💳 Compras no cartão', card, 'exp') : ''}
+        ${card ? row('−', '💳 Falta pagar nos cartões', card, 'exp') : ''}
         ${card ? row('=', '<b>Saldo com os cartões</b>', t.balance, `tot ${tone}`) : ''}
       </ul></section>
     <div class="kd-stats">
@@ -178,7 +179,7 @@ export function openBalanceDetail(month) {
       ${stat('🧾', 'Contas a pagar', money(billsToPay), billsOpen.length ? `${billsOpen.length} ${billsOpen.length === 1 ? 'conta aberta' : 'contas abertas'}` : 'tudo pago ✅')}
     </div>
     ${isCurrent && left > 0 ? `<p class="kd-note kd-free">${free > 0 ? `Dá para gastar <b>${money(Math.floor(free / left))}</b> por dia nos ${left} ${left === 1 ? 'dia que falta' : 'dias que faltam'} e ainda fechar no azul.` : `O mês já fechou no vermelho em <b>${money(-free)}</b>. Segurar os gastos nos ${left} ${left === 1 ? 'dia que falta' : 'dias que faltam'} ajuda.`}</p>` : ''}
-    <section class="kd-sec"><h3>📊 Receitas × despesas</h3>${splitBar([{ label: 'Fora do cartão', cents: off, color: 'var(--expense)' }, { label: 'Cartões', cents: card, color: '#ff8a2a' }, { label: 'Sobra', cents: Math.max(0, t.balance), color: 'var(--income)' }].filter((p2) => p2.cents))}</section>
+    <section class="kd-sec"><h3>📊 Receitas × despesas</h3>${splitBar([{ label: 'Fora do cartão', cents: off, color: 'var(--expense)' }, { label: 'Já adiantado', cents: adv, color: '#f5b400' }, { label: 'Falta no cartão', cents: card, color: '#ff8a2a' }, { label: 'Sobra', cents: Math.max(0, t.balance), color: 'var(--income)' }].filter((p2) => p2.cents))}</section>
     <section class="kd-sec"><h3>📈 Saldo nos últimos 6 meses</h3>${trend(month, 'balance')}</section>
     <div class="kd-links"><button class="btn btn-soft" data-kd-go="income">💰 Ver receitas</button><button class="btn btn-soft" data-kd-go="expense">💸 Ver despesas</button></div>`;
   openSheet('🪙 Saldo do mês', body, month);

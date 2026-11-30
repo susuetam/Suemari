@@ -170,3 +170,22 @@ test('cartão pesa nas Despesas no mês da compra; contas e faturas seguem o ven
   assert.equal(dueEntries(state, '2026-11', 'expense').length, 1, 'a fatura de dezembro não vence em novembro');
   assert.equal(cardInvoices(state, 'itau', '2026-12', 1)[0].total, 30000 + 5590, 'fatura continua pelo vencimento');
 });
+
+test('adiantamento abate do cartão nas Despesas, sem mudar o total do mês', async () => {
+  const { cardSplit, monthEntries, totals } = await load();
+  const card = { closingDay: 3, dueDay: 10, paidInvoices: {}, advances: [{ id: 'a', ym: '2026-12', amountCents: 11100, date: '2026-11-28', createdAt: '2026-11-28T10:00:00Z' }] };
+  const state = {
+    today: '2026-11-29', goals: [], cards: { picpay: card },
+    transactions: [
+      base({ id: 'x', amountCents: 20000, paymentMethod: 'credito', card: 'picpay', date: '2026-11-10', cardDueDate: '2026-12-10' }),
+      base({ id: 'y', amountCents: 12000, paymentMethod: 'credito', card: 'picpay', date: '2026-11-20', cardDueDate: '2026-12-10' }),
+    ],
+  };
+  const sp = cardSplit(state, '2026-11');
+  assert.equal(sp.bought, 32000);
+  assert.equal(sp.paid, 11100);
+  assert.equal(sp.pending, 20900);
+  assert.equal(totals(monthEntries(state, '2026-11')).expense, 32000, 'o total gasto não muda');
+  card.paidInvoices['2026-12'] = { at: '2026-12-10' };
+  assert.equal(cardSplit(state, '2026-11').pending, 0, 'fatura paga: nada falta');
+});
