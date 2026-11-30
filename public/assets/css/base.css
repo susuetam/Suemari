@@ -115,7 +115,7 @@ p { margin: 0; }
   transition: border-color .15s, box-shadow .15s;
 }
 textarea.input { resize: vertical; min-height: 76px; }
-.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(198, 244, 50, .55); }
+.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 55%, transparent); }
 .input.invalid { border-color: var(--bad); box-shadow: 0 0 0 4px var(--bad-soft); }
 .money-input { position: relative; }
 .money-input span { position: absolute; left: .95rem; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--muted); }

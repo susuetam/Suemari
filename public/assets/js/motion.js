@@ -9,6 +9,15 @@
   var PALETTE_META = {"areia": ["#f1e7d4", "#17120b"], "lavanda": ["#ebe5fb", "#110d22"], "oceano": ["#e3eff9", "#081120"], "floresta": ["#e4f1e6", "#07130c"], "neblina": ["#dce8e7", "#0d1518"], "pessego": ["#fbe9df", "#170e0a"], "ameixa": ["#f7e6ee", "#170a12"], "classico": ["#f4f4f2", "#0c0c0c"]};
   var palette = 'classico';
   try { palette = localStorage.getItem('suemari:palette') || 'classico'; } catch (e) { /* ok */ }
+  // paleta personalizada: as regras já calculadas ficam guardadas e entram antes da página aparecer
+  if (palette === 'custom') {
+    try {
+      var css = localStorage.getItem('suemari:customcss');
+      PALETTE_META.custom = JSON.parse(localStorage.getItem('suemari:custommeta') || 'null');
+      if (css && PALETTE_META.custom) { var st = document.createElement('style'); st.id = 'pal-custom'; st.textContent = css; document.head.appendChild(st); }
+      else palette = 'classico';
+    } catch (e) { palette = 'classico'; }
+  }
   if (!PALETTE_META[palette]) palette = 'classico';
   window.SUEMARI_PALETTE_META = PALETTE_META;
   function applyTheme() {

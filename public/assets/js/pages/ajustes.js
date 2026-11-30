@@ -7,12 +7,34 @@ import { reminderCardHtml, bindReminderCard } from '../reminders.js';
 import { esc } from '../fmt.js';
 import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
-import { setTheme, themePref, PALETTES, palettePref, setPalette } from '../theme.js';
+import { setTheme, themePref, PALETTES, palettePref, setPalette, customPref, customVars, setCustomPalette, validHex, normHex } from '../theme.js';
 import { mountMerchantManager } from '../merchants.js';
 
 const AVATARS = ['@pato1', '@pato2', '🦊', '🐼', '🐱', '🐶', '🦁', '🐯', '🐨', '🐸', '🦄', '🐙', '🦋', '🌻', '🌵', '🍓', '🥑', '⭐', '🌙', '🔥', '💎', '🎧'];
 let avatar;
-const SCALES = [[0.9, 'Menor'], [1, 'Padrão'], [1.1, 'Grande'], [1.2, 'Maior'], [1.3, 'Enorme']];
+const SCALES = [[0.9, '90%'], [1, '100%'], [1.1, '110%'], [1.2, '120%'], [1.3, '130%']];
+
+// Paleta personalizada: duas cores em hex (fundo e destaque)
+const prevHtml = (pv) => `<span class="pal-prevs"><span class="pal-prev" style="--pv-bg:${pv.L[0]};--pv-paper:${pv.L[1]};--pv-dot:${pv.L[2]};--pv-acc:${pv.acc}"><i></i></span><span class="pal-prev" style="--pv-bg:${pv.D[0]};--pv-paper:${pv.D[1]};--pv-dot:${pv.D[2]};--pv-acc:${pv.acc}"><i></i></span></span>`;
+const customPrev = (c) => { const v = customVars(c); return prevHtml({ ...v.preview, acc: v.accent }); };
+function customOpt() {
+  return `<button type="button" class="pal-opt" role="radio" aria-checked="${palettePref() === 'custom'}" data-palette-custom>
+    <span id="pc-prev">${customPrev(customPref())}</span><b>Personalizada</b><small>as suas duas cores</small></button>`;
+}
+function customForm() {
+  const c = customPref();
+  const row = (k, label, hint) => `<div class="pc-row">
+      <label for="pc-${k}-hex"><b>${label}</b><small>${hint}</small></label>
+      <input type="color" id="pc-${k}" value="${c[k]}" aria-label="Escolher ${label.toLowerCase()}">
+      <input class="input pc-hex" id="pc-${k}-hex" value="${c[k]}" maxlength="7" spellcheck="false" autocomplete="off" inputmode="text" aria-describedby="pc-note">
+    </div>`;
+  return `<div class="pc-form" id="pc-form" ${palettePref() === 'custom' ? '' : 'hidden'}>
+    ${row('bg', 'Cor do fundo', 'pinta o fundo e os cartões')}
+    ${row('accent', 'Cor de destaque', 'botões, marcações e o placar')}
+    <p class="hint" id="pc-note" aria-live="polite"></p>
+    <div class="row"><button type="button" class="btn btn-lime" data-pc-apply>Usar estas cores</button><button type="button" class="btn btn-ghost" data-pc-reset>Voltar ao padrão</button></div>
+  </div>`;
+}
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 const curScale = () => { try { return Number(localStorage.getItem('suemari:scale')) || 1; } catch { return 1; } };
 const motionPref = () => { try { return localStorage.getItem('suemari:motion') || 'ligadas'; } catch { return 'ligadas'; } };
@@ -74,12 +96,14 @@ function render(el) {
       </div>
       <div class="card settings-section" id="paleta">
         <h3>🖌️ Paleta de cores</h3>
-        <p class="small muted">Muda o fundo e os cartões do app. Combina com o claro e o escuro; o verde-limão do Suemari continua em todas. Vale só para este aparelho.</p>
+        <p class="small muted">Muda o fundo e os cartões do app, no claro e no escuro. Na personalizada você escolhe também a cor de destaque, que substitui o verde-limão. Vale só para este aparelho.</p>
         <div class="pal-grid" role="radiogroup" aria-label="Paleta de cores">
           ${PALETTES.map(([k, n, d, L, D]) => `<button type="button" class="pal-opt" role="radio" aria-checked="${palettePref() === k}" data-palette-pick="${k}">
             <span class="pal-prevs"><span class="pal-prev" style="--pv-bg:${L[0]};--pv-paper:${L[1]};--pv-dot:${L[2]}"><i></i></span><span class="pal-prev" style="--pv-bg:${D[0]};--pv-paper:${D[1]};--pv-dot:${D[2]}"><i></i></span></span>
             <b>${n}</b><small>${d}</small></button>`).join('')}
+          ${customOpt()}
         </div>
+        ${customForm()}
       </div>
       <div class="card settings-section" id="tamanho">
         <h3>🔍 Tamanho da tela</h3>
@@ -87,7 +111,7 @@ function render(el) {
         <div class="seg scale-seg" role="radiogroup" aria-label="Tamanho da tela">
           ${SCALES.filter(([v]) => v >= 1 || !coarse()).map(([v, l]) => `<input type="radio" id="sc-${String(v).replace('.', '')}" name="uiscale" value="${v}" ${Math.abs(curScale() - v) < 0.001 ? 'checked' : ''}><label for="sc-${String(v).replace('.', '')}"><span style="font-size:${0.78 * v}rem">A</span>${l}</label>`).join('')}
         </div>
-        <p class="hint">Se algo ficar grande demais, é só voltar para “Padrão”.</p>
+        <p class="hint">100% é o tamanho normal. Se algo ficar grande demais, é só voltar para ele.</p>
       </div>
       <div class="card settings-section" id="logos">
         <h3>🏷️ Logos das lojas</h3>
@@ -176,12 +200,67 @@ mountPage({
       el.querySelector('#sp-b').textContent = `${100 - v}%`;
       el.querySelector('#sp-bar').style.setProperty('--pa', `${v}%`);
     });
+    const readCustom = () => {
+      const out = {};
+      for (const k of ['bg', 'accent']) {
+        const hx = el.querySelector(`#pc-${k}-hex`);
+        out[k] = validHex(hx.value) ? normHex(hx.value) : el.querySelector(`#pc-${k}`).value;
+      }
+      return out;
+    };
+    const noteCustom = (c) => {
+      const v = customVars(c);
+      const note = el.querySelector('#pc-note');
+      note.textContent = v.accent !== normHex(c.accent)
+        ? `O destaque ficou um pouco mais claro (${v.accent}) para o texto em cima dele continuar legível.`
+        : '';
+      el.querySelector('#pc-prev').innerHTML = customPrev(c);
+    };
+    const applyCustom = (ev, announce) => {
+      const c = readCustom();
+      setCustomPalette(c, ev, () => el.querySelectorAll('[data-palette-pick], [data-palette-custom]').forEach((b) => b.setAttribute('aria-checked', String(b.hasAttribute('data-palette-custom')))));
+      noteCustom(c);
+      if (announce) toast('Cores aplicadas.', { emoji: '🎨' });
+    };
+    el.querySelector('#pc-form')?.addEventListener('input', (e) => {
+      const m = e.target.id.match(/^pc-(bg|accent)(-hex)?$/);
+      if (!m) return;
+      const [, k, isHex] = m;
+      const other = el.querySelector(isHex ? `#pc-${k}` : `#pc-${k}-hex`);
+      if (isHex) {
+        const ok = validHex(e.target.value);
+        e.target.setAttribute('aria-invalid', String(!ok && e.target.value.length >= 4));
+        if (!ok) return;
+        other.value = normHex(e.target.value);
+      } else { other.value = e.target.value; other.removeAttribute('aria-invalid'); }
+      const c = readCustom();
+      noteCustom(c);
+      // com a personalizada ativa, o app muda ao vivo enquanto a pessoa escolhe
+      if (document.documentElement.dataset.palette === 'custom') setCustomPalette(c);
+    });
+    noteCustom(customPref());
+
     el.addEventListener('click', async (e) => {
       const pp = e.target.closest('[data-palette-pick]');
       if (pp) {
         if (pp.getAttribute('aria-checked') === 'true') return;
         // a marcação muda junto com as cores, dentro do círculo (sem piscar)
-        setPalette(pp.dataset.palettePick, e, () => el.querySelectorAll('[data-palette-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === pp))));
+        setPalette(pp.dataset.palettePick, e, () => el.querySelectorAll('[data-palette-pick], [data-palette-custom]').forEach((b) => b.setAttribute('aria-checked', String(b === pp))));
+        el.querySelector('#pc-form').hidden = true;
+        return;
+      }
+      const pcOpt = e.target.closest('[data-palette-custom]');
+      if (pcOpt) {
+        el.querySelector('#pc-form').hidden = false;
+        if (pcOpt.getAttribute('aria-checked') !== 'true') applyCustom(e);
+        el.querySelector('#pc-bg-hex').focus({ preventScroll: true });
+        el.querySelector('#pc-form').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
+      if (e.target.closest('[data-pc-apply]')) { applyCustom(e, true); return; }
+      if (e.target.closest('[data-pc-reset]')) {
+        ['bg', 'accent'].forEach((k) => { const d = k === 'bg' ? '#7c5cff' : '#c6f432'; el.querySelector(`#pc-${k}`).value = d; el.querySelector(`#pc-${k}-hex`).value = d; });
+        applyCustom(e, true);
         return;
       }
       if (e.target.closest('[data-save-split]')) {

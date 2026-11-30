@@ -13,6 +13,83 @@ export const PALETTES = [
   ['pessego', 'Pêssego', 'laranjinha doce', ['#fbe9df', '#fff6f1', '#ff8a5c'], ['#170e0a', '#221510', '#ff8a5c']],
   ['ameixa', 'Ameixa', 'rosado e aconchegante', ['#f7e6ee', '#fff5f9', '#e5487d'], ['#170a12', '#22111c', '#e5487d']],
 ];
+// Paleta personalizada: a pessoa escolhe a cor do fundo e a cor de destaque (hex).
+// Do fundo sai um tom claro e um escuro; o destaque troca o verde-limão do app inteiro.
+export const CUSTOM_DEFAULT = { bg: '#7c5cff', accent: '#c6f432' };
+export const customPref = () => { try { return { ...CUSTOM_DEFAULT, ...JSON.parse(localStorage.getItem('suemari:custom') || '{}') }; } catch { return { ...CUSTOM_DEFAULT }; } };
+export const validHex = (v) => /^#?[0-9a-f]{6}$/i.test(String(v || '').trim()) || /^#?[0-9a-f]{3}$/i.test(String(v || '').trim());
+export function normHex(v) {
+  let h = String(v || '').trim().replace('#', '').toLowerCase();
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return `#${h}`;
+}
+function toHsl(hex) {
+  const n = parseInt(normHex(hex).slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  let h = 0, s = 0;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  return [h, s * 100, l * 100];
+}
+function hsl(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return `#${[f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+const lum = (hex) => {
+  const n = parseInt(normHex(hex).slice(1), 16);
+  const c = [16, 8, 0].map((sh) => { const v = ((n >> sh) & 255) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const rgba = (hex, a) => { const n = parseInt(normHex(hex).slice(1), 16); return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
+/** O destaque leva texto escuro por cima: se a cor for escura demais, clareia até ficar legível. */
+export function usableAccent(hex) {
+  const [h, s, l0] = toHsl(hex);
+  let l = l0, out = normHex(hex);
+  while (lum(out) < 0.32 && l < 92) { l += 2; out = hsl(h, s, l); }
+  return out;
+}
+export function customVars({ bg, accent }) {
+  const [h, s0] = toHsl(bg);
+  const s = Math.min(s0, 55), sd = Math.min(s0, 40);
+  const acc = usableAccent(accent);
+  const [ah, as, al] = toHsl(acc);
+  const light = { '--bg': hsl(h, s, 93), '--bg-2': hsl(h, s, 87), '--paper': hsl(h, Math.min(s, 40), 98.5), '--border': hsl(h, s * 0.7, 86), '--hover': hsl(h, s, 95.5), '--baseline': hsl(h, s * 0.6, 74), '--glass-bg': rgba(hsl(h, s, 98.5), 0.55), '--glow-a': rgba(normHex(bg), 0.26), '--glow-b': rgba(acc, 0.24) };
+  const dark = { '--bg': hsl(h, sd, 6.5), '--bg-2': hsl(h, sd, 15), '--paper': hsl(h, sd, 10.5), '--border': hsl(h, sd, 17), '--hover': hsl(h, sd, 13.5), '--baseline': hsl(h, sd * 0.7, 27), '--glow-a': rgba(normHex(bg), 0.16), '--glow-b': rgba(acc, 0.12) };
+  const ac = { '--lime': acc, '--lime-deep': hsl(ah, as, Math.max(al - 9, 30)), '--on-lime': '#0a0a0a' };
+  const decl = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(';');
+  const css = `html[data-palette="custom"]:not([data-theme="dark"]){${decl({ ...light, ...ac, '--lime-soft': hsl(ah, Math.min(as, 80), 94) })}}`
+    + `html[data-palette="custom"][data-theme="dark"]{${decl({ ...dark, ...ac, '--lime-soft': hsl(ah, Math.min(as, 60), 14) })}}`;
+  return { css, meta: [light['--bg'], dark['--bg']], accent: acc, preview: { L: [light['--bg'], light['--paper'], normHex(bg)], D: [dark['--bg'], dark['--paper'], normHex(bg)] } };
+}
+function injectCustom(v) {
+  let st = document.getElementById('pal-custom');
+  if (!st) { st = document.createElement('style'); st.id = 'pal-custom'; document.head.append(st); }
+  st.textContent = v.css;
+  window.SUEMARI_PALETTE_META = { ...(window.SUEMARI_PALETTE_META || {}), custom: v.meta };
+}
+/** Salva as duas cores e passa a usar a paleta personalizada. */
+export function setCustomPalette(colors, ev, onApply) {
+  const c = { bg: normHex(colors.bg), accent: normHex(colors.accent) };
+  const v = customVars(c);
+  try {
+    localStorage.setItem('suemari:custom', JSON.stringify(c));
+    localStorage.setItem('suemari:customcss', v.css);
+    localStorage.setItem('suemari:custommeta', JSON.stringify(v.meta));
+  } catch { /* ok */ }
+  const html = document.documentElement;
+  const apply = () => { injectCustom(v); try { localStorage.setItem('suemari:palette', 'custom'); } catch { /* ok */ } html.dataset.palette = 'custom'; paint(currentTheme()); onApply?.(); };
+  if (html.dataset.palette === 'custom') { apply(); return v; }
+  circleSwap(apply, ev, v.meta[currentTheme() === 'dark' ? 1 : 0]);
+  return v;
+}
+
 export const palettePref = () => { try { return localStorage.getItem('suemari:palette') || 'classico'; } catch { return 'classico'; } };
 const metaColor = (t) => (window.SUEMARI_PALETTE_META?.[document.documentElement.dataset.palette || 'classico'] || ['#f4f4f2', '#0c0c0c'])[t === 'dark' ? 1 : 0];
 
