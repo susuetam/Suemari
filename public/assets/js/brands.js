@@ -300,21 +300,48 @@ export function brandIcon(b, { size = '' , cls = '' } = {}) {
     ? `<text x="12" y="12" dy=".36em" text-anchor="middle" class="mono${b.mono.length > 2 ? ' three' : b.mono.length > 1 ? ' two' : ''}">${escText(b.mono)}</text>`
     : MOTIF[b.motif] || MOTIF.star;
   const name = escText(b.name);
-  const src = b.logo || (b.domain ? `/api/logo/${encodeURIComponent(b.domain)}` : '');
-  const logo = src && logosOn() ? `<img class="bi-logo" data-src="${src}" alt="" loading="lazy" decoding="async">` : '';
-  return `<span class="bi${b.auto ? ' auto' : ''}${logo ? ' has-logo' : ''}${cls ? ` ${cls}` : ''}" style="--bi-bg:${b.bg};--bi-fg:${b.fg}${size ? `;--bi-size:${size}` : ''}" role="img" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${art}</svg>${logo}</span>`;
+  let src = b.logo || (b.domain ? `/api/logo/${encodeURIComponent(b.domain)}` : '');
+  // logo que já carregou antes aparece direto, com o encaixe lembrado (sem o desenho piscar antes)
+  const k = src ? logoMemo(src) : null;
+  if (k === 'x') src = '';
+  const logo = src && logosOn() ? `<img class="bi-logo" src="${src}" alt="" decoding="async"${k ? '' : ' loading="lazy"'}>` : '';
+  const ready = logo && k ? ` logo-ok now${k === 'pad' ? ' logo-pad' : ''}` : '';
+  const bgk = logo && k && k !== 'pad' ? `;--logo-bg:${k}` : '';
+  return `<span class="bi${b.auto ? ' auto' : ''}${logo ? ' has-logo' : ''}${ready}${cls ? ` ${cls}` : ''}" style="--bi-bg:${b.bg};--bi-fg:${b.fg}${bgk}${size ? `;--bi-size:${size}` : ''}" role="img" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${art}</svg>${logo}</span>`;
 }
 
 // O próprio servidor do Suemari busca no site da empresa o maior ícone oficial e guarda em cache
 // (o celular não fala com o site da loja). Se não houver ícone bom, fica o desenho do app.
+// Memória dos logos: { src: 'pad' | 'rgb(...)' (cor da borda) | ['x', quando] (sem logo bom) }
+let MEMO = null;
+const memo = () => { if (!MEMO) { try { MEMO = JSON.parse(localStorage.getItem('suemari:logomemo') || '{}'); } catch { MEMO = {}; } } return MEMO; };
+let saveT = 0;
+const remember = (src, v) => {
+  memo()[src] = v;
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem('suemari:logomemo', JSON.stringify(MEMO)); } catch { /* ok */ } }, 400);
+};
+function logoMemo(src) {
+  if (typeof localStorage === 'undefined') return null;
+  const v = memo()[src];
+  if (Array.isArray(v)) return Date.now() - v[1] < 3 * 864e5 ? 'x' : null; // tenta de novo depois de 3 dias
+  return v || null;
+}
+
 export const logosOn = () => { try { return localStorage.getItem('suemari:logos') !== 'off'; } catch { return true; } };
 if (typeof document !== 'undefined' && !globalThis.__suemariLogoErr) {
   globalThis.__suemariLogoErr = true;
-  const drop = (img) => { img.closest('.bi')?.classList.remove('has-logo'); img.remove(); };
+  const drop = (img, bad) => {
+    const bi = img.closest('.bi');
+    bi?.classList.remove('has-logo', 'logo-ok', 'logo-pad', 'now');
+    if (bad) remember(img.getAttribute('src'), ['x', Date.now()]);
+    img.remove();
+  };
   // Ícone com fundo transparente ganha respiro; ícone "cheio" ocupa o quadrado todo e
   // o fundo do quadrado vira a cor da borda do próprio ícone (sem faixa branca).
   const fit = (img) => {
     const bi = img.closest('.bi');
+    if (!bi) return;
     try {
       const c = document.createElement('canvas');
       c.width = c.height = 24;
@@ -322,27 +349,24 @@ if (typeof document !== 'undefined' && !globalThis.__suemariLogoErr) {
       g.drawImage(img, 0, 0, 24, 24);
       const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
       const clear = px.filter((d) => d[3] < 200).length;
-      if (clear >= 3) bi.classList.add('logo-pad');
-      else { const d = px[0]; bi.style.setProperty('--logo-bg', `rgb(${d[0]} ${d[1]} ${d[2]})`); }
+      if (clear >= 3) { bi.classList.add('logo-pad'); remember(img.getAttribute('src'), 'pad'); } else {
+        const d = px[0], c = `rgb(${d[0]} ${d[1]} ${d[2]})`;
+        bi.style.setProperty('--logo-bg', c);
+        remember(img.getAttribute('src'), c);
+      }
     } catch { bi.classList.add('logo-pad'); }
     bi.classList.add('logo-ok');
   };
-  // os logos só começam a carregar quando a tela já apareceu (não disputam com os dados do app)
-  const fill = () => document.querySelectorAll('img.bi-logo[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
-  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 250));
-  let pend = false;
-  const schedule = () => { if (pend) return; pend = true; idle(() => { pend = false; fill(); }, { timeout: 1500 }); };
-  const watch = () => { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); schedule(); };
-  if (document.body) watch(); else addEventListener('DOMContentLoaded', watch);
   // erro de imagem não borbulha: escuta na captura
   document.addEventListener('error', (e) => {
     const img = e.target;
-    if (img instanceof HTMLImageElement && img.classList.contains('bi-logo')) drop(img);
+    if (img instanceof HTMLImageElement && img.classList.contains('bi-logo')) drop(img, navigator.onLine !== false);
   }, true);
   document.addEventListener('load', (e) => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains('bi-logo')) return;
-    if (img.naturalWidth && img.naturalWidth < 30) { drop(img); return; }
+    if (img.naturalWidth && img.naturalWidth < 30) { drop(img, true); return; }
+    if (img.closest('.bi')?.classList.contains('now')) return; // já encaixado pela memória
     fit(img);
   }, true);
 }
@@ -433,3 +457,32 @@ export function txIconHtml(tx, catEmoji, opts) {
 }
 
 export const BRAND_LIST = BRANDS;
+
+/** Aquece os logos das lojas dos lançamentos (sem desenhar nada): quando o card abrir, o logo
+ *  já está no cache e a memória já sabe o encaixe, então aparece junto com o resto. */
+export function warmLogos(txs = []) {
+  if (typeof document === 'undefined' || !logosOn()) return;
+  const seen = new Set();
+  for (const tx of txs) {
+    const b = tx && !tx.masked ? merchantBrand(tx.merchant, tx.name, tx.category) : null;
+    const src = b && (b.logo || (b.domain ? `/api/logo/${encodeURIComponent(b.domain)}` : ''));
+    if (!src || seen.has(src) || logoMemo(src)) continue;
+    seen.add(src);
+    if (seen.size > 60) break;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (img.naturalWidth < 30) return remember(src, ['x', Date.now()]);
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, 24, 24);
+        const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
+        if (px.filter((d) => d[3] < 200).length >= 3) remember(src, 'pad');
+        else remember(src, `rgb(${px[0][0]} ${px[0][1]} ${px[0][2]})`);
+      } catch { /* ok */ }
+    };
+    img.onerror = () => { if (navigator.onLine !== false) remember(src, ['x', Date.now()]); };
+    img.src = src;
+  }
+}

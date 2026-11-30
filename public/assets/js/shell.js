@@ -1,5 +1,6 @@
 // Moldura das páginas internas: menu lateral, navegação inferior (celular), seletor de mês e botão "+".
 import './scrollfade.js';
+import { warmLogos } from './brands.js';
 import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth, isCouple } from './store.js';
 import { api } from './api.js';
 import { esc, monthLabel, addMonths, ymOf } from './fmt.js';
@@ -178,8 +179,10 @@ export async function mountPage(opts) {
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano
+  const warm = () => (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => warmLogos(state.transactions || []));
   if (loadCached()) {
     paint();
+    warm();
     load().catch((e) => console.warn('[suemari] atualização falhou:', e.message));
     return;
   }
@@ -191,6 +194,7 @@ export async function mountPage(opts) {
     return;
   }
   paint();
+  warm();
 }
 
 /** Entrada da página: cartões em cascata, barras crescendo, linhas aparecendo. */

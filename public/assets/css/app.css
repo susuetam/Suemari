@@ -2717,3 +2717,5 @@ html[data-theme="dark"] .modal { background: color-mix(in srgb, var(--paper) 93%
 html[data-theme="dark"] .modal :is(.modal-head, .modal-foot) { background: inherit; }
 html[data-theme="dark"] .toast { background: color-mix(in srgb, var(--paper) 84%, #fff); border: 1px solid rgba(255, 255, 255, .08); }
 html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in srgb, var(--paper) 88%, #fff); }
+/* logo já conhecido: aparece sem a transição (nada de desenho piscando antes) */
+.bi.logo-ok.now .bi-logo { transition: none; opacity: 1; }
