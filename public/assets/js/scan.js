@@ -33,16 +33,17 @@ export function shrinkImage(file, max = 1400, quality = 0.82) {
   });
 }
 
-function pickFile() {
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.style.display = 'none';
-    input.addEventListener('change', () => { resolve(input.files?.[0] || null); input.remove(); }, { once: true });
-    document.body.append(input);
-    input.click();
-  });
+/** Abre a câmera/galeria NA HORA do toque (o iPhone só abre o seletor se for no mesmo toque).
+ *  Chama onFile só quando a pessoa escolhe uma imagem; se cancelar, nada muda na tela. */
+export function pickImage(onFile) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.style.display = 'none';
+  input.addEventListener('change', () => { const f = input.files?.[0] || null; input.remove(); if (f) onFile(f); }, { once: true });
+  input.addEventListener('cancel', () => input.remove(), { once: true });
+  document.body.append(input);
+  input.click();
 }
 
 function loader() {
@@ -67,8 +68,10 @@ function fitItems(items) {
 }
 
 /** Abre a câmera/galeria, lê o comprovante e abre o formulário preenchido. */
-export async function scanReceipt(openTxForm) {
-  const file = await pickFile();
+export function scanReceipt(openTxForm) { pickImage((f) => scanFile(f, openTxForm)); }
+
+/** Lê o comprovante escolhido e abre o formulário preenchido. */
+export async function scanFile(file, openTxForm) {
   if (!file) return;
   let image;
   try { image = await shrinkImage(file); } catch (err) { return toastError(err); }

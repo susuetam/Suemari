@@ -1,4 +1,5 @@
 // Formulário de gasto/receita (criar, editar, duplicar) em um modal.
+import { pickImage } from './scan.js';
 import { state, isCouple, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
 import { brandIcon, merchantBrand } from './brands.js';
 import { budgetSnapshot, budgetCrossings } from './patotips.js';
@@ -676,7 +677,12 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
   }
 
   root.addEventListener('click', (e) => {
-    if (e.target.closest('[data-scan]')) { close(); import('./scan.js').then((m) => m.scanReceipt(openTxForm)); return; }
+    if (e.target.closest('[data-scan]')) {
+      // o seletor de foto abre no mesmo toque e o formulário continua aberto; só fecha
+      // quando a pessoa escolhe uma imagem (aí abre o "Lendo o comprovante…")
+      pickImage((f) => { close(); import('./scan.js').then((m) => m.scanFile(f, openTxForm)); });
+      return;
+    }
     if (e.target.closest('[data-m-all]')) { togglePanel(); return; }
     if (e.target.closest('[data-cats-more]')) { showCatsRest(); root.querySelector('.cats-rest input')?.focus(); return; }
     const chip = e.target.closest('[data-merchant]');

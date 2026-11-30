@@ -1,5 +1,6 @@
 // Moldura das páginas internas: menu lateral, navegação inferior (celular), seletor de mês e botão "+".
 import './scrollfade.js';
+import { pickImage } from './scan.js';
 import { warmLogos } from './brands.js';
 import { state, load, loadCached, clearCache, onChange, onUnlock, currentMonth, setMonth, isCouple } from './store.js';
 import { api } from './api.js';
@@ -134,7 +135,7 @@ function toggleFabMenu(force) {
     const b = e.target.closest('[data-new]');
     if (!b) return;
     toggleFabMenu(false);
-    if (b.dataset.new === 'scan') return import('./scan.js').then((m) => m.scanReceipt(openTxForm));
+    if (b.dataset.new === 'scan') return pickImage((f) => import('./scan.js').then((m) => m.scanFile(f, openTxForm)));
     if (b.dataset.new === 'import') return import('./importer.js').then((m) => m.openImporter());
     openTxForm({ kind: b.dataset.new });
   });
