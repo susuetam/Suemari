@@ -2,18 +2,18 @@
 import { esc, money, moneyShort, pct } from './fmt.js';
 
 /** Barras horizontais (uma série): [{label, emoji, cents, note?}] */
-export function hbars(items, { color = 'var(--ink)', total = null, empty = 'Sem dados neste mês.' } = {}) {
+export function hbars(items, { color = 'var(--ink)', total = null, empty = 'Sem dados neste mês.', pick = null } = {}) {
   if (!items.length) return `<p class="muted small">${esc(empty)}</p>`;
   const max = Math.max(...items.map((i) => i.cents), 1);
   const sum = total ?? items.reduce((s, i) => s + i.cents, 0);
-  return `<div role="list">${items
-    .map(
-      (i) => `<div class="hbar" role="listitem" title="${esc(i.label)}: ${money(i.cents)}">
-        <span class="hb-label">${esc(i.emoji || '')} ${esc(i.label)}</span>
+  const inner = (i) => `<span class="hb-label">${esc(i.emoji || '')} ${esc(i.label)}</span>
         <span class="hb-track"><span class="hb-fill" style="width:${(i.cents / max) * 100}%;background:${i.color || color}"></span></span>
-        <span class="hb-val">${money(i.cents)}<small>${sum ? pct(i.cents / sum) : ''}</small></span>
-      </div>`,
-    )
+        <span class="hb-val">${money(i.cents)}<small>${sum ? pct(i.cents / sum) : ''}</small></span>`;
+  // pick: cada barra vira botão (data-pick com a chave) para abrir o detalhe
+  return `<div role="list"${pick ? ' class="hbars-pick"' : ''}>${items
+    .map((i) => (pick && i.key != null
+      ? `<div role="listitem"><button type="button" class="hbar hbar-btn" data-pick="${esc(i.key)}" aria-label="${esc(pick)} ${esc(i.label)}: ${money(i.cents)}">${inner(i)}<span class="hb-go" aria-hidden="true">›</span></button></div>`
+      : `<div class="hbar" role="listitem" title="${esc(i.label)}: ${money(i.cents)}">${inner(i)}</div>`))
     .join('')}</div>`;
 }
 

@@ -5,7 +5,7 @@ import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } 
 import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
 import { hbars, splitBar, groupedBars } from '../charts.js';
 import { txRow } from '../txrow.js';
-import { emptyState } from '../ui.js';
+import { emptyState, modal } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { heatCard, subsReviewCard, wrappedCta, bindInsights } from '../insights.js';
 
@@ -25,6 +25,39 @@ function story(month, t, prev, cats, prevCats) {
   if (jumps[0]) parts.push(`De olho em <b>${esc(category('expense', jumps[0].key).label)}</b>: ${money(jumps[0].cents - prevMap[jumps[0].key])} a mais que no mês passado.`);
   if (t.estimated) parts.push(`${money(t.estimated)} ainda são valores estimados.`);
   return parts.join(' ');
+}
+
+// Detalhe de uma categoria no mês: total, fatia, comparação, 6 meses, onde mais gastou e todos os lançamentos
+function openCategory(key, month) {
+  const cat = category('expense', key);
+  const inCat = (m) => monthEntries(state, m).filter((e) => e.tx.kind === 'expense' && e.tx.category === key);
+  const list = inCat(month).sort((a, b) => String(b.date || b.tx.date).localeCompare(String(a.date || a.tx.date)) || b.cents - a.cents);
+  const total = list.reduce((s, e) => s + e.cents, 0);
+  const monthExp = totals(monthEntries(state, month)).expense;
+  const prevTotal = inCat(addMonths(month, -1)).reduce((s, e) => s + e.cents, 0);
+  const d = prevTotal ? (total - prevTotal) / prevTotal : null;
+  const hist = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).map((m) => ({ m, cents: inCat(m).reduce((s, e) => s + e.cents, 0) }));
+  const hmax = Math.max(...hist.map((h) => h.cents), 1);
+  const avg = Math.round(hist.slice(0, 5).reduce((s, h) => s + h.cents, 0) / Math.max(1, hist.slice(0, 5).filter((h) => h.cents).length));
+  const places = sumBy(list, (e) => (e.tx.merchant || e.tx.name || '').trim()).filter((p) => p.key);
+  const n = list.length;
+  modal({
+    title: `${cat.emoji || ''} ${cat.label}`,
+    size: 'lg',
+    body: `<div class="catd">
+      <div class="catd-head">
+        <div><span class="catd-total">${money(total)}</span>
+          <small>${monthExp ? `${pct(total / monthExp)} das despesas de ${esc(monthName(month))}` : esc(monthLabel(month))} · ${n} ${n === 1 ? 'lançamento' : 'lançamentos'}</small></div>
+        ${d == null ? (total ? '<span class="tag">novo este mês</span>' : '') : Math.abs(d) < 0.005 ? `<span class="tag">igual a ${esc(monthShort(addMonths(month, -1)))}</span>` : `<span class="delta ${d > 0 ? 'up-bad' : 'down-good'}">${d > 0 ? '▲' : '▼'} ${pct(Math.abs(d))} vs. ${esc(monthShort(addMonths(month, -1)))}</span>`}
+      </div>
+      <div class="catd-hist" role="img" aria-label="Gastos em ${esc(cat.label)} nos últimos 6 meses">
+        ${hist.map((h) => `<div class="ch-col${h.m === month ? ' on' : ''}"><span class="ch-v">${h.cents ? money(h.cents).replace(/,\d\d$/, '') : ''}</span><i style="height:${Math.max(4, Math.round((h.cents / hmax) * 100))}%"></i><small>${esc(monthShort(h.m))}</small></div>`).join('')}
+      </div>
+      ${avg && total ? `<p class="small muted">Média dos meses anteriores: <b>${money(avg)}</b>${total > avg * 1.15 ? ' — este mês está acima.' : total < avg * 0.85 ? ' — este mês está abaixo. 👏' : ' — este mês está na média.'}</p>` : ''}
+      ${places.length > 1 ? `<div class="catd-places"><b>Para onde foi</b><div>${places.slice(0, 4).map((p) => `<span class="tag">${esc(p.key)} <b>${money(p.cents)}</b></span>`).join('')}</div></div>` : ''}
+      <div class="tx-list catd-list">${n ? list.map((e) => txRow(e.tx, e, { actions: false })).join('') : emptyState('🌵', 'Nada nesta categoria no mês')}</div>
+    </div>`,
+  });
 }
 
 function render(el, { month }) {
@@ -89,7 +122,8 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>🍰 Gastos por categoria</h3></div>
-      ${hbars(cats.map((c) => ({ ...category('expense', c.key), cents: c.cents })), { total: t.expense })}
+      <p class="small muted cat-hint">Toque numa categoria para ver os gastos dela.</p>
+      ${hbars(cats.map((c) => ({ ...category('expense', c.key), cents: c.cents })), { total: t.expense, pick: 'Ver gastos de' })}
     </div>
 
     <div class="card">
@@ -168,8 +202,13 @@ mountPage({
   sub: ({ month }) => `Raio-X financeiro de ${monthLabel(month)}`,
   render(el, ctx) {
     render(el, ctx);
+    el.dataset.month = ctx.month;
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindInsights(el);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('.hbars-pick [data-pick]');
+      if (b) openCategory(b.dataset.pick, el.dataset.month);
+    });
   },
 });

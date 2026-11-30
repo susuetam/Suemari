@@ -128,7 +128,8 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   const root = back.querySelector('.modal');
   originFromTap(root);
   onMount?.(root, close);
-  setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus(), 30);
+  // foco sem rolar: a janela abre sempre mostrando o topo
+  setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus({ preventScroll: true }), 30);
   return { root, close };
 }
 
