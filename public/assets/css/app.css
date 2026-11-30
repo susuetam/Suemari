@@ -2663,3 +2663,11 @@ html.reduce-motion .kd-tb i { animation: none; }
 .kpi.dark .k-adv { color: var(--lime); }
 .tag.brand-note { background: #e3f6ef; color: #00775c; }
 html[data-theme="dark"] .tag.brand-note { background: #0f3128; color: #5fe0b8; }
+/* Paleta personalizada: o texto sobre o destaque segue --on-lime (branco ou escuro, o que ler melhor)
+   e o destaque usado como texto em fundo escuro usa --lime-text (sempre legível) */
+html[data-palette="custom"] :is(.btn-lime, .seg.lime input:checked + label, .toast .t-action, .nav a.active, .bottom-nav a.active, .bottom-nav :is(a, button).active, .sidebar .nav a.active, .side-toggle:hover, .versus .vs, .rules b.pts, .banner, .check-row.paid .box, .filter-toggle .count, .qchip.on, .pc-box.on, .recent-tabs button.on span, .wc-main i, .wr-play, .hl, .pato-name-edit:hover, .pp-chip.on i, .pp-chip.surprise, .pc-send, .m-chip.more[aria-expanded="true"], .tx-day.is-today .d-badge, .ptr.ready .ptr-bubble, .ptr.loading .ptr-bubble, .pay-fx, .fab:not([aria-expanded="true"]), .fab-item:not([data-new="income"]) .fi-ico, .chips input:checked + label, .emoji-pick button.on, .pp-act.on .pp-ico, .bulk-bar .btn-lime) {
+  color: var(--on-lime) !important; --gi-out: var(--on-lime); --ga: color-mix(in srgb, var(--on-lime) 28%, var(--lime));
+}
+html[data-palette="custom"] .fab:not([aria-expanded="true"]) .fab-plus i { background: var(--on-lime); box-shadow: none; }
+html[data-palette="custom"] :is(.tag.dark, .kpi.dark .k-value, .bill .cal small, .tooltip b, .arena .level) { color: var(--lime-text); }
+html[data-palette="custom"] .pal-prev::after { background: var(--pv-acc); }

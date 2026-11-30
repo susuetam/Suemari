@@ -211,9 +211,7 @@ mountPage({
     const noteCustom = (c) => {
       const v = customVars(c);
       const note = el.querySelector('#pc-note');
-      note.textContent = v.accent !== normHex(c.accent)
-        ? `O destaque ficou um pouco mais claro (${v.accent}) para o texto em cima dele continuar legível.`
-        : '';
+      note.textContent = `Texto em cima do destaque: ${v.on === '#ffffff' ? 'branco' : 'escuro'}, escolhido para ficar legível.`;
       el.querySelector('#pc-prev').innerHTML = customPrev(c);
     };
     const applyCustom = (ev, announce) => {

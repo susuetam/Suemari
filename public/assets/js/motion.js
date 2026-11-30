@@ -23,9 +23,12 @@
   function applyTheme() {
     var t = theme === 'sistema' ? (dark && dark.matches ? 'dark' : 'light') : (theme === 'escuro' ? 'dark' : 'light');
     document.documentElement.dataset.theme = t;
-    if (location.pathname.indexOf('/app') === 0) document.documentElement.dataset.palette = palette;
+    var META = window.SUEMARI_PALETTE_META || PALETTE_META;
+    // a paleta personalizada pode ter sido montada pelo app depois deste script: respeita
+    var p = document.documentElement.dataset.palette === 'custom' && META.custom ? 'custom' : palette;
+    if (location.pathname.indexOf('/app') === 0) document.documentElement.dataset.palette = p;
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m && location.pathname.indexOf('/app') === 0) m.setAttribute('content', PALETTE_META[palette][t === 'dark' ? 1 : 0]);
+    if (m && location.pathname.indexOf('/app') === 0 && META[p]) m.setAttribute('content', META[p][t === 'dark' ? 1 : 0]);
   }
   applyTheme();
   if (dark && dark.addEventListener) dark.addEventListener('change', function () {

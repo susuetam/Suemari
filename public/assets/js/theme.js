@@ -48,25 +48,40 @@ const lum = (hex) => {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 const rgba = (hex, a) => { const n = parseInt(normHex(hex).slice(1), 16); return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
-/** O destaque leva texto escuro por cima: se a cor for escura demais, clareia até ficar legível. */
-export function usableAccent(hex) {
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Texto em cima do destaque: branco sempre que fica legível (é o mais bonito), senão quase-preto. */
+export function onAccent(hex) {
+  if (contrast(hex, '#ffffff') >= 3) return '#ffffff';
+  // escuro, mas puxado para a cor do destaque (combina mais que o preto puro)
+  const [h, s] = toHsl(hex);
+  for (let l = 18; l >= 4; l -= 2) { const c = hsl(h, Math.min(s, 70), l); if (contrast(hex, c) >= 4.5) return c; }
+  return '#0a0a0a';
+}
+/** O destaque também vira texto e borda: clareia ou escurece só até ler bem sobre o fundo. */
+function readableOn(hex, bgHex, min) {
   const [h, s, l0] = toHsl(hex);
+  const up = lum(bgHex) < 0.2;
   let l = l0, out = normHex(hex);
-  while (lum(out) < 0.32 && l < 92) { l += 2; out = hsl(h, s, l); }
+  while (contrast(out, bgHex) < min && l > 2 && l < 96) { l += up ? 2 : -2; out = hsl(h, s, l); }
   return out;
 }
+export const usableAccent = (hex) => normHex(hex);
 export function customVars({ bg, accent }) {
   const [h, s0] = toHsl(bg);
   const s = Math.min(s0, 55), sd = Math.min(s0, 40);
-  const acc = usableAccent(accent);
-  const [ah, as, al] = toHsl(acc);
+  const acc = normHex(accent);
+  const [ah, as] = toHsl(acc);
   const light = { '--bg': hsl(h, s, 93), '--bg-2': hsl(h, s, 87), '--paper': hsl(h, Math.min(s, 40), 98.5), '--border': hsl(h, s * 0.7, 86), '--hover': hsl(h, s, 95.5), '--baseline': hsl(h, s * 0.6, 74), '--glass-bg': rgba(hsl(h, s, 98.5), 0.55), '--glow-a': rgba(normHex(bg), 0.26), '--glow-b': rgba(acc, 0.24) };
   const dark = { '--bg': hsl(h, sd, 6.5), '--bg-2': hsl(h, sd, 15), '--paper': hsl(h, sd, 10.5), '--border': hsl(h, sd, 17), '--hover': hsl(h, sd, 13.5), '--baseline': hsl(h, sd * 0.7, 27), '--glow-a': rgba(normHex(bg), 0.16), '--glow-b': rgba(acc, 0.12) };
-  const ac = { '--lime': acc, '--lime-deep': hsl(ah, as, Math.max(al - 9, 30)), '--on-lime': '#0a0a0a' };
+  const on = onAccent(acc);
+  // destaque usado como texto/linha sobre fundo escuro (selos escuros, tema escuro) e sobre fundo claro
+  const onDark = readableOn(acc, '#141414', 4.5);
+  const onLight = readableOn(acc, light['--paper'], 3);
+  const base = { '--lime': acc, '--on-lime': on, '--lime-text': onDark };
   const decl = (o) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(';');
-  const css = `html[data-palette="custom"]:not([data-theme="dark"]){${decl({ ...light, ...ac, '--lime-soft': hsl(ah, Math.min(as, 80), 94) })}}`
-    + `html[data-palette="custom"][data-theme="dark"]{${decl({ ...dark, ...ac, '--lime-soft': hsl(ah, Math.min(as, 60), 14) })}}`;
-  return { css, meta: [light['--bg'], dark['--bg']], accent: acc, preview: { L: [light['--bg'], light['--paper'], normHex(bg)], D: [dark['--bg'], dark['--paper'], normHex(bg)] } };
+  const css = `html[data-palette="custom"]:not([data-theme="dark"]){${decl({ ...light, ...base, '--lime-deep': onLight, '--lime-soft': hsl(ah, Math.min(as, 80), 94) })}}`
+    + `html[data-palette="custom"][data-theme="dark"]{${decl({ ...dark, ...base, '--lime-deep': readableOn(acc, dark['--paper'], 3), '--lime-soft': hsl(ah, Math.min(as, 60), 14) })}}`;
+  return { css, meta: [light['--bg'], dark['--bg']], accent: acc, on, preview: { L: [light['--bg'], light['--paper'], normHex(bg)], D: [dark['--bg'], dark['--paper'], normHex(bg)] } };
 }
 function injectCustom(v) {
   let st = document.getElementById('pal-custom');
@@ -148,6 +163,7 @@ const bgFor = (palette, t) => (window.SUEMARI_PALETTE_META?.[palette || 'classic
 
 /** Troca a paleta com o mesmo círculo do tema (tudo que muda acontece dentro da transição). */
 export function setPalette(name, ev, onApply) {
+  if (name === 'custom') { setCustomPalette(customPref(), ev, onApply); return; }
   if (!PALETTES.some(([k]) => k === name)) name = 'classico';
   try { localStorage.setItem('suemari:palette', name); } catch { /* ok */ }
   const html = document.documentElement;
@@ -177,3 +193,16 @@ export function setTheme(pref, ev) {
 
 export function toggleTheme(ev) { setTheme(currentTheme() === 'dark' ? 'claro' : 'escuro', ev); }
 export const themeIcon = () => (currentTheme() === 'dark' ? '☀️' : '🌙');
+
+// Ao abrir, recalcula a paleta personalizada (as regras guardadas podem ser de uma versão antiga do app)
+if (typeof document !== 'undefined') {
+  try {
+    if (localStorage.getItem('suemari:palette') === 'custom') {
+      const v = customVars(customPref());
+      injectCustom(v);
+      document.documentElement.dataset.palette = 'custom';
+      localStorage.setItem('suemari:customcss', v.css);
+      localStorage.setItem('suemari:custommeta', JSON.stringify(v.meta));
+    }
+  } catch { /* ok */ }
+}
