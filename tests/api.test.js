@@ -581,3 +581,8 @@ test('ícone de loja: só sites da lista e mede o tamanho real', async () => {
   const r = await call('/api/logo/exemplo-qualquer.com');
   assert.equal(r.status, 404);
 });
+
+test('páginas pré-carregam todos os módulos que usam (modulepreload em dia)', () => {
+  const r = require('node:child_process').spawnSync(process.execPath, [require('node:path').join(__dirname, '..', 'scripts', 'preload.js'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+});

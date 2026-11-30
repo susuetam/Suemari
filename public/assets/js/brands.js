@@ -300,7 +300,7 @@ export function brandIcon(b, { size = '' , cls = '' } = {}) {
     : MOTIF[b.motif] || MOTIF.star;
   const name = escText(b.name);
   const src = b.logo || (b.domain ? `/api/logo/${encodeURIComponent(b.domain)}` : '');
-  const logo = src && logosOn() ? `<img class="bi-logo" src="${src}" alt="" loading="lazy" decoding="async">` : '';
+  const logo = src && logosOn() ? `<img class="bi-logo" data-src="${src}" alt="" loading="lazy" decoding="async">` : '';
   return `<span class="bi${b.auto ? ' auto' : ''}${logo ? ' has-logo' : ''}${cls ? ` ${cls}` : ''}" style="--bi-bg:${b.bg};--bi-fg:${b.fg}${size ? `;--bi-size:${size}` : ''}" role="img" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${art}</svg>${logo}</span>`;
 }
 
@@ -326,6 +326,13 @@ if (typeof document !== 'undefined' && !globalThis.__suemariLogoErr) {
     } catch { bi.classList.add('logo-pad'); }
     bi.classList.add('logo-ok');
   };
+  // os logos só começam a carregar quando a tela já apareceu (não disputam com os dados do app)
+  const fill = () => document.querySelectorAll('img.bi-logo[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 250));
+  let pend = false;
+  const schedule = () => { if (pend) return; pend = true; idle(() => { pend = false; fill(); }, { timeout: 1500 }); };
+  const watch = () => { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true }); schedule(); };
+  if (document.body) watch(); else addEventListener('DOMContentLoaded', watch);
   // erro de imagem não borbulha: escuta na captura
   document.addEventListener('error', (e) => {
     const img = e.target;

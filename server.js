@@ -127,7 +127,7 @@ async function handleApi(req, res, url) {
   // Ícone oficial de uma loja da lista (público, sem banco, guardado em cache pela CDN)
   if ((method === 'GET' || method === 'HEAD') && url.pathname.startsWith('/api/logo/')) {
     const r = await logoFor(decodeURIComponent(url.pathname.slice(10)));
-    if (r.status !== 200) return send(res, 404, '', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=21600' });
+    if (r.status !== 200) return send(res, 404, '', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400, s-maxage=604800' });
     return send(res, 200, method === 'HEAD' ? '' : r.buf, {
       'Content-Type': r.type,
       'Cache-Control': 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800',

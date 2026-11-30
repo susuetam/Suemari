@@ -3,6 +3,10 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/logo/:d",
+      "destination": "/api/logo?d=:d"
+    },
+    {
       "source": "/(.*)",
       "destination": "/api/index"
     }
@@ -11,6 +15,10 @@
     "api/index.js": {
       "includeFiles": "public/**",
       "maxDuration": 30
+    },
+    "api/logo.js": {
+      "includeFiles": "public/assets/js/brands.js",
+      "maxDuration": 15
     }
   },
   "headers": [

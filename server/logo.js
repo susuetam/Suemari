@@ -46,7 +46,7 @@ async function grab(url, max, accept) {
   const u = safeUrl(url);
   if (!u) return null;
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 5000);
+  const t = setTimeout(() => ctl.abort(), 3000);
   try {
     const r = await fetch(u, { redirect: 'follow', signal: ctl.signal, headers: { 'user-agent': UA, accept } });
     if (!r.ok || !safeUrl(r.url)) return null;
@@ -127,12 +127,16 @@ async function candidates(host) {
 }
 
 async function resolve(key) {
+  // no máximo ~9 s por loja: passou disso, fica o desenho do app
+  return Promise.race([resolveAll(key), new Promise((ok) => setTimeout(() => ok(null), 9000))]);
+}
+async function resolveAll(key) {
   const hosts = allowlist().get(key) || [];
   let fallback = null;
   for (const d of hosts) {
     for (const host of d.startsWith('www.') ? [d] : [d, `www.${d}`]) {
       const list = await candidates(host);
-      for (const c of list.slice(0, 8)) {
+      for (const c of list.slice(0, 5)) {
         const img = await grab(c.url, MAX_IMG, 'image/*');
         if (!img) continue;
         const m = measure(img.buf, img.type);
