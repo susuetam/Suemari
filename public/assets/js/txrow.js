@@ -1,6 +1,6 @@
 // Linha de lançamento reutilizada no painel e no histórico + ações (editar, duplicar, pagar, excluir com desfazer).
 import { state, isCouple, category, method, ownerInfo, deleteTx, createTx, payTx, updateTx, skipMonth, reactTx } from './store.js';
-import { brandIcon, txIconHtml, merchantBrand } from './brands.js';
+import { brandIcon, txIconHtml, merchantBrand, BRAND_NOTE } from './brands.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
 import { openTxForm } from './txform.js';
@@ -71,6 +71,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   if (tx.overrideOf && tx.overrideYm) tags.push(`<span class="tag warn">📅 ajustado só em ${esc(monthShort(tx.overrideYm))}</span>`);
   if (entry?.custom) tags.push(`<span class="tag warn">✏️ valor só de ${esc(monthShort(entry.ym))}</span>`);
   if (tx.merchant) { const mb = merchantBrand(tx.merchant, '', tx.category); tags.push(`<span class="tag">${mb ? brandIcon(mb, { size: '1.2em' }) : '🏪'} ${esc(tx.merchant)}</span>`); }
+  { const nb = !tx.masked && merchantBrand(tx.merchant, tx.name, tx.category); if (nb && BRAND_NOTE[nb.name]) tags.push(`<span class="tag brand-note">${esc(BRAND_NOTE[nb.name])}</span>`); }
   if (tx.surpriseUntil && tx.surpriseUntil > state.today) tags.push(`<span class="tag lime">🤫 surpresa até ${esc(dateLabel(tx.surpriseUntil))}</span>`);
   if (isExp && tx.owner === 'casal' && tx.payer) { const p = state.users.find((u) => u.email === tx.payer); if (p) tags.push(`<span class="tag">💳 pago por ${esc(p.name)}</span>`); }
 

@@ -9,7 +9,7 @@
 const BRANDS = [
   // mercados e atacados
   'Assaí', 'Assaí Atacadista', 'Atacadão', 'Carrefour', 'Pão de Açúcar', 'Extra', 'Guanabara', 'Prezunic', 'Mundial', 'Supermarket',
-  'Zona Sul', 'Hortifruti', 'Oba Hortifruti', 'Mateus', 'Sendas', "Sam's Club", 'Makro', 'Tenda Atacado', 'Fort Atacadista', 'Spani Atacadista', 'Dia', 'St Marche',
+  'Easy Market', 'Zona Sul', 'Hortifruti', 'Oba Hortifruti', 'Mateus', 'Sendas', "Sam's Club", 'Makro', 'Tenda Atacado', 'Fort Atacadista', 'Spani Atacadista', 'Dia', 'St Marche',
   // delivery e transporte
   'iFood', '99Food', '99', '99Pop', 'Uber', 'Uber Eats', 'Rappi', 'Zé Delivery', 'Aiqfome', 'Keeta', 'BlaBlaCar', 'Sem Parar', 'Veloe', 'ConectCar',
   // compras
@@ -53,6 +53,11 @@ const mkey = (s) => strip(s).replace(/[^a-z0-9]/g, '');
 
 const BRAND_BY_KEY = new Map();
 for (const b of BRANDS) if (!BRAND_BY_KEY.has(mkey(b))) BRAND_BY_KEY.set(mkey(b), b);
+// Apelidos que viram o nome oficial: o mercadinho do prédio se chama Easy Market.
+const RENAMED = { mercadinhodopredio: 'Easy Market', mercadinhopredio: 'Easy Market', mercadodopredio: 'Easy Market' };
+for (const [k, b] of Object.entries(RENAMED)) BRAND_BY_KEY.set(k, b);
+/** Nome do lançamento que era só o apelido antigo ("Mercadinho do Prédio") vira o nome novo. */
+const renamedName = (name) => RENAMED[mkey(name || '')] || null;
 
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -120,4 +125,4 @@ function canonicalMerchant(raw) {
   return titleCase(s);
 }
 
-module.exports = { canonicalMerchant, merchantKey: mkey, BRANDS };
+module.exports = { canonicalMerchant, renamedName, merchantKey: mkey, BRANDS };

@@ -1,5 +1,5 @@
 'use strict';
-const { canonicalMerchant } = require('./merchants');
+const { canonicalMerchant, renamedName } = require('./merchants');
 /**
  * Persistência do Suemari, com dois "motores":
  *
@@ -67,6 +67,7 @@ function normalize(data, { legacy = false } = {}) {
   d.merchants.hidden = Array.isArray(d.merchants.hidden) ? d.merchants.hidden : [];
   for (const t of d.transactions) {
     if (t.merchant) { const c = canonicalMerchant(t.merchant); if (c !== t.merchant) t.merchant = c; }
+    { const r = renamedName(t.name); if (r && t.name !== r) t.name = r; }
     // conta do casal ainda não paga não tem "quem pagou"
     if (t.kind === 'expense' && t.status === 'pendente' && t.recurrence !== 'mensal' && t.payer) t.payer = null;
   }

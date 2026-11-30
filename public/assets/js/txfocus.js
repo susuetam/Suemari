@@ -6,6 +6,7 @@ import { mkey } from './merchants.js';
 import { avatarHtml } from './avatars.js';
 import { txRow, bindTxActions, txTime } from './txrow.js';
 import { iconize } from './glyphs.js';
+import { merchantBrand, BRAND_NOTE } from './brands.js';
 
 const reduce = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IGNORE = 'button, a, input, select, textarea, label, summary, .peek, .peek-track, [data-act], [contenteditable]';
@@ -37,7 +38,7 @@ function details(tx, entry) {
     add(m.emoji, 'Pagamento', card ? `Crédito ${esc(card.label)}${tx.installments > 1 ? ` · ${tx.installments}x de ${money(Math.round(tx.amountCents / tx.installments))}` : ''}` : esc(m.label));
     if (tx.cardDueDate) add('🧾', 'Fatura', esc(monthLabel(tx.cardDueDate.slice(0, 7))));
   }
-  if (tx.merchant) add('🏪', 'Estabelecimento', esc(tx.merchant));
+  if (tx.merchant) { const nb = merchantBrand(tx.merchant, '', tx.category); add('🏪', 'Estabelecimento', `${esc(tx.merchant)}${nb && BRAND_NOTE[nb.name] ? ` <span class="tag brand-note">${esc(BRAND_NOTE[nb.name])}</span>` : ''}`); }
   add('📅', isExp ? 'Data da compra' : 'Data', `${esc(dateLabel(tx.date, { weekday: true }))} · ${esc(txTime(tx))}`);
   if (entry && entry.n > 1) add('🔢', 'Parcela', `${entry.inst} de ${entry.n} · total ${money(tx.amountCents)}`);
   if (isMonthly(tx)) add('🔁', 'Repete', tx.endMonth ? `até ${esc(monthLabel(tx.endMonth))}` : 'todo mês');

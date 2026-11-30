@@ -2661,3 +2661,5 @@ html.reduce-motion .kd-tb i { animation: none; }
 .kd-adv b { font-weight: 900; }
 .kpi .k-adv { color: var(--good); }
 .kpi.dark .k-adv { color: var(--lime); }
+.tag.brand-note { background: #e3f6ef; color: #00775c; }
+html[data-theme="dark"] .tag.brand-note { background: #0f3128; color: #5fe0b8; }

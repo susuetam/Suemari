@@ -8,7 +8,7 @@ const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, BANKS } = requir
 const store = require('./db');
 const MEMBERS = () => store.members();
 const isEmail = (e) => /^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$/.test(String(e || '')) && String(e).length <= 120;
-const { canonicalMerchant } = require('./merchants');
+const { canonicalMerchant, renamedName } = require('./merchants');
 
 class ValidationError extends Error {
   constructor(field, message) {
@@ -90,7 +90,7 @@ function transaction(input, existing = null) {
 
   const t = {
     kind,
-    name: str(b.name, 'nome', { required: true, max: 80 }),
+    name: ((n) => renamedName(n) || n)(str(b.name, 'nome', { required: true, max: 80 })),
     category: oneOf(b.category, isExp ? EXP : INC, 'categoria', isExp ? 'outros' : 'outras'),
     amountCents: cents(b.amountCents != null && b.amount == null ? b.amountCents / 100 : b.amount, 'valor'),
     precision: oneOf(b.precision, new Set(['exato', 'estimado']), 'valor certo/estimado', 'exato'),

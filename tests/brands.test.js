@@ -41,3 +41,17 @@ test('Mercadinho da Praça é a Rede Carioca, com logo do app', async () => {
   assert.equal(brandOf('REDE CARIOCA DE MERCADOS')?.name, 'Rede Carioca');
   assert.match(brandIcon(b), /\/assets\/logos\/rede-carioca\.png/);
 });
+
+test('Mercadinho do Prédio virou Easy Market, com logo do app e aviso', async () => {
+  const { brandOf, brandIcon, BRAND_NOTE } = await load();
+  const b = brandOf('Mercadinho do prédio');
+  assert.equal(b?.name, 'Easy Market');
+  assert.equal(brandOf('EASY MARKET')?.name, 'Easy Market');
+  assert.match(brandIcon(b), /\/assets\/logos\/easy-market\.png/);
+  assert.match(BRAND_NOTE['Easy Market'], /mercadinho do prédio/);
+  const { canonicalMerchant, renamedName } = require('../server/merchants');
+  assert.equal(canonicalMerchant('mercadinho do predio'), 'Easy Market');
+  assert.equal(canonicalMerchant('easy market'), 'Easy Market');
+  assert.equal(renamedName('Mercadinho do Prédio'), 'Easy Market');
+  assert.equal(renamedName('Compra no mercado'), null);
+});
