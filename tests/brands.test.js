@@ -55,3 +55,11 @@ test('Mercadinho do Prédio virou Easy Market, com logo do app e aviso', async (
   assert.equal(renamedName('Mercadinho do Prédio'), 'Easy Market');
   assert.equal(renamedName('Compra no mercado'), null);
 });
+
+test('Google e Google One apontam para o ícone do google.com', async () => {
+  const { brandOf } = await load();
+  assert.equal(brandOf('Google')?.name, 'Google');
+  assert.equal(brandOf('Google Ai Pro')?.name, 'Google');
+  assert.equal(brandOf('Google One')?.name, 'Google One');
+  assert.equal(brandOf('Google')?.domain, 'google.com');
+});
