@@ -7,7 +7,7 @@ import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } fr
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
 import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
 import { openTxForm } from '../txform.js';
-import { openIncomeDetail, openExpenseDetail } from '../kpidetail.js';
+import { openIncomeDetail, openExpenseDetail, openBalanceDetail } from '../kpidetail.js';
 import { hbars } from '../charts.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
@@ -78,6 +78,7 @@ function render(el, { month }) {
   const hasAny = state.transactions.length > 0;
 
   const cardCents = entries.reduce((x, e) => x + (e.tx.kind === 'expense' && e.tx.paymentMethod === 'credito' && e.tx.card ? e.cents : 0), 0);
+  const offCents = t.expense - cardCents;
   const expDelta = prev.expense ? (t.expense - prev.expense) / prev.expense : null;
   const lead = !couple || myS.month === otS.month ? null : myS.month > otS.month ? me : other;
   const totalPts = myS.month + otS.month;
@@ -116,9 +117,12 @@ function render(el, { month }) {
     <div class="stack">
       <div class="grid cols-4 kpis">
         <button type="button" class="card kpi kpi-btn" data-kpi="income" aria-label="Ver as receitas de ${esc(monthName(month))} em detalhe"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></button>
-        <button type="button" class="card kpi kpi-btn" data-kpi="expense" aria-label="Ver as despesas de ${esc(monthName(month))} em detalhe, com os cartões"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.expense}">${money(t.expense)}</span>
-          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span>${cardCents ? `<span class="k-card">💳 inclui ${money(cardCents)} do cartão</span>` : ''}</button>
-        <div class="card kpi dark"><span class="k-label">Saldo do mês</span><span class="k-value num" data-count="${t.balance}">${money(t.balance)}</span><span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></div>
+        <button type="button" class="card kpi kpi-btn" data-kpi="expense" aria-label="Ver as despesas de ${esc(monthName(month))} em detalhe, com os cartões"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${offCents}">${money(offCents)}</span>
+          ${cardCents ? `<span class="k-sum"><span>${money(offCents)}</span> + <span>💳 ${money(cardCents)}</span> = <b>${money(t.expense)}</b></span>` : `<span class="k-sum">sem compras no cartão</span>`}
+          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span></button>
+        <button type="button" class="card kpi kpi-btn dark" data-kpi="balance" aria-label="Ver o saldo de ${esc(monthName(month))} em detalhe, com e sem os cartões"><span class="k-label">Saldo do mês<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income - offCents}">${money(t.income - offCents)}</span>
+          ${cardCents ? `<span class="k-sum">com 💳 cartões: <b>${money(t.balance)}</b></span>` : ''}
+          <span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></button>
         <div class="card kpi"><span class="k-label">Economizado</span><span class="k-value num">${t.income ? pct(Math.max(0, t.savingsRate)) : '—'}</span><span class="k-foot">da renda do mês</span></div>
       </div>
 
@@ -359,7 +363,7 @@ mountPage({
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });
         const k = e.target.closest('[data-kpi]');
-        if (k) return k.dataset.kpi === 'income' ? openIncomeDetail(currentMonth()) : openExpenseDetail(currentMonth());
+        if (k) return ({ income: openIncomeDetail, expense: openExpenseDetail, balance: openBalanceDetail })[k.dataset.kpi]?.(currentMonth());
         const box = e.target.closest('[data-bill]');
         if (box) {
           const b = lastBills[Number(box.dataset.bill)];

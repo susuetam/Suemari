@@ -2624,3 +2624,32 @@ html.reduce-motion .kd-tb i { animation: none; }
 @media (max-width: 340px) { .kd-stats { grid-template-columns: minmax(0, 1fr); } }
 .kpi-btn { align-content: start; justify-items: stretch; }
 .kd .hbar .hb-label { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+
+/* ---- card Despesas/Saldo: valor sem os cartões em destaque, a soma com os cartões pequena ---- */
+.kpi .k-sum { font-size: .72rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
+.kpi .k-sum b { color: var(--ink); font-weight: 900; }
+.kpi.dark .k-sum { color: #b8b8b3; }
+.kpi.dark .k-sum b { color: #fff; }
+.kpi-btn.dark { background: var(--carbon); color: #fff; }
+.kpi-btn.dark .k-more { color: #b8b8b3; }
+/* detalhe do saldo */
+.kd-hero.balance.good { background: var(--good-soft); }
+.kd-hero.balance.bad { background: var(--bad-soft); }
+.kd-hero.balance.good .kd-h-v { color: var(--good); }
+.kd-hero.balance.bad .kd-h-v { color: var(--bad); }
+.kd-eqs { list-style: none; margin: 0; padding: .3rem .9rem; border-radius: 16px; background: var(--bg); display: grid; }
+.kd-eq { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr) auto; gap: .5rem; align-items: center; padding: .55rem 0; font-size: .92rem; }
+.kd-eq + .kd-eq { border-top: 1px dashed color-mix(in srgb, var(--border) 90%, transparent); }
+.kd-sign { font-weight: 900; color: var(--muted); text-align: center; }
+.kd-eq b.num { font-weight: 800; white-space: nowrap; }
+.kd-eq.inc b.num { color: var(--income); }
+.kd-eq.exp b.num { color: var(--expense); }
+.kd-eq.sub, .kd-eq.tot { border-top-style: solid !important; }
+.kd-eq.tot.good b.num { color: var(--good); }
+.kd-eq.tot.bad b.num { color: var(--bad); }
+.kd-tb.neg i { background: color-mix(in srgb, var(--bad) 35%, transparent); }
+.kd-tb.on.neg i { background: var(--bad); }
+.kd-free { background: var(--good-soft); }
+.kd-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.kd-links .btn { justify-content: center; }
+.kd-hero:focus { outline: none; }
