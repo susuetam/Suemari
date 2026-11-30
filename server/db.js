@@ -144,13 +144,13 @@ function fileWrite(id, data, expected) {
 // ---- motor SUPABASE (funções RPC protegidas por segredo, sem bibliotecas) ----
 // A tabela não é acessível diretamente: só pelas funções suemari_read/init/write,
 // que exigem o SUEMARI_DB_SECRET. Assim basta a chave pública (publishable) do projeto.
-async function rpc(fn, args) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+async function rpc(fn, args, { url = SUPABASE_URL, key = SUPABASE_KEY } = {}) {
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: {
-      apikey: SUPABASE_KEY,
+      apikey: key,
       // chaves novas (sb_…) vão só no apikey; as antigas (JWT) também no Authorization
-      ...(SUPABASE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_KEY}` } : {}),
+      ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ p_secret: DB_SECRET, ...args }),
@@ -166,9 +166,34 @@ async function rpc(fn, args) {
   return text ? JSON.parse(text) : null;
 }
 
+// Mudança de banco (ex.: para São Paulo): com SUPABASE_OLD_URL/KEY definidos, na primeira leitura
+// o diretório, o 'main' e todos os espaços são copiados do banco antigo para o novo, com as mesmas
+// versões. O diretório vai por último: se ele já existe no novo, a cópia terminou.
+const OLD = { url: (process.env.SUPABASE_OLD_URL || '').replace(/\/+$/, ''), key: process.env.SUPABASE_OLD_KEY || '' };
+let moving = null;
+function moved() {
+  if (MODE !== 'supabase' || !OLD.url || !OLD.key || OLD.url === SUPABASE_URL) return null;
+  moving ||= (async () => {
+    const here = await rpc('suemari_read', { p_id: 'dir' });
+    if (here && here.length) return;
+    const read = async (id) => { const r = await rpc('suemari_read', { p_id: id }, OLD); return r && r.length ? r[0] : null; };
+    const dir = await read('dir');
+    if (!dir) return; // banco antigo sem diretório: nada a trazer
+    const ids = [...new Set(['main', ...Object.keys(dir.data?.spaces || {})])];
+    for (const id of ids) {
+      const r = await read(id);
+      if (r) await rpc('suemari_init', { p_id: id, p_data: r.data, p_version: Number(r.version) });
+    }
+    await rpc('suemari_init', { p_id: 'dir', p_data: dir.data, p_version: Number(dir.version) });
+    console.log(`[db] dados trazidos do banco antigo: ${ids.length} espaço(s) + diretório`);
+  })().catch((e) => { moving = null; throw e; });
+  return moving;
+}
+
 const lastBackup = {};
 async function readRow(id) {
   if (MODE === 'file') { const r = fileRead(id); return r && { data: structuredClone(r.data), version: r.version }; }
+  await moved();
   const rows = await rpc('suemari_read', { p_id: id });
   return rows && rows.length ? { data: rows[0].data, version: Number(rows[0].version) || 0 } : null;
 }
