@@ -43,6 +43,75 @@ function unlockScroll() {
   if (!IOS) document.documentElement.style.overflow = '';
   settleFixed();
 }
+// iPhone: o Safari ignora overflow:hidden na página, então o fundo rolava junto com a janela.
+// Aqui só deixa o dedo rolar o que dá para rolar dentro da janela; o resto fica parado.
+function canScroll(el, stop, dy) {
+  for (let n = el; n && n !== stop.parentNode; n = n.parentElement) {
+    if (n.nodeType !== 1) continue;
+    const cs = getComputedStyle(n);
+    if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) {
+      if (dy > 0 && n.scrollTop > 0) return true; // dedo descendo: conteúdo sobe até o topo
+      if (dy < 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true;
+    }
+    if (n === stop) break;
+  }
+  return false;
+}
+function canScrollX(el, stop) {
+  for (let n = el; n && n !== stop; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1) return true;
+  }
+  return false;
+}
+function holdBackground(back, root) {
+  let y0 = 0, x0 = 0;
+  back.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+  back.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1 || back.dataset.dragging) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (Math.abs(dx) > Math.abs(dy) && root.contains(e.target) && canScrollX(e.target, root)) return;
+    if (!root.contains(e.target) || !canScroll(e.target, root, dy)) e.preventDefault();
+  }, { passive: false });
+}
+
+// Arrastar para fechar (celular): puxar o cabeçalho para baixo leva a janela junto com o dedo;
+// soltou longe ou rápido, fecha; soltou perto, volta para o lugar.
+function dragToClose(back, root, close) {
+  const head = root.querySelector('.modal-head');
+  if (!head || !matchMedia('(max-width: 560px)').matches) return;
+  root.classList.add('can-drag');
+  let y0 = 0, t0 = 0, dy = 0, on = false;
+  const set = (v) => { root.style.transform = v ? `translateY(${v}px)` : ''; back.style.setProperty('--drag', String(Math.min(1, v / 400))); };
+  head.addEventListener('touchstart', (e) => {
+    if (e.target.closest('button, a, input, select, textarea') || e.touches.length > 1) return;
+    on = true; y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0;
+    back.dataset.dragging = '1';
+    root.style.transition = 'none';
+  }, { passive: true });
+  head.addEventListener('touchmove', (e) => {
+    if (!on) return;
+    e.preventDefault();
+    const d = e.touches[0].clientY - y0;
+    dy = d > 0 ? d : d / 6; // para cima resiste (elástico)
+    set(dy);
+  }, { passive: false });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    delete back.dataset.dragging;
+    const speed = dy / Math.max(1, performance.now() - t0);
+    root.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)';
+    if (dy > Math.min(140, root.offsetHeight * 0.28) || speed > 0.6) {
+      root.classList.add('dragged');
+      root.style.transform = 'translateY(105%)';
+      close();
+    } else set(0);
+  };
+  head.addEventListener('touchend', end);
+  head.addEventListener('touchcancel', end);
+}
+
 /** Faz o navegador recolocar elementos fixos (barra inferior, botão +) no lugar certo. */
 export function settleFixed() {
   requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(window.scrollX, window.scrollY)));
@@ -127,9 +196,13 @@ export function modal({ title, body, foot = '', size = '', onMount } = {}) {
   lockScroll();
   const root = back.querySelector('.modal');
   originFromTap(root);
+  holdBackground(back, root);
+  dragToClose(back, root, close);
   onMount?.(root, close);
   // foco sem rolar: a janela abre sempre mostrando o topo
-  setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input, select, textarea, button:not([data-close])'))?.focus({ preventScroll: true }), 30);
+  // (só campos de texto recebem o foco; senão a própria janela, sem anel de foco num botão qualquer)
+  root.tabIndex = -1;
+  setTimeout(() => (root.querySelector('[autofocus]') || root.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea') || root).focus({ preventScroll: true }), 30);
   return { root, close };
 }
 

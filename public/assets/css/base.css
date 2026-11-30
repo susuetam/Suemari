@@ -205,9 +205,15 @@ textarea.input { resize: vertical; min-height: 76px; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 80; background: rgba(10,10,10,.5); backdrop-filter: blur(3px);
   display: grid; place-items: center; padding: 1rem; animation: fade .2s ease;
+  overscroll-behavior: contain;
 }
+/* arrastar para fechar: alça no topo do cabeçalho (celular) */
+.modal.can-drag .modal-head { touch-action: none; }
+.modal.can-drag .modal-head::before { content: ""; position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.modal-backdrop.closing .modal.dragged { animation: none !important; }
+.modal-backdrop[data-dragging] { background: rgba(10, 10, 10, calc(.5 - var(--drag, 0) * .4)); }
 .modal {
-  width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; background: var(--paper);
+  width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain; background: var(--paper);
   border-radius: 26px; box-shadow: var(--shadow-lg); animation: pop .24s var(--ease-out-soft);
 }
 .modal.sm { width: min(440px, 100%); }
@@ -417,3 +423,4 @@ html.theme-morph body, html.theme-morph .shell::before { transition: background-
 html[data-theme="dark"] :is(.seg input:checked + label, .chips input:checked + label, .recent-tabs button.on, .card-switch button.on, .btn-soft, .qchip.on) .gi { --gi-out: currentColor; }
 /* texto sobre verde-limão é sempre escuro, também no modo escuro */
 html[data-theme="dark"] :is(.btn-lime, .seg.lime input:checked + label, .toast .t-action, mark:not(.hero h1 mark, .login-title mark), .tag.lime, .check-row.paid .box, .bottom-nav a.active, .nav a.active) { color: var(--on-lime, #0a0a0a); }
+.modal:focus { outline: none; }
