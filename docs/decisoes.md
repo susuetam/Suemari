@@ -3,6 +3,9 @@
 Uma linha por decisão: o quê, por quê e quando. A mais nova em cima. Serve de memória entre sessões
 (o Claude lê isto em vez de redescobrir o motivo de cada escolha no código).
 
+- **2026-11-30 · Fluxo de modelos:** sessão no Sonnet (programa e roda), subagentes no Opus para planejar
+  (`planejador`), destravar erro após 2 tentativas (`depurador`) e revisar antes do commit (`revisor`), e no
+  Haiku para buscas (`pesquisador`). Definidos em `.claude/agents/`; regra no CLAUDE.md.
 - **2026-11-29 · Animações seguem o sistema por padrão.** Antes vinham sempre ligadas; agora quem ativou
   "reduzir movimento" no celular ou computador já recebe a versão calma. Em Ajustes dá para forçar ligadas.
 - **2026-11-29 · Revisão de interface com a skill `web-design-guidelines`** (em `.claude/skills/`). Rode de

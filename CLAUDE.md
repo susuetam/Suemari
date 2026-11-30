@@ -38,6 +38,14 @@ Não abra `glyphs.js` inteiro: para um ícone novo, procure um parecido pelo nom
 - **Uma issue por sessão.** O "Pronto quando" da issue é o critério de aceite. Commit cita a issue (`Fecha #12`).
 - Commits em português, descrevendo o que mudou para quem usa o app (veja `git log`).
 - Mudou uma regra importante ou decidiu algo não óbvio? Uma linha em `docs/decisoes.md`.
-- Busca ampla em muitos arquivos: use o subagente Explore (só a conclusão volta para a conversa).
-- Modelo por risco: auth, validação, dinheiro/pontos, banco e segurança pedem o modelo mais forte;
-  telas e CSS, o intermediário; buscas, textos e README, o mais leve.
+- Busca ampla em muitos arquivos: use o subagente `pesquisador` (só a conclusão volta para a conversa).
+
+## Fluxo de modelos (Opus conselheiro · Sonnet programador · Haiku subagentes)
+A conversa principal roda no **Sonnet**: escreve e roda o código. Chame os subagentes sem esperar pedido:
+- **`planejador` (Opus) — montar o plano:** antes de tarefas com mais de um arquivo, regra de negócio, dados,
+  segurança ou dúvida de abordagem. Siga o plano devolvido.
+- **`depurador` (Opus) — erro que não sai:** quando um erro ou teste continuar falhando depois de 2 tentativas.
+- **`revisor` (Opus) — revisar no final:** antes de cada commit que mudou código. Corrija o que ele apontar.
+- **`pesquisador` (Haiku) — buscas e leituras:** achar onde algo está, ler logs ou saídas longas.
+Pule planejador e revisor em mudanças triviais (texto, uma linha, README): custam mais do que economizam.
+Se a sessão já estiver no Opus, não chame planejador/depurador/revisor: faça esse papel você mesmo.
