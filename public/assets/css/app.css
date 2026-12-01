@@ -2290,6 +2290,10 @@ html[data-palette="pessego"][data-theme="dark"] { --bg: #170e0a; --bg-2: #33211a
 
 /* Notificações: outros avisos (um interruptor por tipo) */
 .rem-ev { display: grid; gap: .55rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--border); }
+/* cada aviso numa linha só: texto longo corta com reticências em vez de quebrar */
+.rem-ev .switch { display: flex; min-width: 0; }
+.rem-ev .switch input { flex: none; }
+.rem-ev .switch span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rem-ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 
 /* ---- modo Solo: placar só seu ---- */

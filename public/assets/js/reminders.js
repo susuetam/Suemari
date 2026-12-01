@@ -50,13 +50,13 @@ const MINS = [[0, 'Qualquer valor'], [2000, 'Acima de R$ 20'], [5000, 'Acima de 
 const EVENTS = [
   ['mural', '📌', 'Recado novo no mural'],
   ['curtidas', '❤️', 'Curtida nos seus recados'],
-  ['reacoes', '😍', 'Reação aos seus lançamentos'],
+  ['reacoes', '😍', 'Reações nos lançamentos'],
   ['pagamentos', '✅', 'Conta do casal paga'],
-  ['cofrinhos', '🫙', 'Depósitos e cofrinho completo'],
-  ['desejos', '✨', 'Desejo novo e “match” na lista'],
+  ['cofrinhos', '🫙', 'Depósito no cofrinho'],
+  ['desejos', '✨', 'Desejo novo e “match”'],
   ['metas', '🎯', 'Meta nova criada'],
-  ['acertos', '🤝', 'Acerto do casal registrado'],
-  ['surpresas', '🎁', 'Dia de revelar uma surpresa'],
+  ['acertos', '🤝', 'Acerto do casal'],
+  ['surpresas', '🎁', 'Dia de revelar surpresa'],
 ];
 const myPrefs = () => {
   const p = state.fun?.notify?.[state.me.email] || {};
