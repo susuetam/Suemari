@@ -86,7 +86,7 @@ function render(el, { month }) {
   const lvl = level(myS.total);
 
   if (recentMonth !== month) { recentMonth = month; recentLimit = 5; billsOpen = false; }
-  const sorted = entries.map((e) => ({ ...e, date: budgetDate(e) })).sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const sorted = sortEntries(entries);
   const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
   const nInc = sorted.length - nExp;
   const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
@@ -145,9 +145,9 @@ function render(el, { month }) {
 
       <div class="card">
         <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><span class="ch-acts">${sorted.length ? selectButtonHtml('link-btn') : ''}<a href="/app/historico?m=${month}">Ver histórico →</a></span></div>
-        <div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
+        <div class="recent-bar"><div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
           ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
-        </div>
+        </div>${sortSelect()}</div>
         ${recentInner(recent, shown.length)}
       </div>
     </div>
@@ -212,16 +212,41 @@ function wrappedBanner(month) {
     <span class="btn btn-primary btn-sm">Assistir ▶</span></a>`;
 }
 let recentTab = 'tudo';
+// Ordem da lista de lançamentos (lembrada neste aparelho).
+// 'hoje': de hoje para trás e, no fim, os que ainda vão acontecer (do mais perto ao mais longe)
+const SORTS = [['hoje', 'Hoje primeiro'], ['recentes', 'Data: mais nova'], ['antigos', 'Data: mais antiga'], ['valor', 'Maior valor']];
+let recentSort = (() => { try { const v = localStorage.getItem('suemari:psort'); return SORTS.some(([k]) => k === v) ? v : 'hoje'; } catch { return 'hoje'; } })();
+const byNew = (a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt);
+function sortEntries(list) {
+  const today = state.today;
+  const xs = list.map((e) => ({ ...e, date: budgetDate(e) }));
+  if (recentSort === 'recentes') return xs.sort(byNew);
+  if (recentSort === 'antigos') return xs.sort((a, b) => -byNew(a, b));
+  if (recentSort === 'valor') return xs.sort((a, b) => b.cents - a.cents || byNew(a, b));
+  const past = xs.filter((e) => e.date <= today).sort(byNew);
+  const next = xs.filter((e) => e.date > today).sort((a, b) => a.date.localeCompare(b.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  return [...past, ...next];
+}
+const sortSelect = () => `<label class="sort-pick"><span class="sr-only">Ordenar lançamentos</span>
+  <select data-rsort aria-label="Ordenar lançamentos">${SORTS.map(([k, l]) => `<option value="${k}"${k === recentSort ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
 let recentLimit = 5;
 
 /** Lista de lançamentos do mês + botões mais/menos (redesenhada sozinha, sem mexer no resto da página). */
 function recentData(month) {
-  const sorted = monthEntries(state, month).map((e) => ({ ...e, date: budgetDate(e) })).sort((a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const sorted = sortEntries(monthEntries(state, month));
   const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
   return { recent: shown.slice(0, recentLimit), total: shown.length };
 }
 function recentList(recent) {
-  return recent.length ? txDayList(recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }))) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.');
+  const items = recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }));
+  if (items.length && recentSort === 'hoje') {
+    const past = items.filter((i) => i.date <= state.today), next = items.filter((i) => i.date > state.today);
+    if (next.length) {
+      return `${past.length ? txDayList(past) : ''}<div class="tx-future-h" role="heading" aria-level="4">🗓️ Ainda vão acontecer <span>${next.length}</span></div>${txDayList(next)}`;
+    }
+  }
+  if (recentSort === 'valor' && items.length) return items.map((it) => txRow(it.tx, it.entry, {})).join('');
+  return recent.length ? txDayList(items) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.');
 }
 function moreRow(shownCount, total) {
   const rest = total - shownCount;
@@ -360,6 +385,17 @@ mountPage({
       bindTxActions(el);
       mountBulkSelect(el, '#recent');
       bindWidgets(el);
+      el.addEventListener('change', (e) => {
+        const sel = e.target.closest('[data-rsort]');
+        if (!sel) return;
+        recentSort = sel.value; recentLimit = Math.max(5, recentLimit);
+        try { localStorage.setItem('suemari:psort', recentSort); } catch { /* ok */ }
+        const { recent, total } = recentData(currentMonth());
+        const list = el.querySelector('#recent');
+        list.innerHTML = recentList(recent);
+        el.querySelector('#recent-more').innerHTML = moreRow(recent.length, total);
+        revealIn([...list.children].slice(0, 12));
+      });
       el.addEventListener('click', (e) => {
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });

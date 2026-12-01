@@ -2726,3 +2726,14 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 .cards-top > .card-switch { justify-self: start; min-width: 0; max-width: 100%; }
 .cards-top > .cards-total { width: 100%; border-radius: var(--radius); padding: 1rem 1.3rem 1.05rem; }
 @media (max-width: 900px) { .cards-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* Painel: filtro + ordem dos lançamentos na mesma linha */
+.recent-bar { display: flex; align-items: center; gap: .5rem; margin: -.2rem 0 .5rem; flex-wrap: wrap; }
+.recent-bar .recent-tabs { margin: 0; flex: 1 1 auto; min-width: 0; }
+.sort-pick { flex: none; position: relative; }
+.sort-pick select { appearance: none; -webkit-appearance: none; font: inherit; font-size: .84rem; font-weight: 700; color: var(--ink); background: var(--hover); border: 1.5px solid var(--border); border-radius: 999px; min-height: 40px; padding: .35rem 2rem .35rem .85rem; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 1rem center, right .7rem center; background-size: 5px 5px; background-repeat: no-repeat; }
+.sort-pick select:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 1px; }
+@media (max-width: 560px) { .recent-bar { display: grid; } .sort-pick select { width: 100%; } }
+.tx-future-h { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .3rem; padding-top: .8rem; border-top: 1.5px dashed var(--border); font-size: .86rem; font-weight: 800; color: var(--muted); }
+.tx-future-h span { font-size: .74rem; padding: .1rem .5rem; border-radius: 99px; background: var(--hover); color: var(--ink); }
