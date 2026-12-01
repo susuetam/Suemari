@@ -26,8 +26,12 @@ const PAY = keys(PAYMENT_METHODS);
 const CARD_SET = () => new Set(Object.keys(store.get()?.cards || {}));
 const AUTO = new Set(PAYMENT_METHODS.filter((m) => m.auto).map((m) => m.key));
 
-function str(v, field, { min = 0, max = 200, required = false } = {}) {
-  const s = v == null ? '' : String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+function str(v, field, { min = 0, max = 200, required = false, lines = false } = {}) {
+  let s = v == null ? '' : String(v);
+  // lines: mantém as quebras de linha (itens da nota um embaixo do outro)
+  s = lines
+    ? s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').split('\n').map((l) => l.trim()).filter(Boolean).join('\n')
+    : s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
   if (required && s.length < Math.max(1, min)) throw new ValidationError(field, `Preencha o campo "${field}".`);
   if (s.length > max) throw new ValidationError(field, `"${field}" pode ter no máximo ${max} caracteres.`);
   return s;
@@ -98,7 +102,7 @@ function transaction(input, existing = null) {
     date: date(b.date, 'data', { required: true }),
     time: b.time == null || b.time === '' ? null : (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time)) ? String(b.time) : (() => { throw new ValidationError('horário', 'Horário inválido (use HH:MM).'); })()),
     owner: soloOwner(oneOf(b.owner, OWNERS(), 'de quem é')),
-    description: str(b.description, 'descrição', { max: 500 }),
+    description: str(b.description, 'descrição', { max: 500, lines: true }),
     merchant: canonicalMerchant(str(b.merchant, 'estabelecimento', { max: 60 })).slice(0, 60),
     // lançamento que substitui um mês de algo que se repete (editado "só neste mês")
     overrideOf: b.overrideOf ? str(b.overrideOf, 'original', { max: 60 }) : null,

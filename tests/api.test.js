@@ -89,6 +89,15 @@ test('cadastra gasto completo com parcelamento no cartão', async () => {
   assert.equal(r.data.transaction.hacker, undefined);
 });
 
+test('itens da nota ficam um embaixo do outro na descrição', async () => {
+  const r = await call('/api/transactions', { method: 'POST', body: {
+    kind: 'expense', name: 'Compras', category: 'casa', amount: 30, date: '2026-11-20', owner: 'casal', paymentMethod: 'pix',
+    description: 'Caneca\r\n  2x Chocolate \t\n\nPilha AAA',
+  } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.transaction.description, 'Caneca\n2x Chocolate\nPilha AAA');
+});
+
 test('cartão: exige Itaú ou PicPay e aceita assinatura mensal', async () => {
   const base = { kind: 'expense', name: 'Netflix', category: 'assinaturas', amount: 55.9, date: '2026-11-12', owner: 'casal', paymentMethod: 'credito', cardDueDate: '2026-12-10' };
   assert.equal((await call('/api/transactions', { method: 'POST', body: base })).status, 400, 'sem cartão');
