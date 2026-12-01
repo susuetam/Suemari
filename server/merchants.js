@@ -9,13 +9,13 @@
 const BRANDS = [
   // mercados e atacados
   'Assaí', 'Assaí Atacadista', 'Atacadão', 'Carrefour', 'Pão de Açúcar', 'Extra', 'Guanabara', 'Prezunic', 'Mundial', 'Supermarket',
-  'Easy Market', 'Zona Sul', 'Hortifruti', 'Oba Hortifruti', 'Mateus', 'Sendas', "Sam's Club", 'Makro', 'Tenda Atacado', 'Fort Atacadista', 'Spani Atacadista', 'Dia', 'St Marche',
+  'Easy Market', 'Amigão', 'Zona Sul', 'Hortifruti', 'Oba Hortifruti', 'Mateus', 'Sendas', "Sam's Club", 'Makro', 'Tenda Atacado', 'Fort Atacadista', 'Spani Atacadista', 'Dia', 'St Marche',
   // delivery e transporte
   'iFood', '99Food', '99', '99Pop', 'Uber', 'Uber Eats', 'Rappi', 'Zé Delivery', 'Aiqfome', 'Keeta', 'BlaBlaCar', 'Sem Parar', 'Veloe', 'ConectCar',
   // compras
   'Mercado Livre', 'Amazon', 'TikTok Shop', 'TikTok', 'Kwai', 'Instagram', 'WhatsApp', 'Discord', 'Tinder', 'LinkedIn', 'Notion', 'Strava', 'Shopee', 'Shein', 'AliExpress', 'Temu', 'Magazine Luiza', 'Magalu', 'Casas Bahia', 'Americanas', 'Ponto', 'Kabum',
   'C&A', 'Renner', 'Riachuelo', 'Marisa', 'Pernambucanas', 'Centauro', 'Decathlon', 'Netshoes', 'Zara', 'Hering', 'Youcom', 'Havaianas',
-  'Casa&Video', 'Leroy Merlin', 'Tok&Stok', 'Ikea', 'Camicado', 'Kalunga', 'Petz', 'Cobasi', 'Petlove', 'Natura', 'O Boticário', 'Sephora', 'Avon', 'Eudora', 'Quem Disse, Berenice?',
+  'Casa&Video', 'Casa & Lazer', 'Leroy Merlin', 'Tok&Stok', 'Ikea', 'Camicado', 'Kalunga', 'Petz', 'Cobasi', 'Petlove', 'Natura', 'O Boticário', 'Sephora', 'Avon', 'Eudora', 'Quem Disse, Berenice?',
   // streaming e apps
   'Netflix', 'Spotify', 'Disney+', 'Prime Video', 'Max', 'HBO Max', 'Globoplay', 'YouTube', 'YouTube Premium', 'Deezer', 'Paramount+', 'Apple TV+', 'Crunchyroll',
   'iCloud', 'Google One', 'Apple', 'Google', 'Microsoft', 'Claude', 'ChatGPT', 'Canva', 'Duolingo', 'Steam', 'PlayStation', 'Xbox', 'Nintendo',
@@ -54,7 +54,7 @@ const mkey = (s) => strip(s).replace(/[^a-z0-9]/g, '');
 const BRAND_BY_KEY = new Map();
 for (const b of BRANDS) if (!BRAND_BY_KEY.has(mkey(b))) BRAND_BY_KEY.set(mkey(b), b);
 // Apelidos que viram o nome oficial: o mercadinho do prédio se chama Easy Market.
-const RENAMED = { mercadinhodopredio: 'Easy Market', mercadinhopredio: 'Easy Market', mercadodopredio: 'Easy Market' };
+const RENAMED = { mercadinhodopredio: 'Easy Market', mercadinhopredio: 'Easy Market', mercadodopredio: 'Easy Market', casaelazer: 'Casa & Lazer', oamigao: 'Amigão' };
 for (const [k, b] of Object.entries(RENAMED)) BRAND_BY_KEY.set(k, b);
 /** Nome do lançamento que era só o apelido antigo ("Mercadinho do Prédio") vira o nome novo. */
 const renamedName = (name) => RENAMED[mkey(name || '')] || null;

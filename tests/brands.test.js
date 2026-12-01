@@ -73,3 +73,19 @@ test('bancos de empréstimo reconhecidos (BMG, Facio, Pan, Caixa depois de "Empr
   assert.equal(brandOf('Empréstimo Itaú')?.name, 'Itaú');
   assert.equal(brandOf('Panificadora Real'), null);
 });
+
+test('Amigão, Casa & Lazer e Americanas usam o logo guardado no app', async () => {
+  const { brandOf, brandIcon } = await load();
+  const { canonicalMerchant } = require('../server/merchants');
+  assert.equal(brandOf('Amigão')?.name, 'Amigão');
+  assert.equal(brandOf('O AMIGAO')?.name, 'Amigão');
+  assert.match(brandIcon(brandOf('Amigão')), /\/assets\/logos\/amigao\.png/);
+  assert.equal(canonicalMerchant('amigao'), 'Amigão');
+  assert.equal(brandOf('Casa Lazer')?.name, 'Casa & Lazer');
+  assert.equal(brandOf('CASA E LAZER')?.name, 'Casa & Lazer');
+  assert.match(brandIcon(brandOf('Casa & Lazer')), /\/assets\/logos\/casa-e-lazer\.png/);
+  assert.equal(canonicalMerchant('Casa Lazer'), 'Casa & Lazer');
+  assert.equal(canonicalMerchant('casa e lazer'), 'Casa & Lazer');
+  assert.equal(canonicalMerchant('Casa&Video'), 'Casa&Video');
+  assert.match(brandIcon(brandOf('Lojas Americanas')), /\/assets\/logos\/americanas\.png/);
+});
