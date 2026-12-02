@@ -2922,3 +2922,66 @@ html[data-theme="dark"] .tf-card .tx.is-income { background: linear-gradient(140
   100% { transform: none; }
 }
 html.reduce-motion .tx.tf-land { animation: none; }
+
+/* ===== Textos soltos sobre o fundo desfocado do detalhe: viram etiqueta com fundo próprio ===== */
+.tx-focus .fi-head, .tx-focus .tf-hint {
+  justify-self: start; display: inline-flex; align-items: center; gap: .35rem; width: max-content; max-width: 100%;
+  padding: .32rem .7rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 90%, transparent); color: var(--ink);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .25), inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.tx-focus .fi-head { font-size: .74rem; letter-spacing: .05em; margin: 0 0 .5rem; }
+.tx-focus .tf-hint { justify-self: center; font-size: .76rem; font-weight: 700; color: color-mix(in srgb, var(--ink) 85%, transparent); }
+
+/* ===== Receita: verde mais forte e vivo ===== */
+.tx.is-income {
+  --inc-ink: color-mix(in oklab, var(--lime) 14%, #102800);
+  position: relative; isolation: isolate; overflow: hidden;
+  background: color-mix(in srgb, var(--lime) 58%, var(--paper));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lime) 80%, #000 12%), 0 10px 24px -14px color-mix(in srgb, var(--lime) 95%, #000);
+}
+/* gradiente que corre devagar por baixo do conteúdo (camada própria: só transform, leve) */
+.tx.is-income::before {
+  content: ""; position: absolute; z-index: -1; inset: -50% -100%; pointer-events: none;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--lime) 85%, #fff) 0%, var(--lime) 18%, color-mix(in srgb, var(--lime) 55%, var(--paper)) 34%,
+    color-mix(in srgb, var(--lime) 90%, #2bd68a) 50%, color-mix(in srgb, var(--lime) 55%, var(--paper)) 66%, var(--lime) 82%, color-mix(in srgb, var(--lime) 85%, #fff) 100%);
+  opacity: .75; animation: inc-flow 9s ease-in-out infinite alternate;
+}
+/* brilho que atravessa o card de vez em quando */
+.tx.is-income::after {
+  content: ""; position: absolute; z-index: 0; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%);
+  transform: translateX(-130%); animation: inc-shine 6.5s ease-in-out infinite; animation-delay: var(--shine-d, 1.2s);
+}
+.tx.is-income > * { position: relative; z-index: 1; }
+.tx.is-income .t-amount.income { color: var(--inc-ink); }
+/* o valor da receita entra subindo com um brilho quando a linha aparece */
+.tx.is-income .t-amount.income { animation: inc-amt .7s var(--ease-pop) both; }
+@keyframes inc-flow { from { transform: translate3d(-18%, 0, 0); } to { transform: translate3d(18%, 0, 0); } }
+@keyframes inc-shine { 0%, 62% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@keyframes inc-amt { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.tx.is-income:hover { transform: translateY(-2px); }
+
+html[data-theme="dark"] .tx.is-income {
+  --inc-ink: color-mix(in srgb, var(--lime) 85%, #fff);
+  background: color-mix(in srgb, var(--lime) 26%, var(--paper));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lime) 60%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--lime) 80%, transparent);
+}
+html[data-theme="dark"] .tx.is-income::before {
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--lime) 16%, var(--paper)) 0%, color-mix(in srgb, var(--lime) 38%, var(--paper)) 25%,
+    color-mix(in srgb, var(--lime) 18%, var(--paper)) 50%, color-mix(in srgb, var(--lime) 34%, #0f3d2a) 75%, color-mix(in srgb, var(--lime) 16%, var(--paper)) 100%);
+  opacity: 1;
+}
+html[data-theme="dark"] .tx.is-income::after { background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .14) 50%, transparent 60%); }
+
+/* detalhe aberto: mesma receita viva */
+.tf-card .tx.is-income { background: color-mix(in srgb, var(--lime) 62%, var(--paper)); }
+html[data-theme="dark"] .tf-card .tx.is-income { background: color-mix(in srgb, var(--lime) 28%, var(--paper)); }
+
+html.reduce-motion .tx.is-income::before, html.reduce-motion .tx.is-income::after, html.reduce-motion .tx.is-income .t-amount.income { animation: none; }
+html.reduce-motion .tx.is-income::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .tx.is-income::before, .tx.is-income::after, .tx.is-income .t-amount.income { animation: none; } .tx.is-income::after { display: none; } }
+html.tf-open .tx.is-income::before, html.tf-open .tx.is-income::after { animation-play-state: paused; }
