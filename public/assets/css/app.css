@@ -2741,3 +2741,24 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 @media (max-width: 560px) { .recent-bar { display: grid; } .sort-pick select { width: 100%; } }
 .tx-future-h { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .3rem; padding-top: .8rem; border-top: 1.5px dashed var(--border); font-size: .86rem; font-weight: 800; color: var(--muted); }
 .tx-future-h span { font-size: .74rem; padding: .1rem .5rem; border-radius: 99px; background: var(--hover); color: var(--ink); }
+
+/* ===== Barra de apps (celular): troca de página sem "pulos" =====
+   No iPhone, as camadas próprias da transição (barra, pílula ativa, botão +) eram fotografadas
+   sem o desfoque e com cantos retos, a pílula sumia do botão e passava da borda no "quique".
+   Agora a barra faz parte da página: as duas páginas se misturam por igual (o que é igual nas
+   duas, como a barra, não se mexe) e só a pílula troca de lugar. */
+@media (max-width: 900px) {
+  .bottom-nav, .bottom-nav a.active, .bottom-nav :is(a, button).active, .fab, .mobile-head { view-transition-name: none !important; }
+  ::view-transition-image-pair(root) { isolation: isolate; }
+  ::view-transition-old(root) { animation: vt-x-out .26s linear both; mix-blend-mode: plus-lighter; }
+  ::view-transition-new(root) { animation: vt-x-in .26s linear both; mix-blend-mode: plus-lighter; }
+  /* vidro mais encorpado: conteúdo escuro atrás não vira mancha cinza */
+  .bottom-nav { background: color-mix(in srgb, var(--paper) 82%, transparent); }
+  .bottom-nav :is(a, button) { transition: color .18s, background-color .18s, box-shadow .18s, transform .25s var(--ease-pop); }
+  /* toque: a pílula vai na hora para o item escolhido (antes mesmo da página nova chegar) */
+  .bottom-nav.going :is(a, button).active:not(.go) { background: transparent; box-shadow: none; color: var(--side-muted); }
+  .bottom-nav :is(a, button).go { background: var(--lime); color: #0a0a0a; box-shadow: 0 6px 18px -8px rgba(140, 190, 0, .9), 0 1px 0 rgba(255, 255, 255, .6) inset; }
+  html[data-theme="dark"] .bottom-nav :is(a, button).go { color: var(--on-lime); }
+}
+@keyframes vt-x-out { to { opacity: 0; } }
+@keyframes vt-x-in { from { opacity: 0; } }

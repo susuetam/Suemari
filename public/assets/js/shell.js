@@ -251,3 +251,20 @@ function bindShellEvents(root, onMonthMove) {
     if (e.key === 'Escape') toggleFabMenu(false);
   });
 }
+
+// Barra de apps: ao tocar num item, a pílula vai na hora para ele (a página nova chega em seguida
+// já com a pílula no mesmo lugar, então nada pisca). Voltando pelo "voltar" do navegador, desfaz.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.bottom-nav a[href]');
+    if (!a || a.classList.contains('active') || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+    const nav = a.closest('.bottom-nav');
+    nav.querySelectorAll('.go').forEach((x) => x.classList.remove('go'));
+    nav.classList.add('going');
+    a.classList.add('go');
+  });
+  addEventListener('pageshow', () => document.querySelectorAll('.bottom-nav.going').forEach((n) => {
+    n.classList.remove('going');
+    n.querySelectorAll('.go').forEach((x) => x.classList.remove('go'));
+  }));
+}
