@@ -336,21 +336,41 @@ export function brandIcon(b, { size = '' , cls = '' } = {}) {
   const k = src ? logoMemo(src) : null;
   if (k === 'x') src = '';
   const logo = src && logosOn() ? `<img class="bi-logo" src="${src}" alt="" decoding="async"${k ? '' : ' loading="lazy"'}>` : '';
-  const ready = logo && k ? ` logo-ok now${k === 'pad' ? ' logo-pad' : ''}` : '';
-  const bgk = logo && k && k !== 'pad' ? `;--logo-bg:${k}` : '';
+  const padded = k === 'pad' || k === 'padb';
+  const ready = logo && k ? ` logo-ok now${padded ? ' logo-pad' : ''}` : '';
+  const bgk = logo && k && k !== 'pad' ? `;--logo-bg:${k === 'padb' ? 'var(--bi-bg)' : k}` : '';
   return `<span class="bi${b.auto ? ' auto' : ''}${logo ? ' has-logo' : ''}${ready}${cls ? ` ${cls}` : ''}" style="--bi-bg:${b.bg};--bi-fg:${b.fg}${bgk}${size ? `;--bi-size:${size}` : ''}" role="img" aria-label="${name}" title="${name}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${art}</svg>${logo}</span>`;
 }
 
 // O próprio servidor do Suemari busca no site da empresa o maior ícone oficial e guarda em cache
 // (o celular não fala com o site da loja). Se não houver ícone bom, fica o desenho do app.
 // Memória dos logos: { src: 'pad' | 'rgb(...)' (cor da borda) | ['x', quando] (sem logo bom) }
+/** Como encaixar o ícone: 'pad' (transparente, com respiro), 'padb' (transparente e claro: precisa do
+ *  fundo na cor da marca, senão some no quadrado branco) ou 'rgb(...)' (ícone cheio: fundo = cor da borda). */
+function logoFit(img) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 24;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, 24, 24);
+  const data = g.getImageData(0, 0, 24, 24).data;
+  const at = (x, y) => data.slice((y * 24 + x) * 4, (y * 24 + x) * 4 + 4);
+  const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => at(x, y));
+  if (px.filter((d) => d[3] < 200).length < 3) return `rgb(${px[0][0]} ${px[0][1]} ${px[0][2]})`;
+  let n = 0, lum = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 140) continue;
+    n += 1;
+    lum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+  }
+  return n && lum / n > 0.8 ? 'padb' : 'pad';
+}
 let MEMO = null;
-const memo = () => { if (!MEMO) { try { MEMO = JSON.parse(localStorage.getItem('suemari:logomemo') || '{}'); } catch { MEMO = {}; } } return MEMO; };
+const memo = () => { if (!MEMO) { try { MEMO = JSON.parse(localStorage.getItem('suemari:logomemo2') || '{}'); } catch { MEMO = {}; } } return MEMO; };
 let saveT = 0;
 const remember = (src, v) => {
   memo()[src] = v;
   clearTimeout(saveT);
-  saveT = setTimeout(() => { try { localStorage.setItem('suemari:logomemo', JSON.stringify(MEMO)); } catch { /* ok */ } }, 400);
+  saveT = setTimeout(() => { try { localStorage.setItem('suemari:logomemo2', JSON.stringify(MEMO)); } catch { /* ok */ } }, 400);
 };
 function logoMemo(src) {
   if (typeof localStorage === 'undefined') return null;
@@ -374,17 +394,10 @@ if (typeof document !== 'undefined' && !globalThis.__suemariLogoErr) {
     const bi = img.closest('.bi');
     if (!bi) return;
     try {
-      const c = document.createElement('canvas');
-      c.width = c.height = 24;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(img, 0, 0, 24, 24);
-      const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
-      const clear = px.filter((d) => d[3] < 200).length;
-      if (clear >= 3) { bi.classList.add('logo-pad'); remember(img.getAttribute('src'), 'pad'); } else {
-        const d = px[0], c = `rgb(${d[0]} ${d[1]} ${d[2]})`;
-        bi.style.setProperty('--logo-bg', c);
-        remember(img.getAttribute('src'), c);
-      }
+      const k = logoFit(img);
+      if (k === 'pad' || k === 'padb') { bi.classList.add('logo-pad'); if (k === 'padb') bi.style.setProperty('--logo-bg', 'var(--bi-bg)'); }
+      else bi.style.setProperty('--logo-bg', k);
+      remember(img.getAttribute('src'), k);
     } catch { bi.classList.add('logo-pad'); }
     bi.classList.add('logo-ok');
   };
@@ -504,14 +517,7 @@ export function warmLogos(txs = []) {
     img.decoding = 'async';
     img.onload = () => {
       if (img.naturalWidth < 30) return remember(src, ['x', Date.now()]);
-      try {
-        const c = document.createElement('canvas'); c.width = c.height = 24;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(img, 0, 0, 24, 24);
-        const px = [[0, 0], [23, 0], [0, 23], [23, 23], [12, 0], [0, 12]].map(([x, y]) => g.getImageData(x, y, 1, 1).data);
-        if (px.filter((d) => d[3] < 200).length >= 3) remember(src, 'pad');
-        else remember(src, `rgb(${px[0][0]} ${px[0][1]} ${px[0][2]})`);
-      } catch { /* ok */ }
+      try { remember(src, logoFit(img)); } catch { /* ok */ }
     };
     img.onerror = () => { if (navigator.onLine !== false) remember(src, ['x', Date.now()]); };
     img.src = src;

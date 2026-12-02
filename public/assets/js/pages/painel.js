@@ -56,7 +56,7 @@ function greeting() {
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-function render(el, { month }) {
+function render(el, { month, quiet = false }) {
   const entries = monthEntries(state, month);
   const t = totals(entries);
   const prev = totals(monthEntries(state, addMonths(month, -1)));
@@ -189,6 +189,7 @@ function render(el, { month }) {
     </div>
   </div>`;
 
+  if (quiet) return;
   el.querySelectorAll('[data-count]').forEach((k) => countUp(k, Number(k.dataset.count), money));
   const allPaid = bills.length > 0 && paidCount === bills.length;
   if (lastMonth === month && wasAllPaid === false && allPaid) { confetti({ count: 160, say: 'Todas as contas do mês pagas! 🏆' }); toast('Todas as contas do mês pagas! 🎉', { emoji: '🏆' }); }
@@ -409,7 +410,7 @@ mountPage({
         if (e.target.closest('[data-bills-more]')) {
           billsOpen = !billsOpen;
           const y = el.querySelector('#bills-card').getBoundingClientRect().top;
-          render(el, { month: currentMonth() });
+          morphBills(el);
           if (!billsOpen) { const nt = el.querySelector('#bills-card').getBoundingClientRect().top; if (nt < 0 || nt !== y) el.querySelector('#bills-card').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
           return;
         }
@@ -417,9 +418,9 @@ mountPage({
         if (ba) return billsAll(ba.dataset.billsAll, el);
         if (e.target.closest('[data-copy-fixed]')) copyFixed(currentMonth());
         const bv = e.target.closest('[data-bview]');
-        if (bv) { setBillsView(bv.dataset.bview); render(el, { month: currentMonth() }); return; }
+        if (bv) { if (bv.getAttribute('aria-selected') === 'true') return; setBillsView(bv.dataset.bview); morphBills(el); return; }
         const cd = e.target.closest('[data-calday]');
-        if (cd) { pickDay(cd.dataset.calday); render(el, { month: currentMonth() }); return; }
+        if (cd) { pickDay(cd.dataset.calday); morphBills(el, { soft: true }); return; }
         const rt = e.target.closest('[data-rtab]');
         if (rt) {
           recentTab = rt.dataset.rtab; recentLimit = 5;
@@ -457,3 +458,42 @@ mountPage({
   },
 });
 void $;
+
+/**
+ * Troca só o card das contas, sem redesenhar a página: a página não pula para o topo.
+ * A altura do card desliza da antiga para a nova e o conteúdo novo entra com um fade curto.
+ */
+function morphBills(el, { soft = false } = {}) {
+  const old = el.querySelector('#bills-card');
+  if (!old) { render(el, { month: currentMonth() }); return; }
+  const tmp = document.createElement('div');
+  render(tmp, { month: currentMonth(), quiet: true });
+  const fresh = tmp.querySelector('#bills-card');
+  if (!fresh) return;
+  const reduce = document.documentElement.classList.contains('reduce-motion');
+  const h0 = old.offsetHeight;
+  const head = old.querySelector('.card-head');
+  const newHead = fresh.querySelector('.card-head');
+  // o cabeçalho fica (só troca o que mudou dentro dele), o resto é substituído
+  if (head && newHead) {
+    head.querySelector('.tag')?.replaceWith(newHead.querySelector('.tag') || '');
+    head.querySelectorAll('[data-bview]').forEach((b) => b.setAttribute('aria-selected', newHead.querySelector(`[data-bview="${b.dataset.bview}"]`)?.getAttribute('aria-selected') || 'false'));
+    newHead.remove();
+    [...old.children].forEach((c) => { if (c !== head) c.remove(); });
+    old.append(...fresh.children);
+  } else {
+    old.innerHTML = fresh.innerHTML;
+  }
+  if (reduce) return;
+  const h1 = old.offsetHeight;
+  const body = [...old.children].filter((c) => c !== head);
+  body.forEach((c) => c.animate(
+    soft ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+    { duration: soft ? 180 : 320, easing: 'cubic-bezier(.22, 1, .36, 1)', delay: soft ? 0 : 60, fill: 'backwards' },
+  ));
+  if (Math.abs(h1 - h0) > 1) {
+    old.style.overflow = 'hidden';
+    old.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+      .finished.then(() => { old.style.overflow = ''; }, () => { old.style.overflow = ''; });
+  }
+}

@@ -2869,3 +2869,23 @@ html[data-theme="dark"] :is(.modal-foot .btn-primary, .btn[data-save="close"], .
 .btn .btn-ripple { position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: btn-ripple .55s ease-out forwards; }
 @keyframes btn-ripple { to { transform: scale(1); opacity: 0; } }
 html.reduce-motion .btn .btn-ripple { display: none; }
+
+/* ===== Comentário do Patolino: texto e botões numa linha só, alinhados ao centro ===== */
+.pet-card .pet-tip, .pet-tip {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: .65rem;
+  flex-wrap: nowrap; padding: .7rem .7rem .7rem .85rem; border-radius: 16px; border-left: 0;
+  --tone: var(--lime-deep);
+  background: color-mix(in srgb, var(--tone) 9%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
+}
+.pet-tip.warn { --tone: #f5a524; }
+.pet-tip.bad { --tone: var(--bad); }
+.pet-tip.info { --tone: #4fb3f0; }
+.pet-tip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 20%, transparent); }
+.pet-card .pet-tip .pt-text, .pet-tip .pt-text { flex: none; min-width: 0; text-wrap: pretty; }
+.pet-card .pet-tip .pt-nav, .pet-tip .pt-nav { margin: 0; align-self: center; }
+html[data-theme="dark"] .pet-tip { background: color-mix(in srgb, var(--tone) 12%, var(--paper)); }
+
+/* troca Lista/Calendário: a seleção desliza suave */
+.view-toggle button { transition: background-color .25s, color .25s, transform .2s var(--ease-pop); }
+.view-toggle button:active { transform: scale(.92); }
