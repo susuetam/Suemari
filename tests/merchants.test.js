@@ -10,3 +10,12 @@ test('estabelecimentos: marcas conhecidas na grafia oficial e nomes com iniciais
   };
   for (const [input, out] of Object.entries(cases)) assert.equal(canonicalMerchant(input), out, input);
 });
+
+test('estabelecimentos: Drogaria Kero da Taquara vira A City Farma, também no nome do lançamento', () => {
+  const { renamedName } = require('../server/merchants');
+  for (const input of ['Drogaria Kero da Taquara', 'DROGARIA KERO DA TAQUARA LTDA', 'drogaria kero taquara', 'Farmácia e Drogaria Kero da Taquara EIRELI']) {
+    assert.equal(canonicalMerchant(input), 'A City Farma', input);
+    assert.equal(renamedName(input), 'A City Farma', input);
+  }
+  assert.equal(canonicalMerchant('A City Farma'), 'A City Farma');
+});

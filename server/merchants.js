@@ -56,8 +56,18 @@ for (const b of BRANDS) if (!BRAND_BY_KEY.has(mkey(b))) BRAND_BY_KEY.set(mkey(b)
 // Apelidos que viram o nome oficial: o mercadinho do prédio se chama Easy Market.
 const RENAMED = { mercadinhodopredio: 'Easy Market', mercadinhopredio: 'Easy Market', mercadodopredio: 'Easy Market', casaelazer: 'Casa & Lazer', oamigao: 'Amigão' };
 for (const [k, b] of Object.entries(RENAMED)) BRAND_BY_KEY.set(k, b);
+// Lugares que aparecem na nota com outro nome: qualquer nome que contenha a chave vira o nome
+// de verdade, mesmo com sufixos da nota ("DROGARIA KERO DA TAQUARA LTDA" → "A City Farma").
+const RENAMED_CONTAINS = [['kerodataquara', 'A City Farma'], ['kerotaquara', 'A City Farma']];
+const aliasFor = (raw) => {
+  const k = mkey(raw || '');
+  if (!k) return null;
+  if (RENAMED[k]) return RENAMED[k];
+  for (const [part, b] of RENAMED_CONTAINS) if (k.includes(part)) return b;
+  return null;
+};
 /** Nome do lançamento que era só o apelido antigo ("Mercadinho do Prédio") vira o nome novo. */
-const renamedName = (name) => RENAMED[mkey(name || '')] || null;
+const renamedName = (name) => aliasFor(name);
 
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -114,6 +124,8 @@ function titleCase(s, startsName = true) {
 function canonicalMerchant(raw) {
   let s = String(raw || '').replace(/[®™©]/g, '').replace(/\s+/g, ' ').trim();
   if (!s) return '';
+  const alias = aliasFor(s);
+  if (alias) return alias;
   const whole = brandFor(mkey(s));
   if (whole) return whole;
   const words = s.split(' ');
