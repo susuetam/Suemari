@@ -19,7 +19,10 @@ function saveCache() {
   try { lastRaw = snapshot(state); sessionStorage.setItem(CACHE, lastRaw); } catch { /* sem espaço ou modo privado */ }
 }
 export function clearCache() {
-  try { sessionStorage.removeItem(CACHE); } catch { /* ok */ }
+  try {
+    sessionStorage.removeItem(CACHE);
+    Object.keys(sessionStorage).filter((k) => k.startsWith('suemari:html:')).forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* ok */ }
 }
 /** Usa a cópia da sessão, se houver. Devolve true quando deu para desenhar sem esperar a rede. */
 export function loadCached() {

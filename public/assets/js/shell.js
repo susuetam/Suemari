@@ -163,7 +163,12 @@ export async function mountPage(opts) {
     document.querySelectorAll('[data-nav]').forEach((a) => (a.href = withMonth(NAV.find((n) => n.key === a.dataset.nav).href)));
     if (painted) page.classList.remove('enter');
     opts.render(page, { month });
-    if (!painted) { painted = true; animateEnter(page); }
+    if (!painted) {
+      painted = true;
+      // Veio da imagem guardada: já está na tela, então não refaz a entrada nem a contagem dos números
+      if (document.documentElement.classList.contains('instant')) setTimeout(() => document.documentElement.classList.remove('instant'), 700);
+      else animateEnter(page);
+    }
     else if (swapDir) { animateSwap(page, swapDir); swapDir = 0; }
   };
 
@@ -263,8 +268,22 @@ if (typeof document !== 'undefined') {
     nav.classList.add('going');
     a.classList.add('go');
   });
+  // Ao sair, guarda como a página está para a próxima visita abrir na hora (ver instant.js)
+  addEventListener('pagehide', snapPage);
+  addEventListener('pageswap', snapPage);
   addEventListener('pageshow', () => document.querySelectorAll('.bottom-nav.going').forEach((n) => {
     n.classList.remove('going');
     n.querySelectorAll('.go').forEach((x) => x.classList.remove('go'));
   }));
+}
+
+function snapPage() {
+  try {
+    const app = document.getElementById('app');
+    if (!app || !document.querySelector('#page')) return;
+    const c = app.cloneNode(true);
+    c.querySelectorAll('.modal-backdrop, .fab-menu, .toast, canvas, [data-no-snap]').forEach((n) => n.remove());
+    c.querySelectorAll('.enter, .swap-next, .swap-prev, .going, .go, .tick-next, .tick-prev').forEach((n) => n.classList.remove('enter', 'swap-next', 'swap-prev', 'going', 'go', 'tick-next', 'tick-prev'));
+    sessionStorage.setItem('suemari:html:' + location.pathname, c.innerHTML);
+  } catch { /* sem espaço: abre do jeito normal */ }
 }

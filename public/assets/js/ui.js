@@ -289,7 +289,8 @@ export const emptyState = (emoji, title, text = '', action = '') =>
 
 /** Contador animado de números (para KPIs). */
 export function countUp(el, to, format) {
-  if (document.documentElement.classList.contains('reduce-motion')) { el.textContent = format(to); return; }
+  const html = document.documentElement.classList;
+  if (html.contains('reduce-motion') || html.contains('instant')) { el.textContent = format(to); el.dataset.v = to; return; }
   const from = Number(el.dataset.v || 0);
   el.dataset.v = to;
   const start = performance.now();
