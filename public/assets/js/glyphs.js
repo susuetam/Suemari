@@ -361,29 +361,16 @@ function iconNode(name) {
   if (!t) { t = document.createElement('template'); t.innerHTML = gi(name); tplCache.set(name, t); }
   return t.content.firstChild.cloneNode(true);
 }
-const LETTER = /\p{L}/u;
-const PICTO = /(?![©®™])\p{Extended_Pictographic}/u;
-const ANY = `(?:${RE.source}|(?![©®™])\\p{Extended_Pictographic}(?:\\uFE0F|\\u200D\\p{Extended_Pictographic})*)`;
-const RE_DROP = new RegExp(`^${ANY}\\s*|\\s*${ANY}`, 'gu');
-/** Tira os emojis de uma frase sem colar palavras nem deixar espaço sobrando. */
-export const dropEmoji = (s) => s.replace(RE_DROP, '').replace(/ {2,}/g, ' ');
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT', 'CODE', 'PRE']);
 const STRIP = new Set(['OPTION', 'TITLE']);
 
 function fixText(node) {
   const s = node.nodeValue;
-  if (!s) return;
-  const hit = PICTO.test(s) || RE.test(s);
+  if (!s || !RE.test(s)) { RE.lastIndex = 0; return; }
   RE.lastIndex = 0;
-  if (!hit) return;
   const parent = node.parentNode;
   if (!parent || SKIP.has(parent.nodeName) || parent.closest?.('[contenteditable],.no-gi')) return;
   if (STRIP.has(parent.nodeName) || parent.namespaceURI === 'http://www.w3.org/2000/svg') { node.nodeValue = stripEmoji(s); return; }
-  // Emoji no meio de uma frase é enfeite: sai, e o texto fica limpo. Só vira ícone quando está
-  // sozinho no seu lugar (ícone de categoria, avatar, medalha, ilustração de tela vazia).
-  if (LETTER.test(s.replace(RE, '')) && !parent.closest?.('.keep-gi')) { node.nodeValue = dropEmoji(s); return; }
-  if (!RE.test(s)) { RE.lastIndex = 0; return; }
-  RE.lastIndex = 0;
   const frag = document.createDocumentFragment();
   let last = 0;
   s.replace(RE, (m, idx) => {
