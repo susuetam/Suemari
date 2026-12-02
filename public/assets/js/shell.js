@@ -25,6 +25,21 @@ const NAV = [
   { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
 ];
 
+// Ícones da navegação: desenho próprio, traço único, sem emoji. A parte ".fl" ganha cor quando a aba está ativa.
+const nsvg = (d) => `<svg class="nav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+const NAV_ICON = {
+  painel: nsvg('<rect class="fl" x="3.5" y="3.5" width="7" height="9.5" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="5.5" rx="2.2"/><rect class="fl" x="13.5" y="12" width="7" height="8.5" rx="2.2"/><rect x="3.5" y="16" width="7" height="4.5" rx="2.2"/>'),
+  historico: nsvg('<path class="fl" d="M6 3.5h12a1 1 0 0 1 1 1v16l-2.33-1.5-2.34 1.5L12 19l-2.33 1.5L7.33 19 5 20.5v-16a1 1 0 0 1 1-1z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/>'),
+  cartoes: nsvg('<path d="M7 5.5h11.5a2.5 2.5 0 0 1 2.5 2.5v7.5"/><rect class="fl" x="3" y="8.5" width="15" height="10.5" rx="2.5"/><path d="M3 12.5h15M6.5 16h3"/>'),
+  relatorios: nsvg('<path d="M4 20.5h16"/><rect class="fl" x="5" y="11" width="3.4" height="6.5" rx="1.2"/><rect class="fl" x="10.3" y="5.5" width="3.4" height="12" rx="1.2"/><rect class="fl" x="15.6" y="8.5" width="3.4" height="9" rx="1.2"/>'),
+  metas: nsvg('<path d="M5.5 21V4"/><path class="fl" d="M5.5 4.5h12.2l-2.6 4 2.6 4H5.5z"/>'),
+  placar: nsvg('<path class="fl" d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5v1.5A3 3 0 0 0 7.6 10.5M16.5 6h3v1.5a3 3 0 0 1-3.1 3M12 14v3.5M8.5 20.5h7M9.5 17.5h5"/>'),
+  patolino: nsvg('<circle class="fl" cx="9.6" cy="7.6" r="3.6"/><path d="M6.1 7.9 3 8.7l3.1.9"/><path class="fl" d="M7.4 10.7C5.5 11.7 4.5 13.3 4.5 15.1c0 3.3 3 5.4 7.6 5.4 4.8 0 8.4-2.4 8.4-6.6 0-1.4-.3-2.6-.9-3.6l-2.4 1.6c-1.3.9-2.9 1.3-4.6 1.1"/><circle cx="10.4" cy="6.9" r=".95" fill="currentColor" stroke="none"/>'),
+  ajustes: nsvg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="fl" cx="15" cy="7" r="2.3"/><circle class="fl" cx="9" cy="17" r="2.3"/>'),
+  sair: nsvg('<path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path d="M11 12h9.5M17.5 8.5 21 12l-3.5 3.5"/>'),
+  mais: nsvg('<circle cx="5.5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor"/>'),
+};
+
 // celular: 4 abas principais + "Mais" (as demais telas, Ajustes incluído)
 const MAIN_TABS = ['painel', 'historico', 'cartoes', 'metas'];
 const moreActive = (page) => !MAIN_TABS.includes(page);
@@ -34,7 +49,7 @@ function openMore() {
   const { root, close } = modal({
     title: 'Mais',
     size: 'sm',
-    body: `<nav class="more-grid" aria-label="Mais telas">${items.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${document.querySelector(`.nav a[data-nav="${n.key}"].active`) ? 'on' : ''}"><span class="mg-ico" aria-hidden="true">${n.ico}</span><b>${esc(navLabel(n))}</b><small>${esc(MORE_HINT[n.key] || '')}</small></a>`).join('')}</nav>`,
+    body: `<nav class="more-grid" aria-label="Mais telas">${items.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${document.querySelector(`.nav a[data-nav="${n.key}"].active`) ? 'on' : ''}"><span class="mg-ico" aria-hidden="true">${NAV_ICON[n.key]}</span><b>${esc(navLabel(n))}</b><small>${esc(MORE_HINT[n.key] || '')}</small></a>`).join('')}</nav>`,
   });
   root.querySelector('.more-grid').addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
 }
@@ -82,11 +97,11 @@ function frame(page, title) {
       <button class="side-toggle" type="button" data-side-toggle aria-label="Recolher menu" title="Recolher menu ( [ )"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <a class="brand" href="/app/painel"><img class="logo-dark" src="/assets/brand/suemari-glifo-escuro.svg" alt=""><img class="logo-light" src="/assets/brand/suemari-simbolo-color.svg" alt=""><b class="n-label">suemari</b></a>
       <nav class="nav">
-        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(navLabel(n))}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${n.ico}</span><span class="n-label">${navLabel(n)}</span></a>`).join('')}
+        ${NAV.map((n) => `<a href="${n.href}" data-nav="${n.key}" title="${esc(navLabel(n))}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="n-ico">${NAV_ICON[n.key]}</span><span class="n-label">${navLabel(n)}</span></a>`).join('')}
       </nav>
       <div class="side-foot">
         <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label">${isCouple() ? `<b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}` : `<b>${esc(state.me.name)}</b>${state.space?.invite ? 'Casal: convite pendente' : 'Modo Solo'}`}</div></div>
-        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
+        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">${NAV_ICON.sair}</span><span class="n-label">Sair</span></button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
     <main class="main" id="main">
@@ -102,8 +117,8 @@ function frame(page, title) {
       <div id="page"></div>
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
-      ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
-      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span>☰</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
+      ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="bn-ico">${NAV_ICON[n.key]}</span><span class="bn-label">${navLabel(n)}</span></a>`).join('')}
+      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span class="bn-ico">${NAV_ICON[moreActive(page) && NAV_ICON[page] ? page : 'mais']}</span><span class="bn-label">${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</span></button>
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;

@@ -2762,3 +2762,85 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 }
 @keyframes vt-x-out { to { opacity: 0; } }
 @keyframes vt-x-in { from { opacity: 0; } }
+
+/* =====================================================================
+   Barra de apps "doca de tinta" (celular)
+   Uma cápsula escura que flutua sobre a página nos dois temas, com ícones de traço
+   próprios. Só a aba atual mostra o nome: ela se abre numa pílula verde e as outras
+   ficam só no ícone. O botão + encosta na ponta da barra, na mesma altura.
+   ===================================================================== */
+.nav-ico { display: block; width: 22px; height: 22px; flex: none; }
+.nav-ico .fl { fill: currentColor; fill-opacity: 0; transition: fill-opacity .25s; }
+.nav a.active .nav-ico .fl { fill-opacity: .2; }
+.nav .n-ico .nav-ico { width: 20px; height: 20px; }
+.more-grid .mg-ico .nav-ico { width: 28px; height: 28px; }
+.more-grid .mg-ico .nav-ico .fl { fill-opacity: .16; }
+.more-grid a.on .mg-ico .nav-ico .fl { fill-opacity: .35; }
+
+@media (max-width: 900px) {
+  html body .bottom-nav {
+    --dock: #131312;
+    display: flex; align-items: center; gap: 2px;
+    left: 12px; right: calc(12px + 60px + 8px); bottom: calc(12px + env(safe-area-inset-bottom, 0px) * .5);
+    height: 60px; padding: 6px; border-radius: 30px; overflow: visible;
+    background: var(--dock); border: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .07);
+  }
+  html[data-theme="dark"] body .bottom-nav { --dock: #272725; box-shadow: 0 18px 36px -14px rgba(0, 0, 0, .9), inset 0 0 0 1px rgba(255, 255, 255, .07), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  html body .bottom-nav::before { display: none; }
+
+  html body .bottom-nav :is(a, button) {
+    flex: 1 1 0; min-width: 44px; height: 48px; min-height: 0; padding: 0 12px;
+    display: flex; align-items: center; justify-content: center; gap: 0;
+    border-radius: 24px; border: 0; background: transparent; box-shadow: none;
+    color: rgba(255, 255, 255, .56); font: inherit; font-size: 14px; font-weight: 800; letter-spacing: -.02em; line-height: 1;
+    white-space: nowrap; overflow: hidden; text-decoration: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s, color .2s, gap .3s, padding .3s, transform .2s;
+  }
+  html body .bottom-nav :is(a, button):active { transform: scale(.94); }
+  html body .bottom-nav .bn-ico { display: grid; place-items: center; font-size: 0; }
+  html body .bottom-nav .bn-label {
+    display: block; max-width: 0; opacity: 0; overflow: hidden; text-overflow: clip; font-size: 14px; line-height: 1;
+    transition: max-width .42s var(--ease-pop), opacity .2s;
+  }
+
+  /* aba atual (e a que acabou de ser tocada) */
+  html body .bottom-nav :is(a, button):is(.active, .go) {
+    flex: 0 0 auto; padding: 0 16px 0 13px; gap: 7px; background: var(--lime); color: var(--on-lime, #0a0a0a);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 16px -8px color-mix(in srgb, var(--lime) 80%, transparent);
+  }
+  html body .bottom-nav :is(a, button):is(.active, .go) .bn-label { max-width: 7.5em; opacity: 1; transition: max-width .42s var(--ease-pop), opacity .25s .08s; }
+  html body .bottom-nav :is(a, button):is(.active, .go) .nav-ico .fl { fill-opacity: .22; }
+  html body .bottom-nav :is(a, button):is(.active, .go) .bn-ico { animation: bn-hop .45s var(--ease-pop); }
+  html body .bottom-nav.going :is(a, button).active:not(.go) { flex: 1 1 0; padding: 0 12px; gap: 0; background: transparent; box-shadow: none; color: rgba(255, 255, 255, .56); }
+  html body .bottom-nav.going :is(a, button).active:not(.go) .bn-label { max-width: 0; opacity: 0; }
+  html body .bottom-nav.going :is(a, button).active:not(.go) .nav-ico .fl { fill-opacity: 0; }
+  html body .bottom-nav :is(a, button):not(.active):not(.go):hover { color: #fff; }
+
+  /* botão +: encostado na ponta da barra, redondo e da mesma altura */
+  html body .fab {
+    right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px) * .5);
+    width: 60px; height: 60px; border-radius: 50%;
+  }
+  html body .fab:hover { transform: scale(1.04); }
+  /* mesmo material da pílula: verde chapado, sem vidro nem brilho pulsando */
+  html body .fab:not([aria-expanded="true"]) {
+    background: var(--lime); border: 0; animation: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 14px 28px -12px color-mix(in srgb, var(--lime) 70%, #000), 0 2px 6px rgba(0, 0, 0, .15);
+  }
+  html body .fab .fab-glass { display: none; }
+  html body .fab .fab-plus i { height: 3.4px; width: 22px; box-shadow: none; }
+  html body .fab[aria-expanded="true"] { background: #131312; border: 0; }
+  html body .fab-menu { bottom: calc(84px + env(safe-area-inset-bottom, 0px) * .5); right: 12px; }
+  html body .main { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
+}
+@keyframes bn-hop { 0% { transform: translateY(0) scale(.8); } 45% { transform: translateY(-3px) scale(1.08); } 100% { transform: none; } }
+html.reduce-motion .bottom-nav .bn-ico { animation: none !important; }
+@media (max-width: 360px) {
+  html body .bottom-nav :is(a, button) { padding: 0 8px; min-width: 38px; }
+  html body .bottom-nav :is(a, button):is(.active, .go) { padding: 0 12px 0 10px; }
+  html body .bottom-nav :is(a, button):is(.active, .go) .bn-label { font-size: 13px; }
+}
