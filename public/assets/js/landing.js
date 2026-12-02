@@ -1,11 +1,14 @@
-// Página inicial: palavras que se revelam, rolagem que conduz as cenas, ícones que voam.
+// Página inicial: tudo acompanha a rolagem (avança ao descer, volta ao subir), como num vídeo.
+// Cada elemento recebe um número de 0 a 1 (--r, --p, --q, --k) e o CSS desenha o estado.
 (function () {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('reduce-motion');
+  root.classList.add('lp-js');
   if (reduce) root.classList.add('lp-still');
   const clamp = (v) => Math.max(0, Math.min(1, v));
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
 
-  // 1) títulos: cada palavra vira um pedaço que acende em sequência
+  // títulos: cada palavra vira um pedaço com seu número (o CSS acende uma depois da outra)
   document.querySelectorAll('[data-split]').forEach((h) => {
     let i = 0;
     const walk = (node) => {
@@ -27,25 +30,35 @@
     h.style.setProperty('--n', i);
   });
 
-  // 2) aparecer ao entrar na tela
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => {
-    es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.18, rootMargin: '0px 0px -6% 0px' }) : null;
-  document.querySelectorAll('.split, .rv, .lp-bento, .lp-duo, .lp-game, .lp-steps, .lp-foot, .duo-copy').forEach((el, k) => {
-    if (el.classList.contains('rv')) el.style.setProperty('--k', k % 6);
-    if (io && !reduce) io.observe(el); else el.classList.add('in');
-  });
-  requestAnimationFrame(() => document.querySelector('.lp-hero')?.classList.add('in'));
-
-  // 3) rolagem: cada cena recebe --p (0 a 1) e a história troca de tela
+  const hero = document.querySelector('.lp-hero');
+  const heroTitle = hero?.querySelector('[data-split]');
+  const splits = [...document.querySelectorAll('[data-split]')].filter((h) => h !== heroTitle);
+  const rises = [...document.querySelectorAll('[data-rise]')];
   const scenes = [...document.querySelectorAll('[data-scroll]')];
+  const bgSecs = [...document.querySelectorAll('[data-bg]')];
+  const bg = document.querySelector('.lp-bg');
   const nav = document.querySelector('[data-nav]');
   const story = document.querySelector('.lp-story');
   const slides = story ? [...story.querySelectorAll('.st')] : [];
   const dots = story ? [...story.querySelectorAll('.st-dots i')] : [];
   const count = story?.querySelector('[data-step-count]');
-  let step = 0;
   const icons = [...document.querySelectorAll('.hero-float .fl')].map((f) => f.innerHTML);
+  let step = 0;
+
+  // abertura do topo: o título acende sozinho ao carregar (o resto entra em seguida)
+  if (heroTitle) {
+    if (reduce) heroTitle.style.setProperty('--r', 1);
+    else {
+      const t0 = performance.now();
+      const run = (t) => { const k = clamp((t - t0 - 150) / 1300); heroTitle.style.setProperty('--r', ease(k).toFixed(3)); if (k < 1) requestAnimationFrame(run); };
+      requestAnimationFrame(run);
+    }
+  }
+  requestAnimationFrame(() => hero?.classList.add('in'));
+
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const cols = bgSecs.map((s) => hex(s.dataset.bg));
 
   function burst() {
     const box = story?.querySelector('[data-burst]');
@@ -77,18 +90,49 @@
     ticking = false;
     const vh = innerHeight;
     nav?.classList.toggle('scrolled', scrollY > 12);
+
+    // fundo da página: mistura a cor de uma cena com a da próxima conforme ela chega
+    if (bg && bgSecs.length) {
+      let cur = 0;
+      bgSecs.forEach((s, i) => { if (s.getBoundingClientRect().top <= vh * 0.5) cur = i; });
+      let c = cols[cur];
+      const next = bgSecs[cur + 1];
+      if (next) {
+        const t = clamp((vh * 0.8 - next.getBoundingClientRect().top) / (vh * 0.4));
+        c = mix(cols[cur], cols[cur + 1], t);
+        root.dataset.lpTone = (t > 0.5 ? cols[cur + 1] : cols[cur]).reduce((a, v) => a + v, 0) < 200 ? 'dark' : 'light';
+      } else root.dataset.lpTone = cols[cur].reduce((a, v) => a + v, 0) < 200 ? 'dark' : 'light';
+      bg.style.backgroundColor = `rgb(${c.join(',')})`;
+    }
+
+    // elementos que sobem, ganham nitidez e aparecem junto com a rolagem
+    for (const el of rises) {
+      const top = el.getBoundingClientRect().top;
+      const r = reduce ? 1 : ease(clamp((vh - top) / (vh * 0.42)));
+      el.style.setProperty('--r', r.toFixed(3));
+      el.classList.toggle('on', r > 0.6);
+    }
+    // títulos: palavra por palavra conforme entram
+    for (const h of splits) {
+      const top = h.getBoundingClientRect().top;
+      h.style.setProperty('--r', reduce ? 1 : clamp((vh * 0.98 - top) / (vh * 0.48)).toFixed(3));
+    }
+    // cenas
     for (const el of scenes) {
       const r = el.getBoundingClientRect();
       if (r.bottom < -vh || r.top > vh * 2) continue;
       const kind = el.dataset.scroll;
       let p;
       if (kind === 'story') p = clamp(-r.top / Math.max(1, r.height - vh));
-      else if (kind === 'hero') p = clamp(-r.top / Math.max(1, r.height));
+      else if (kind === 'hero') p = clamp(-r.top / Math.max(1, r.height * 0.8));
       else p = clamp((vh - r.top) / (vh + r.height));
+      if (reduce) p = kind === 'hero' ? 0 : 1;
       el.style.setProperty('--p', p.toFixed(4));
-      if (kind === 'pato') el.style.setProperty('--k', clamp((p - 0.12) / 0.33).toFixed(4));
-      if (kind === 'foot') el.style.setProperty('--k', clamp((p - 0.05) / 0.5).toFixed(4));
-      if (kind === 'steps') el.style.setProperty('--k', clamp((p - 0.2) / 0.4).toFixed(4));
+      const q = reduce ? 1 : ease(clamp((vh * 0.92 - r.top) / (vh * 0.62)));
+      el.style.setProperty('--q', q.toFixed(4));
+      if (kind === 'pato') el.style.setProperty('--k', reduce ? 1 : ease(clamp((vh * 0.95 - r.top) / (vh * 0.6))).toFixed(4));
+      if (kind === 'foot') el.style.setProperty('--k', reduce ? 1 : clamp((vh - r.top) / (vh * 0.9)).toFixed(4));
+      if (kind === 'steps') el.style.setProperty('--k', reduce ? 1 : clamp((vh * 0.8 - r.top) / (vh * 0.55)).toFixed(4));
       if (kind === 'story') setStep(Math.min(slides.length - 1, Math.floor(p * slides.length * 0.999)));
     }
   }
@@ -97,8 +141,7 @@
   addEventListener('resize', onScroll);
   update();
 
-  // 4) no computador, os ícones do topo seguem o mouse de leve
-  const hero = document.querySelector('.lp-hero');
+  // no computador, os ícones do topo seguem o mouse de leve
   if (hero && !reduce && matchMedia('(pointer: fine)').matches) {
     hero.addEventListener('pointermove', (e) => {
       hero.style.setProperty('--mx', ((e.clientX / innerWidth) - 0.5).toFixed(3));

@@ -33,6 +33,7 @@
   <!-- preload:end -->
 </head>
 <body class="landing lp">
+  <div class="lp-bg" aria-hidden="true"></div>
   <header class="lp-nav" data-nav>
     <a class="brand" href="/" aria-label="Suemari, início"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
     <nav aria-label="Seções">
@@ -48,7 +49,7 @@
 
   <main>
   <!-- 1. HERO -->
-  <section class="lp-hero" data-scroll="hero">
+  <section class="lp-hero" data-scroll="hero" data-bg="#f5f6f0">
     <div class="hero-float" aria-hidden="true">
       <span class="fl" style="--x:-38vw;--y:-16vh;--r:-12deg;--d:.05s" data-gi="cart"></span>
       <span class="fl" style="--x:34vw;--y:-20vh;--r:10deg;--d:.12s" data-gi="piggy"></span>
@@ -89,7 +90,7 @@
   </section>
 
   <!-- 2. HISTÓRIA (rolagem presa: o celular fica e as telas trocam) -->
-  <section class="lp-story" id="historia" data-scroll="story" data-steps="3">
+  <section class="lp-story" id="historia" data-scroll="story" data-steps="3" data-bg="#c6f432">
     <div class="story-pin">
       <div class="story-text">
         <p class="lp-eyebrow dark"><i></i> <span data-step-count>1</span> de 3</p>
@@ -136,20 +137,20 @@
   </section>
 
   <!-- 3. TUDO (bento escuro que se monta) -->
-  <section class="lp-bento" id="tudo">
+  <section class="lp-bento" id="tudo" data-bg="#111110">
     <h2 class="split center" data-split>Tudo que o mês precisa, num lugar só</h2>
     <div class="bento">
-      <article class="bx b-card rv"><div class="bx-art cards-fan"><i></i><i></i><i></i></div><h3>Cartões e faturas</h3><p>Parcelas no mês certo e o limite que sobra.</p></article>
-      <article class="bx b-scan rv"><div class="bx-art scan"><div class="receipt"><i></i><i></i><i></i><i></i></div><span class="beam"></span></div><h3>Lê a nota pela foto</h3><p>Fotografou, os itens viram lista.</p></article>
-      <article class="bx b-rel rv wide"><div class="bx-art bars"><i style="--h:42%"></i><i style="--h:66%"></i><i style="--h:38%"></i><i style="--h:84%"></i><i style="--h:58%"></i><i style="--h:72%"></i></div><h3>Relatórios em português claro</h3><p>Para onde foi o dinheiro, o dia mais caro da semana e as assinaturas esquecidas.</p></article>
-      <article class="bx b-meta rv"><div class="bx-art ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32"/><circle class="on" cx="40" cy="40" r="32"/></svg><b>72%</b></div><h3>Metas e cofrinhos</h3><p>Guardar para a viagem vira barra enchendo.</p></article>
-      <article class="bx b-bell rv"><div class="bx-art bell" data-gi="bell"></div><h3>Lembretes</h3><p>Avisa antes de vencer, no celular.</p></article>
-      <article class="bx b-lock rv"><div class="bx-art lock" data-gi="lock"></div><h3>Seus dados, só seus</h3><p>Cada espaço é separado. Backup todo dia.</p></article>
+      <article data-rise class="bx b-card rv"><div class="bx-art cards-fan"><i></i><i></i><i></i></div><h3>Cartões e faturas</h3><p>Parcelas no mês certo e o limite que sobra.</p></article>
+      <article data-rise class="bx b-scan rv"><div class="bx-art scan"><div class="receipt"><i></i><i></i><i></i><i></i></div><span class="beam"></span></div><h3>Lê a nota pela foto</h3><p>Fotografou, os itens viram lista.</p></article>
+      <article data-rise class="bx b-rel rv wide"><div class="bx-art bars"><i style="--h:42%"></i><i style="--h:66%"></i><i style="--h:38%"></i><i style="--h:84%"></i><i style="--h:58%"></i><i style="--h:72%"></i></div><h3>Relatórios em português claro</h3><p>Para onde foi o dinheiro, o dia mais caro da semana e as assinaturas esquecidas.</p></article>
+      <article data-rise class="bx b-meta rv"><div class="bx-art ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32"/><circle class="on" cx="40" cy="40" r="32"/></svg><b>72%</b></div><h3>Metas e cofrinhos</h3><p>Guardar para a viagem vira barra enchendo.</p></article>
+      <article data-rise class="bx b-bell rv"><div class="bx-art bell" data-gi="bell"></div><h3>Lembretes</h3><p>Avisa antes de vencer, no celular.</p></article>
+      <article data-rise class="bx b-lock rv"><div class="bx-art lock" data-gi="lock"></div><h3>Seus dados, só seus</h3><p>Cada espaço é separado. Backup todo dia.</p></article>
     </div>
   </section>
 
   <!-- 4. SOZINHO OU A DOIS (avatares chegando das bordas) -->
-  <section class="lp-duo" data-scroll="duo">
+  <section class="lp-duo" data-scroll="duo" data-bg="#c6f432">
     <div class="orbit" aria-hidden="true">
       <span class="ob" style="--a:0deg;--o:-60vw;--oy:-20vh" data-gi="fox"></span>
       <span class="ob" style="--a:45deg;--o:60vw;--oy:-30vh" data-gi="panda"></span>
@@ -160,7 +161,7 @@
       <span class="ob" style="--a:270deg;--o:-40vw;--oy:-35vh" data-gi="unicorn"></span>
       <span class="ob" style="--a:315deg;--o:45vw;--oy:35vh" data-gi="tiger"></span>
     </div>
-    <div class="duo-copy">
+    <div class="duo-copy" data-rise>
       <h2 class="split" data-split>Sozinho ou a dois</h2>
       <p>No <b>Solo</b>, tudo é seu. No <b>Casal</b>, vocês dividem as contas, deixam recado no mural e disputam o placar. Cada espaço é separado do outro.</p>
       <div class="duo-modes"><span><i data-gi="user"></i>Solo</span><span class="on"><i data-gi="couple"></i>Casal</span></div>
@@ -168,7 +169,7 @@
   </section>
 
   <!-- 5. JOGO (celular no meio, pílulas saindo dos lados) -->
-  <section class="lp-game" id="jogo" data-scroll="game">
+  <section class="lp-game" id="jogo" data-scroll="game" data-bg="#111110">
     <h2 class="split center" data-split>Economizar dá ponto</h2>
     <div class="game-stage">
       <svg class="links" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true">
@@ -200,33 +201,33 @@
   </section>
 
   <!-- 6. PATOLINO (o card abre de uma faixa até a largura toda) -->
-  <section class="lp-pato" data-scroll="pato">
+  <section class="lp-pato" data-scroll="pato" data-bg="#f5f6f0">
     <div class="pato-card">
       <div class="pato-art"><div class="pato-duck" data-duck></div><span class="pato-bub">Quack! Conta paga em dia: <b>+5 pts</b></span></div>
-      <div class="pato-copy">
-        <h2>Um pato que comemora com você</h2>
+      <div class="pato-copy" data-rise>
+        <h2 class="split" data-split>Um pato que comemora com você</h2>
         <p>O Patolino fica feliz quando você lança, paga em dia e bate meta. Ganha roupinha nova, dança e responde dúvidas sobre o mês.</p>
       </div>
     </div>
   </section>
 
   <!-- 7. PASSOS -->
-  <section class="lp-steps" data-scroll="steps">
+  <section class="lp-steps" data-scroll="steps" data-bg="#f5f6f0">
     <h2 class="split center" data-split>Três passos e você está jogando</h2>
     <ol class="steps-line">
-      <li><b>1</b><h3>Crie sua conta</h3><p>Com o e-mail e o código do convite. Escolha Solo ou Casal.</p></li>
-      <li><b>2</b><h3>Lance o mês</h3><p>Receitas, contas fixas e o dia a dia. No mês seguinte os fixos se repetem.</p></li>
-      <li><b>3</b><h3>Ganhe pontos</h3><p>Metas, medalhas e nível sobem a cada mês no azul.</p></li>
+      <li data-rise><b>1</b><h3>Crie sua conta</h3><p>Com o e-mail e o código do convite. Escolha Solo ou Casal.</p></li>
+      <li data-rise><b>2</b><h3>Lance o mês</h3><p>Receitas, contas fixas e o dia a dia. No mês seguinte os fixos se repetem.</p></li>
+      <li data-rise><b>3</b><h3>Ganhe pontos</h3><p>Metas, medalhas e nível sobem a cada mês no azul.</p></li>
     </ol>
   </section>
   </main>
 
   <!-- 8. RODAPÉ (linha verde se desenhando) -->
-  <footer class="lp-foot" data-scroll="foot">
+  <footer class="lp-foot" data-scroll="foot" data-bg="#111110">
     <svg class="squiggle" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-20 300 C 120 120, 260 120, 320 230 S 470 380, 560 250 S 700 40, 820 150 S 980 360, 1080 220 S 1180 80, 1240 140"/></svg>
     <div class="foot-cards">
-      <a class="fc lime" href="/login"><small>Tenho um convite</small><b>Criar minha conta</b><span aria-hidden="true">→</span></a>
-      <a class="fc" href="/login"><small>Já uso o Suemari</small><b>Entrar</b><span aria-hidden="true">→</span></a>
+      <a data-rise class="fc lime" href="/login"><small>Tenho um convite</small><b>Criar minha conta</b><span aria-hidden="true">→</span></a>
+      <a data-rise class="fc" href="/login"><small>Já uso o Suemari</small><b>Entrar</b><span aria-hidden="true">→</span></a>
     </div>
     <div class="foot-base">
       <a class="brand" href="/"><img src="/assets/brand/suemari-simbolo-color.svg" alt=""><b>suemari</b></a>

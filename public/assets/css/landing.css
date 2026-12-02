@@ -61,20 +61,6 @@
 @keyframes lp-drop { from { opacity: 0; transform: translate(-50%, -24px); } }
 @media (max-width: 760px) { .lp-nav nav { display: none; } .lp-nav { padding-left: .9rem; } .lp-nav .brand b { font-size: 1.15rem; } }
 
-/* ---------- títulos que acendem palavra por palavra ---------- */
-.split .w {
-  display: inline-block; white-space: pre;
-  background: linear-gradient(90deg, currentColor 0 50%, color-mix(in srgb, currentColor 18%, transparent) 50% 100%);
-  background-size: 200% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  transform: translateY(.35em); opacity: .25; filter: blur(6px);
-  transition: background-position .9s var(--out), transform .9s var(--out), opacity .6s, filter .7s;
-  transition-delay: calc(var(--i) * 70ms + 80ms);
-}
-.split.in .w { background-position: 0 0; transform: none; opacity: 1; filter: none; }
-.split .hl { position: relative; display: inline-block; white-space: nowrap; }
-.split .hl::before { content: ""; position: absolute; z-index: -1; left: -.12em; right: -.12em; bottom: .02em; height: .62em; border-radius: .16em; background: var(--lp-lime); transform: scaleX(0); transform-origin: left; transition: transform 1s var(--out) .9s; }
-.split.in .hl::before { transform: scaleX(1); }
-
 /* ---------- 1. topo ---------- */
 .lp-hero { position: relative; min-height: 100svh; padding: 8.5rem clamp(1rem, 4vw, 3rem) 0; display: grid; justify-items: center; align-content: start; text-align: center; overflow: clip; isolation: isolate; }
 .lp-hero::before { content: ""; position: absolute; inset: auto -20% -30% -20%; height: 70%; z-index: -2; background: radial-gradient(ellipse at 50% 100%, rgba(198, 244, 50, .55), rgba(198, 244, 50, 0) 60%); opacity: calc(.5 + var(--p, 0)); }
@@ -110,8 +96,8 @@
 
 /* celular que sobe da borda */
 .hero-phone { position: relative; z-index: 3; margin-top: clamp(2.5rem, 6vh, 4rem); transform: translateY(70%); opacity: 0; transition: transform 1.4s var(--out) .6s, opacity .6s .6s; }
-.lp-hero.in .hero-phone { transform: translateY(calc(var(--p, 0) * -120px)); opacity: 1; }
-.hero-phone .phone { margin-bottom: -170px; }
+.lp-hero.in .hero-phone { transform: translateY(calc(var(--p, 0) * -90px)) scale(calc(1 + var(--p, 0) * .12)); opacity: 1; transition: transform .2s linear, opacity .6s .6s; }
+.hero-phone { padding-bottom: 4rem; }
 
 /* ---------- celular (usado em várias cenas) ---------- */
 .phone { position: relative; width: 290px; aspect-ratio: 9 / 18.6; border-radius: 46px; padding: 10px; background: #0d0d0d; box-shadow: 0 0 0 2px #2a2a2a inset, 0 40px 80px -30px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.2); }
@@ -201,8 +187,7 @@
 .lp-bento h2 { font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 900; max-width: 16ch; }
 .bento { width: min(1100px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .bx { position: relative; background: #1b1b19; border-radius: 28px; padding: 1.3rem; display: grid; align-content: end; gap: .35rem; min-height: 240px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
-  opacity: 0; transform: translateY(40px) scale(.92); filter: blur(10px); transition: opacity .7s, transform 1s var(--out), filter .8s; transition-delay: calc(var(--k, 0) * 90ms); }
-.bx.in { opacity: 1; transform: none; filter: none; }
+}
 .bx.wide, .bx.b-lock { grid-column: span 2; }
 .bx h3 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; }
 .bx p { margin: 0; color: #a9aaa3; font-size: .93rem; line-height: 1.45; }
@@ -212,9 +197,9 @@
 .cards-fan i:nth-child(1) { background: linear-gradient(135deg, #ff7a00, #ec0000); }
 .cards-fan i:nth-child(2) { background: linear-gradient(135deg, #2bd68a, #0a8f4e); }
 .cards-fan i:nth-child(3) { background: linear-gradient(135deg, var(--lp-lime), #8cc000); }
-.bx.in .cards-fan i:nth-child(1) { transform: rotate(-14deg) translate(-28px, 6px); }
-.bx.in .cards-fan i:nth-child(2) { transform: rotate(-2deg) translate(0, -4px); }
-.bx.in .cards-fan i:nth-child(3) { transform: rotate(10deg) translate(28px, 4px); }
+.bx.on .cards-fan i:nth-child(1) { transform: rotate(-14deg) translate(-28px, 6px); }
+.bx.on .cards-fan i:nth-child(2) { transform: rotate(-2deg) translate(0, -4px); }
+.bx.on .cards-fan i:nth-child(3) { transform: rotate(10deg) translate(28px, 4px); }
 .bx:hover .cards-fan i:nth-child(1) { transform: rotate(-20deg) translate(-40px, 8px); }
 .bx:hover .cards-fan i:nth-child(3) { transform: rotate(16deg) translate(40px, 6px); }
 .scan .receipt { width: 86px; height: 112px; background: #f2f2ec; border-radius: 6px 6px 0 0; padding: 14px 12px; display: grid; gap: 8px; align-content: start; clip-path: polygon(0 0, 100% 0, 100% 92%, 90% 100%, 80% 92%, 70% 100%, 60% 92%, 50% 100%, 40% 92%, 30% 100%, 20% 92%, 10% 100%, 0 92%); }
@@ -225,17 +210,17 @@
 .bars { display: flex; align-items: end; justify-content: center; gap: 10px; height: 120px; }
 .bars i { width: 26px; height: var(--h); border-radius: 8px 8px 4px 4px; background: #34342f; transform: scaleY(0); transform-origin: bottom; transition: transform 1s var(--pop); }
 .bars i:nth-child(4) { background: var(--lp-lime); }
-.bx.in .bars i { transform: scaleY(1); }
+.bx.on .bars i { transform: scaleY(1); }
 .bars i:nth-child(1) { transition-delay: .3s; } .bars i:nth-child(2) { transition-delay: .38s; } .bars i:nth-child(3) { transition-delay: .46s; } .bars i:nth-child(4) { transition-delay: .54s; } .bars i:nth-child(5) { transition-delay: .62s; } .bars i:nth-child(6) { transition-delay: .7s; }
 .ring svg { width: 110px; height: 110px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke: #2e2e2b; stroke-width: 10; }
 .ring circle.on { stroke: var(--lp-lime); stroke-linecap: round; stroke-dasharray: 201; stroke-dashoffset: 201; transition: stroke-dashoffset 1.6s var(--out) .4s; }
-.bx.in .ring circle.on { stroke-dashoffset: 56; }
+.bx.on .ring circle.on { stroke-dashoffset: 56; }
 .ring b { position: absolute; font-size: 1.4rem; font-weight: 900; }
 .bell, .lock { width: 84px; height: 84px; left: 50%; right: auto; margin-left: -42px; padding: 18px; border-radius: 26px; background: #262624; }
-.bx.in .bell svg { animation: lp-ring 2.6s ease-in-out infinite 1s; transform-origin: 50% 10%; }
+.bx.on .bell svg { animation: lp-ring 2.6s ease-in-out infinite 1s; transform-origin: 50% 10%; }
 @keyframes lp-ring { 0%, 60%, 100% { transform: rotate(0); } 65% { transform: rotate(16deg); } 72% { transform: rotate(-14deg); } 79% { transform: rotate(9deg); } 86% { transform: rotate(-5deg); } }
-.bx.in .lock { animation: lp-glow 3s ease-in-out infinite; }
+.bx.on .lock { animation: lp-glow 3s ease-in-out infinite; }
 @keyframes lp-glow { 50% { box-shadow: 0 0 0 8px rgba(198,244,50,.08), 0 0 40px rgba(198,244,50,.25); } }
 @media (max-width: 900px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bx { min-height: 220px; } }
 @media (max-width: 520px) { .bento { grid-template-columns: 1fr; } .bx.wide, .bx.b-lock { grid-column: auto; } .bx { min-height: 210px; } }
@@ -393,3 +378,124 @@
   .lp-hero.in .fl { transform: translate(var(--sx), calc(var(--p, 0) * -140px)) rotate(var(--r)) scale(1); }
   .lp-still .fl { transform: translate(var(--sx), 0) rotate(var(--r)); }
 }
+
+/* =====================================================================
+   v2: tudo guiado pela rolagem (avança ao descer e volta ao subir)
+   ===================================================================== */
+/* a página inicial é sempre clara por baixo, mesmo com o app no tema escuro */
+html:has(body.lp) { background: #f5f6f0; color-scheme: light; }
+html[data-theme] body.lp, body.lp {
+  --ink: #0a0a0a; --paper: #fff; --bg: #f5f6f0; --muted: #6b6d66; --border: rgba(0,0,0,.08);
+  background: #f5f6f0; color: #0b0b0b; color-scheme: light;
+}
+/* fundo único que muda de cor entre as cenas (branco → verde → escuro → verde → escuro → branco → escuro) */
+.lp-bg { position: fixed; inset: 0; z-index: -1; background: #f5f6f0; pointer-events: none; }
+html.lp-js .lp :is(.lp-hero, .lp-story, .lp-bento, .lp-duo, .lp-game, .lp-pato, .lp-steps, .lp-foot) { background: transparent; }
+html.lp-js .lp main, html.lp-js .lp footer { position: relative; z-index: 0; }
+
+/* cores de texto fixas por cena (nunca herdadas do tema do app) */
+.lp-hero, .lp-story, .lp-duo, .lp-pato, .lp-steps { color: #0b0b0b; }
+.lp-bento, .lp-game, .lp-foot { color: #fff; }
+.ph-screen { color: #0b0b0b; }
+.ph-screen.dark, .scr.dark { color: #fff; }
+.pato-bub { color: #0b0b0b; }
+.pato-card { color: #0b0b0b; }
+.hero-lead { color: #55574f; }
+.st p, .duo-copy p { color: rgba(11, 11, 11, .78); }
+.lp-btn.ink { background: #0b0b0b; color: #fff; }
+.lp-btn.ghost { color: #0b0b0b; background: rgba(255,255,255,.7); }
+
+/* menu: vidro claro e firme, texto sempre legível em qualquer fundo */
+.lp-nav { background: rgba(255, 255, 255, .86); color: #0b0b0b; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 34px -18px rgba(0,0,0,.45); }
+.lp-nav.scrolled { background: rgba(255, 255, 255, .92); }
+.lp-nav nav a { color: #4a4c45; }
+.lp-nav nav a:hover { color: #0b0b0b; }
+.lp-nav .lp-link { color: #0b0b0b; }
+.lp-nav .brand { color: #0b0b0b; }
+
+/* títulos: as palavras acendem uma a uma conforme a rolagem (no topo, sozinhas ao abrir) */
+.split .w {
+  display: inline-block;
+  --t: clamp(0, calc(var(--r, 0) * (var(--n, 1) + 3) - var(--i, 0)), 1);
+  opacity: calc(.1 + .9 * var(--t));
+  filter: blur(calc((1 - var(--t)) * 7px));
+  transform: translateY(calc((1 - var(--t)) * .32em));
+}
+/* destaque verde atrás de "um jogo": caixa do tamanho das letras, desliza da esquerda */
+.split .hl { position: relative; display: inline-block; white-space: nowrap; padding: 0 .12em; margin: 0 -.04em; isolation: isolate; }
+.split .hl::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: .1em; bottom: -.02em; border-radius: .2em;
+  background: #c6f432; transform-origin: left center;
+  transform: scaleX(clamp(0, calc(var(--r, 0) * 1.8 - .8), 1));
+}
+.split .hl .w { color: #0b0b0b; }
+
+/* aparecer junto com a rolagem: sobe, ganha nitidez e cor */
+html.lp-js [data-rise] {
+  opacity: calc(var(--r, 0) * 1.15 - .15);
+  transform: translate3d(0, calc((1 - var(--r, 0)) * 80px), 0) scale(calc(.9 + var(--r, 0) * .1));
+  filter: blur(calc((1 - var(--r, 0)) * 10px));
+  will-change: transform, opacity;
+}
+/* bento: cards vêm de lados diferentes */
+html.lp-js .bx:nth-child(odd)[data-rise] { transform: translate3d(calc((1 - var(--r, 0)) * -50px), calc((1 - var(--r, 0)) * 90px), 0) rotate(calc((1 - var(--r, 0)) * -3deg)) scale(calc(.88 + var(--r, 0) * .12)); }
+html.lp-js .bx:nth-child(even)[data-rise] { transform: translate3d(calc((1 - var(--r, 0)) * 50px), calc((1 - var(--r, 0)) * 90px), 0) rotate(calc((1 - var(--r, 0)) * 3deg)) scale(calc(.88 + var(--r, 0) * .12)); }
+html.lp-js .fc[data-rise] { transform: translate3d(0, calc((1 - var(--r, 0)) * 120px), 0) rotate(calc((1 - var(--r, 0)) * -6deg)); opacity: var(--r, 0); filter: none; }
+html.lp-js .fc.lime[data-rise] { transform: translate3d(0, calc((1 - var(--r, 0)) * 120px), 0) rotate(calc((1 - var(--r, 0)) * 6deg)); }
+.fc, .fc + .fc { transition: none; }
+.duo-copy p, .duo-modes { opacity: 1; transform: none; }
+
+/* sozinho ou a dois: avatares vêm de longe e fecham a roda conforme a rolagem */
+html.lp-js .lp-duo .ob, html.lp-js .lp-duo.in .ob {
+  transition: none; opacity: clamp(0, calc(var(--q, 0) * 1.6), 1);
+  transform: rotate(var(--a)) translateX(calc(var(--R) + (1 - var(--q, 0)) * 70vw)) rotate(calc(var(--a) * -1)) scale(calc(.5 + var(--q, 0) * .5));
+}
+
+/* jogo: celular sobe, linhas se desenham e pílulas saem uma a uma, tudo pela rolagem */
+html.lp-js .lp-game .phone { transition: none; opacity: var(--q, 0); transform: translateY(calc((1 - var(--q, 0)) * 120px)) scale(calc(.85 + var(--q, 0) * .15)); }
+html.lp-js .lp-game .links path { transition: none; stroke-dashoffset: calc(1 - clamp(0, calc(var(--q, 0) * 1.4 - .3), 1)); }
+html.lp-js .lp-game .pills li {
+  --t: clamp(0, calc(var(--q, 0) * 2 - .7 - var(--i) * .15), 1);
+  transition: none; opacity: var(--t); transform: translateX(calc(var(--dir) * (1 - var(--t)) * 180px)) scale(calc(.7 + var(--t) * .3));
+}
+html.lp-js .lp-game .lvl i { transition: none; transform: scaleX(clamp(0, calc(var(--q, 0) * 1.6 - .5), 1)); }
+html.lp-js .lp-game .medals span { transition: transform .5s var(--pop); transform: scale(clamp(0, calc(var(--q, 0) * 2 - 1), 1)); }
+@media (max-width: 900px) {
+  html.lp-js .lp-game .pills li { transform: translateY(calc((1 - var(--t)) * 40px)) scale(calc(.8 + var(--t) * .2)); }
+}
+
+/* topo: celular inteiro, sobe ao abrir e cresce um pouco ao rolar */
+.lp-hero { padding-bottom: 2rem; }
+.hero-phone { padding-bottom: 0; margin-bottom: 2rem; }
+.hero-copy { opacity: calc(1 - var(--p, 0) * 1.6); }
+
+/* pato: o texto aparece logo que o card abre */
+.pato-copy { opacity: 1; transform: none; }
+.pato-bub { opacity: clamp(0, calc(var(--k, 0) * 2 - .6), 1); }
+
+/* movimento reduzido: estado final */
+.lp-still [data-rise], .lp-still .split .w { opacity: 1 !important; transform: none !important; filter: none !important; }
+.lp-still .split .hl::before { transform: none; }
+.lp-still .lp-game :is(.phone, .pills li, .medals span), .lp-still .lp-duo .ob { opacity: 1; }
+html.lp-js body.lp, html.lp-js[data-theme] body.lp { background: transparent; }
+/* texto acompanha o fundo: claro sobre escuro, escuro sobre claro/verde (nunca some na troca de cena) */
+.lp { --fg: #0b0b0b; --fg-2: #4f5149; }
+html[data-lp-tone="dark"] .lp { --fg: #ffffff; --fg-2: #b4b5ad; }
+.lp :is(.lp-hero, .lp-story, .lp-bento, .lp-duo, .lp-game, .lp-pato, .lp-steps, .lp-foot) { color: var(--fg); transition: color .35s; }
+.lp :is(.hero-lead, .st p, .duo-copy p, .steps-line p) { color: var(--fg-2); transition: color .35s; }
+.lp .lp-eyebrow.dark { background: color-mix(in srgb, var(--fg) 10%, transparent); color: var(--fg); }
+.lp .lp-eyebrow.dark i { background: var(--fg); }
+.lp .st-dots i { background: color-mix(in srgb, var(--fg) 18%, transparent); }
+.lp .st-dots i.on { background: var(--fg); }
+.lp .duo-modes { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.lp .duo-modes span.on { background: #0b0b0b; color: #fff; }
+html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #0b0b0b; }
+.lp .steps-line::before { background: var(--fg); }
+.lp .steps-line b { color: #0b0b0b; }
+/* o que tem fundo próprio mantém a própria cor */
+.lp .bx { color: #fff; }
+.lp .bx p { color: #a9aaa3; }
+.lp .pato-card, .lp .fc, .lp .ph-screen:not(.dark), .lp .scr:not(.dark) { color: #0b0b0b; }
+.lp .pato-copy p { color: #55574f; }
+.lp .pills li { color: #fff; }
+.lp .foot-base, .lp .foot-base .brand { color: #c9cac3; }
