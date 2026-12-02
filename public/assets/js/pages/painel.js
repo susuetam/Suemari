@@ -117,10 +117,10 @@ function render(el, { month, quiet = false }) {
   <div class="grid main-side">
     <div class="stack">
       <div class="grid cols-4 kpis">
-        <button type="button" class="card kpi kpi-btn" data-kpi="income" aria-label="Ver as receitas de ${esc(monthName(month))} em detalhe"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `mês passado: ${money(prev.income)}` : 'no mês'}</span></button>
+        <button type="button" class="card kpi kpi-btn" data-kpi="income" aria-label="Ver as receitas de ${esc(monthName(month))} em detalhe"><span class="k-label"><i class="dot" style="background:var(--income)"></i>Receitas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income}">${money(t.income)}</span><span class="k-foot">${prev.income ? `<span class="nw">mês passado:</span> <span class="nw">${money(prev.income)}</span>` : 'no mês'}</span></button>
         <button type="button" class="card kpi kpi-btn" data-kpi="expense" aria-label="Ver as despesas de ${esc(monthName(month))} em detalhe, com os cartões"><span class="k-label"><i class="dot" style="background:var(--expense)"></i>Despesas<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${offCents}">${money(offCents)}</span>
-          ${cardCents ? `<span class="k-sum"><span>${money(offCents)}</span> + <span>💳 ${money(cardCents)}</span> = <b>${money(t.expense)}</b></span>` : `<span class="k-sum">${sp.bought ? '💳 cartões já pagos' : 'sem compras no cartão'}</span>`}${sp.paid ? `<span class="k-sum k-adv">⚡ ${money(sp.paid)} do cartão já adiantado</span>` : ''}
-          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> vs. mês passado`}</span></button>
+          ${cardCents ? `<span class="k-sum ks-rows"><span class="ks-row"><span>💳 no cartão</span><span>+${money(cardCents)}</span></span><span class="ks-row ks-tot"><span>total</span><b>${money(t.expense)}</b></span></span>` : `<span class="k-sum">${sp.bought ? '💳 cartões já pagos' : 'sem compras no cartão'}</span>`}${sp.paid ? `<span class="k-sum k-adv">⚡ ${money(sp.paid)} do cartão já adiantado</span>` : ''}
+          <span class="k-foot">${expDelta == null ? (t.estimated ? `${money(t.estimated)} estimados` : 'no mês') : `<span class="delta ${expDelta > 0 ? 'up-bad' : 'down-good'}">${expDelta > 0 ? '▲' : '▼'} ${pct(Math.abs(expDelta))}</span> <span class="nw">vs. mês passado</span>`}</span></button>
         <button type="button" class="card kpi kpi-btn dark" data-kpi="balance" aria-label="Ver o saldo de ${esc(monthName(month))} em detalhe, com e sem os cartões"><span class="k-label">Saldo do mês<span class="k-more" aria-hidden="true">›</span></span><span class="k-value num" data-count="${t.income - offCents}">${money(t.income - offCents)}</span>
           ${cardCents ? `<span class="k-sum">com 💳 cartões: <b>${money(t.balance)}</b></span>` : ''}
           <span class="k-foot">${t.balance >= 0 ? 'no azul 💚' : 'no vermelho — bora ajustar'}</span></button>
@@ -128,8 +128,8 @@ function render(el, { month, quiet = false }) {
       </div>
 
       <div class="card" id="bills-card">
-        <div class="card-head"><h3>📌 Contas de ${esc(monthName(month))}</h3><div class="bills-head-r"><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span>
-          <div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
+        <div class="card-head bills-head"><div class="bh-l"><h3>📌 Contas de ${esc(monthName(month))}</h3><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span></div>
+          <div class="bills-head-r"><div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
         ${billsBulk(bills, month)}
         ${billsView() === 'calendario' ? billCalendar(month, bills) : bills.length ? `
           ${paidCount === bills.length ? `<div class="all-paid">🎉 Todas as contas do mês pagas! ${couple ? 'Vocês arrasam.' : 'Você arrasa.'}</div>` : `

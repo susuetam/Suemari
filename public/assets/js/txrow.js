@@ -94,7 +94,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     <div class="t-ico${merchantBrand(tx.merchant, tx.name, tx.category) && !tx.masked ? ' has-brand' : ''}" aria-hidden="true">${txIconHtml(tx, c.emoji)}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-head">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>
-      <div class="t-when">${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}${!entry || entry.date === tx.date ? ` · ${esc(txTime(tx))}` : ` · ${isExp ? `<span title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>
+      <div class="t-when"><span class="nw">${esc(dateLabel(entry?.date || tx.date, { weekday: true }))}</span>${!entry || entry.date === tx.date ? ` · <span class="nw">${esc(txTime(tx))}</span>` : ` · ${isExp ? `<span class="nw" title="Data da compra">compra ${esc(dateLabel(tx.date))}</span>` : `<span class="nw" title="Lançada em">desde ${esc(dateLabel(tx.date))}</span>`}`}</div>
     </div>
     <div class="t-amount num ${isExp ? '' : 'income'}">${isExp ? '−' : '+'}${money(amount)}<small>${esc(sub || (isCouple() ? o.name : ''))}</small></div>
     <div class="t-meta">${tags.join('')}</div>

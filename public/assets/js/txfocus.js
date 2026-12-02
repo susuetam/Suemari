@@ -232,6 +232,17 @@ function openFocus(row) {
   // arrastar para baixo fecha (quando está no topo)
   const scroller = box.querySelector('.tf-scroll');
   let y0 = null;
+  // a página de trás nunca rola com o lançamento aberto (no iPhone o gesto "vaza" quando o detalhe cabe na tela
+  // ou já chegou na ponta): só deixa o gesto passar quando o próprio detalhe ainda tem para onde rolar
+  let ty = 0;
+  box.addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1) return;
+    const d = e.touches[0].clientY - ty;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    const can = max > 1 && ((d < 0 && scroller.scrollTop < max - 1) || (d > 0 && scroller.scrollTop > 0));
+    if (!can && e.cancelable) e.preventDefault();
+  }, { passive: false });
   scroller.addEventListener('touchstart', (e) => { y0 = scroller.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   scroller.addEventListener('touchmove', (e) => {
     if (y0 === null) return;

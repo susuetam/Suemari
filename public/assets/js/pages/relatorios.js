@@ -128,7 +128,7 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>↕️ Categorias vs. mês passado</h3></div>
-      ${cats.length || prevCats.length ? `<table class="tbl"><thead><tr><th>Categoria</th><th class="r">${esc(monthShort(month))}</th><th class="r">${esc(monthShort(addMonths(month, -1)))}</th><th class="r">Variação</th></tr></thead><tbody>
+      ${cats.length || prevCats.length ? `<table class="tbl cmp-tbl"><thead><tr><th>Categoria</th><th class="r">${esc(monthShort(month))}</th><th class="r">${esc(monthShort(addMonths(month, -1)))}</th><th class="r">Variação</th></tr></thead><tbody>
         ${[...new Set([...cats.map((c) => c.key), ...prevCats.map((c) => c.key)])].map((k) => {
           const now = cats.find((c) => c.key === k)?.cents || 0;
           const before = prevMap[k] || 0;
@@ -163,7 +163,7 @@ function render(el, { month }) {
 
     <div class="card">
       <div class="card-head"><h3>🔁 Cobranças mensais</h3><span class="tag">${subs.length} ${subs.length === 1 ? 'ativa' : 'ativas'} · ${money(subsTotal)}/mês</span></div>
-      ${subs.length ? `<table class="tbl"><tbody>${subs.map((t) => `<tr><td>${txIconHtml(t, '')} ${esc(t.name)}</td><td class="muted">${t.autoDay
+      ${subs.length ? `<table class="tbl subs-tbl"><tbody>${subs.map((t) => `<tr><td>${txIconHtml(t, '')} ${esc(t.name)}</td><td class="muted">${t.autoDay
         ? `🔄 ${esc(method(t.paymentMethod).label)} · dia ${t.autoDay}`
         : `${cardName(t.card).emoji} ${esc(cardName(t.card).label)} · dia ${Number(t.cardDueDate.slice(8))}`}</td><td class="r"><b>${money(monthCents(t, month))}</b></td></tr>`).join('')}</tbody></table>
         <p class="tiny muted" style="margin-top:.6rem">Num ano, isso dá <b>${money(subsTotal * 12)}</b>. Para cancelar uma, use o botão ⊘ no Histórico.</p>`

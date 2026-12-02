@@ -364,7 +364,11 @@ function iconNode(name) {
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT', 'CODE', 'PRE']);
 const STRIP = new Set(['OPTION', 'TITLE']);
 
+// Tipografia: o separador nunca começa uma linha ("débito automático · todo dia 5" não quebra antes do ·)
+const SEP = / ([·—–]) /g;
 function fixText(node) {
+  if (node.nodeValue && SEP.test(node.nodeValue)) { SEP.lastIndex = 0; node.nodeValue = node.nodeValue.replace(SEP, '\u00A0$1 '); }
+  SEP.lastIndex = 0;
   const s = node.nodeValue;
   if (!s || !RE.test(s)) { RE.lastIndex = 0; return; }
   RE.lastIndex = 0;
@@ -373,13 +377,20 @@ function fixText(node) {
   if (STRIP.has(parent.nodeName) || parent.namespaceURI === 'http://www.w3.org/2000/svg') { node.nodeValue = stripEmoji(s); return; }
   const frag = document.createDocumentFragment();
   let last = 0;
+  // o ícone fica grudado na palavra vizinha (nunca sobra sozinho na linha de baixo)
+  let glueNext = false;
   s.replace(RE, (m, idx) => {
-    if (idx > last) frag.appendChild(document.createTextNode(s.slice(last, idx)));
+    if (idx > last) {
+      let t = s.slice(last, idx);
+      if (glueNext) t = t.replace(/^ /, '\u00A0');
+      frag.appendChild(document.createTextNode(t.replace(/ $/, '\u00A0')));
+    }
     frag.appendChild(iconNode(nameOf(m) || 'sparkle'));
+    glueNext = idx === 0; // ícone abrindo a frase gruda na palavra seguinte
     last = idx + m.length;
     return m;
   });
-  if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+  if (last < s.length) frag.appendChild(document.createTextNode(glueNext ? s.slice(last).replace(/^ /, '\u00A0') : s.slice(last)));
   parent.replaceChild(frag, node);
 }
 const ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
