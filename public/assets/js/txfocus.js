@@ -54,7 +54,7 @@ function details(tx, entry) {
   const note = tx.description && !/^Importado:/.test(tx.description) ? tx.description : '';
   const lines = note.split('\n').map((l) => l.trim()).filter(Boolean);
   const noteHtml = lines.length > 1
-    ? `<div class="fd-items"><b>🧾 Itens da nota</b><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
+    ? `<div class="fd-items"><b>🧾 Itens da compra</b><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
     : note ? `<p class="fd-note">“${esc(note)}”</p>` : '';
   return `${noteHtml}<div class="fd-list">${rows.join('')}</div>`;
 }

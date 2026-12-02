@@ -332,3 +332,22 @@ export function sound(kind) {
     else if (kind === 'swoosh') tone(300, 0, 0.25, 'sine', 0.06, 900);
   } catch { /* sem áudio */ }
 }
+
+// Onda no botão: sai do ponto exato do toque (resposta visual imediata em qualquer .btn)
+if (typeof document !== 'undefined' && !window.__btnRipple) {
+  window.__btnRipple = true;
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('.btn');
+    if (!b || b.disabled || e.button > 0) return;
+    const r = b.getBoundingClientRect();
+    const d = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY)) * 2;
+    const s = document.createElement('span');
+    s.className = 'btn-ripple';
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    if (getComputedStyle(b).overflow !== 'hidden') b.style.overflow = 'hidden';
+    b.style.isolation = 'isolate';
+    b.append(s);
+    setTimeout(() => s.remove(), 600);
+  }, { passive: true });
+}

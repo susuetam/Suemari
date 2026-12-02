@@ -2766,8 +2766,10 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 /* Barra lateral em janela baixa: nada encosta na borda de baixo nem fica escondido.
    O rodapé (casal + Sair) fica sempre inteiro; se faltar altura, a lista de telas aperta e, no limite, rola. */
 @media (min-width: 901px) {
-  .sidebar { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
-  .sidebar::-webkit-scrollbar { display: none; }
+  /* quem rola é a lista de telas: a barra não pode cortar nada, porque o botão de abrir/fechar fica na borda */
+  .sidebar { overflow: visible; }
+  .sidebar .nav { flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; margin: -4px -6px; padding: 4px 6px; }
+  .sidebar .nav::-webkit-scrollbar { display: none; }
   .sidebar .side-foot { margin-top: auto; padding-top: .4rem; gap: .6rem; flex: none; }
   .sidebar .couple-chip { padding: .65rem .8rem .65rem .65rem; gap: .7rem; border-radius: 18px; border: 1px solid var(--glass-border); }
   .sidebar .couple-chip .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -2785,3 +2787,85 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
   .sidebar .nav a { padding-top: .42rem; padding-bottom: .42rem; }
   .sidebar .couple-chip { padding-top: .5rem; padding-bottom: .5rem; }
 }
+
+
+/* ===== Descrição: descrever ou listar compras ===== */
+.desc-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.desc-head label { margin: 0; }
+.desc-mode { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--hover, rgba(0,0,0,.06)); gap: 2px; }
+.desc-mode button { border: 0; background: transparent; font: inherit; font-size: .8rem; font-weight: 750; color: var(--muted); padding: .38rem .75rem; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; }
+.desc-mode button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px var(--border); }
+.desc-field[data-mode="list"] > textarea { display: none; }
+.desc-field[data-mode="text"] > .desc-list { display: none; }
+.desc-list { border-radius: 16px; background: var(--bg); padding: .55rem .55rem .5rem; border: 1px solid var(--border); }
+.dl-items { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.dl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem; }
+.dl-row.dl-new { animation: dl-in .28s var(--ease-pop) both; }
+@keyframes dl-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.dl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime-deep, #8cc000); margin-left: .35rem; }
+.dl-in.input { padding: .5rem .7rem; min-height: 0; border-radius: 11px; background: var(--paper); }
+.dl-x { width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.dl-x:hover { background: var(--hover, rgba(0,0,0,.06)); color: var(--bad); }
+.dl-add { display: inline-flex; align-items: center; gap: .35rem; margin: .45rem 0 0 .2rem; border: 0; background: transparent; font: inherit; font-size: .86rem; font-weight: 800; color: var(--lime-text, var(--ink)); cursor: pointer; padding: .3rem .5rem; border-radius: 999px; }
+.dl-add span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--lime); color: var(--on-lime, #0a0a0a); font-size: .95rem; }
+.dl-add:hover { background: var(--hover, rgba(0,0,0,.06)); }
+.dl-count { float: right; margin: .7rem .45rem 0 0; font-size: .74rem; color: var(--muted); font-weight: 700; }
+
+/* ===== Retrospectivas: gradiente vivo + borda que gira ===== */
+@property --wr-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.wrapped-banner, .wc-main, .wr-hero {
+  position: relative; isolation: isolate;
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(115deg, #24087a, #4f16cf, #9b1fd1, #e5238f, #ff6a3d, #9b1fd1, #4f16cf, #24087a) padding-box,
+    conic-gradient(from var(--wr-ang), #c6f432, #22e1c8, #7b5cff, #ff3fa4, #ffb020, #c6f432) border-box !important;
+  background-size: 320% 320%, 100% 100% !important;
+  animation: wr-flow 10s ease-in-out infinite, wr-spin 3.2s linear infinite, wr-glow 3.2s ease-in-out infinite;
+}
+@supports (background: linear-gradient(in oklch, red, blue)) {
+  .wrapped-banner, .wc-main, .wr-hero {
+    background:
+      linear-gradient(115deg in oklch, #24087a, #4f16cf, #9b1fd1, #e5238f, #ff6a3d, #9b1fd1, #4f16cf, #24087a) padding-box,
+      conic-gradient(from var(--wr-ang) in oklch, #c6f432, #22e1c8, #7b5cff, #ff3fa4, #ffb020, #c6f432) border-box !important;
+    background-size: 320% 320%, 100% 100% !important;
+  }
+}
+@keyframes wr-flow { 0%, 100% { background-position: 0% 50%, 0 0; } 50% { background-position: 100% 50%, 0 0; } }
+@keyframes wr-spin { to { --wr-ang: 360deg; } }
+@keyframes wr-glow {
+  0%, 100% { box-shadow: 0 14px 34px -14px rgba(229, 35, 143, .75), 0 0 0 0 rgba(198, 244, 50, 0); }
+  50% { box-shadow: 0 16px 40px -12px rgba(123, 92, 255, .8), 0 0 22px -4px rgba(34, 225, 200, .45); }
+}
+html.reduce-motion :is(.wrapped-banner, .wc-main, .wr-hero) { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.wrapped-banner, .wc-main, .wr-hero) { animation: none; } }
+html.tf-open :is(.wrapped-banner, .wc-main, .wr-hero) { animation-play-state: paused; }
+
+/* ===== Botões de salvar / confirmar: cor, brilho e resposta ao toque ===== */
+.btn-primary, .btn-lime, .btn-danger { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after, .btn-lime::after, .btn-danger::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 48%, transparent 66%);
+  transform: translateX(-120%); transition: transform 0s;
+}
+.btn-primary:hover::after, .btn-lime:hover::after, .btn-danger:hover::after { transform: translateX(120%); transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+/* principal da janela (Salvar, Confirmar, Criar…): verde vivo com volume */
+:is(.modal-foot, .confirm-foot) .btn-primary, .btn[data-save="close"], .btn[data-yes]:not(.btn-danger) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--lime) 62%, #fff) 0%, var(--lime) 45%, color-mix(in srgb, var(--lime) 78%, #19c37d) 100%);
+  background-size: 180% 180%; background-position: 0% 0%;
+  color: var(--on-lime, #0a0a0a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 color-mix(in srgb, var(--lime) 60%, #000 25%), 0 8px 22px -10px color-mix(in srgb, var(--lime) 85%, #000);
+  transition: transform .2s var(--ease-pop), box-shadow .25s, background-position .5s;
+}
+:is(.modal-foot, .confirm-foot) .btn-primary:hover, .btn[data-save="close"]:hover, .btn[data-yes]:not(.btn-danger):hover {
+  background-position: 100% 100%; transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -2px 0 color-mix(in srgb, var(--lime) 60%, #000 25%), 0 14px 28px -10px color-mix(in srgb, var(--lime) 90%, #000);
+}
+:is(.modal-foot, .confirm-foot) .btn-primary:active, .btn[data-save="close"]:active, .btn[data-yes]:not(.btn-danger):active { transform: translateY(1px) scale(.96); }
+html[data-theme="dark"] :is(.modal-foot .btn-primary, .btn[data-save="close"], .btn[data-yes]:not(.btn-danger)) { color: var(--on-lime); }
+/* salvando: listras andando no próprio botão */
+.btn[data-save]:disabled { opacity: 1; cursor: progress; background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .28) 0 10px, transparent 10px 20px), linear-gradient(135deg, color-mix(in srgb, var(--lime) 62%, #fff), var(--lime)); background-size: 28px 28px, 100% 100%; animation: btn-busy .6s linear infinite; }
+@keyframes btn-busy { to { background-position: 28px 0, 0 0; } }
+/* onda que sai do ponto tocado */
+.btn .btn-ripple { position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: btn-ripple .55s ease-out forwards; }
+@keyframes btn-ripple { to { transform: scale(1); opacity: 0; } }
+html.reduce-motion .btn .btn-ripple { display: none; }

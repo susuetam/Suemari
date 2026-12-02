@@ -313,10 +313,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         <div class="m-saved" id="m-saved">${savedHtml()}</div>
       </div>` : ''}
 
-      <div class="field">
-        <label for="f-desc">Descrição <span class="opt">(opcional)</span></label>
-        <textarea class="input" id="f-desc" name="description" maxlength="500" placeholder="Alguma observação? Ex.: dividimos com os amigos, era aniversário da Mari…">${esc(base.description || '')}</textarea>
-      </div>
+      ${descField(base.description || '', isExp)}
       <p class="hint" id="form-error" role="alert" style="color:var(--bad);font-weight:700"></p>
     </form>`;
   };
@@ -530,6 +527,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     });
     f.addEventListener('submit', (e) => { e.preventDefault(); save('close'); });
     f.addEventListener('keydown', (e) => {
+      if (e.target.classList?.contains('dl-in')) return; // lista de compras cuida do Enter (novo item)
       if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'radio') { e.preventDefault(); save('close'); }
     });
     refresh();
@@ -676,6 +674,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     }
   }
 
+  wireDescList(root);
   root.addEventListener('click', (e) => {
     if (e.target.closest('[data-scan]')) {
       // o seletor de foto abre no mesmo toque e o formulário continua aberto; só fecha
@@ -698,4 +697,107 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
     if (b) save(b.dataset.save);
   });
   bind();
+}
+
+// ---------- Descrição: "Descrever o gasto" (texto livre) ou "Listar compras" (um item por linha) ----------
+// O texto continua num só campo (description): na lista, cada item vira uma linha, igual às notas lidas
+// do comprovante, e o detalhe do lançamento mostra como lista.
+const DL_MAX = 500;
+const dlRow = (v = '') => `<li class="dl-row"><span class="dl-dot" aria-hidden="true"></span><input class="input dl-in" maxlength="80" placeholder="Ex.: 2x Arroz 5kg" value="${esc(v)}" aria-label="Item da compra"><button type="button" class="dl-x" data-dl-del aria-label="Tirar item">×</button></li>`;
+
+function descField(desc, isExp) {
+  const lines = desc.split('\n').map((l) => l.trim()).filter(Boolean);
+  const list = isExp && lines.length > 1;
+  const toggle = isExp ? `<div class="desc-mode" role="group" aria-label="Como descrever">
+      <button type="button" data-dmode="text" aria-pressed="${!list}">Descrever o gasto</button>
+      <button type="button" data-dmode="list" aria-pressed="${list}">Listar compras</button>
+    </div>` : '';
+  return `<div class="field desc-field" data-mode="${list ? 'list' : 'text'}">
+      <div class="desc-head"><label for="f-desc">Descrição <span class="opt">(opcional)</span></label>${toggle}</div>
+      <textarea class="input" id="f-desc" name="description" maxlength="${DL_MAX}" placeholder="Alguma observação? Ex.: dividimos com os amigos, era aniversário da Mari…">${esc(desc)}</textarea>
+      ${isExp ? `<div class="desc-list"><ul class="dl-items">${(list ? lines : ['']).map(dlRow).join('')}</ul>
+        <button type="button" class="dl-add" data-dl-add><span aria-hidden="true">+</span> Adicionar item</button>
+        <small class="dl-count"></small></div>` : ''}
+    </div>`;
+}
+
+function wireDescList(root) {
+  const field = () => root.querySelector('.desc-field');
+  const area = () => root.querySelector('#f-desc');
+  const rows = () => [...root.querySelectorAll('.dl-in')];
+  const sync = () => {
+    if (field()?.dataset.mode !== 'list') return;
+    const items = rows().map((i) => i.value.trim()).filter(Boolean);
+    let txt = items.join('\n');
+    if (txt.length > DL_MAX) txt = txt.slice(0, DL_MAX);
+    area().value = txt;
+    const c = root.querySelector('.dl-count');
+    if (c) c.textContent = items.length ? `${items.length} ${items.length === 1 ? 'item' : 'itens'}` : '';
+  };
+  const addRow = (after, value = '') => {
+    const ul = root.querySelector('.dl-items');
+    const t = document.createElement('template');
+    t.innerHTML = dlRow(value);
+    const li = t.content.firstElementChild;
+    if (after) after.after(li); else ul.append(li);
+    li.classList.add('dl-new');
+    return li.querySelector('input');
+  };
+  const setMode = (mode) => {
+    const f = field();
+    if (!f || f.dataset.mode === mode) return;
+    if (mode === 'list') {
+      const parts = area().value.split(/\n|,|;/).map((x) => x.trim()).filter(Boolean);
+      root.querySelector('.dl-items').innerHTML = (parts.length ? parts : ['']).map(dlRow).join('');
+    } else {
+      area().value = rows().map((i) => i.value.trim()).filter(Boolean).join(', ').slice(0, DL_MAX);
+    }
+    f.dataset.mode = mode;
+    f.querySelectorAll('[data-dmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dmode === mode)));
+    if (mode === 'list') { sync(); const r = rows(); (r.find((i) => !i.value) || r[r.length - 1])?.focus(); } else area().focus();
+  };
+
+  root.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-dmode]');
+    if (m) { setMode(m.dataset.dmode); return; }
+    if (e.target.closest('[data-dl-add]')) { const r = rows(); addRow(r[r.length - 1]?.closest('li')).focus(); return; }
+    const del = e.target.closest('[data-dl-del]');
+    if (del) {
+      const li = del.closest('li');
+      if (rows().length > 1) { const prev = li.previousElementSibling || li.nextElementSibling; li.remove(); prev?.querySelector('input')?.focus(); }
+      else li.querySelector('input').value = '';
+      sync();
+    }
+  });
+  root.addEventListener('input', (e) => { if (e.target.classList?.contains('dl-in')) sync(); });
+  root.addEventListener('keydown', (e) => {
+    const inp = e.target;
+    if (!inp.classList?.contains('dl-in')) return;
+    const li = inp.closest('li');
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!inp.value.trim()) return;
+      const next = li.nextElementSibling?.querySelector('input');
+      (next && !next.value ? next : addRow(li)).focus();
+    } else if (e.key === 'Backspace' && !inp.value && rows().length > 1) {
+      e.preventDefault();
+      const prev = li.previousElementSibling?.querySelector('input') || li.nextElementSibling?.querySelector('input');
+      li.remove(); sync();
+      if (prev) { prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); }
+    }
+  });
+  // colar uma lista (várias linhas) vira vários itens
+  root.addEventListener('paste', (e) => {
+    const inp = e.target;
+    if (!inp.classList?.contains('dl-in')) return;
+    const parts = (e.clipboardData?.getData('text') || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length < 2) return;
+    e.preventDefault();
+    let li = inp.closest('li');
+    inp.value = (inp.value + parts.shift()).trim();
+    for (const p of parts) li = addRow(li, p).closest('li');
+    li.querySelector('input').focus();
+    sync();
+  });
+  sync();
 }
