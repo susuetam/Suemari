@@ -189,14 +189,34 @@ function openFocus(row) {
       box.remove();
       document.documentElement.classList.remove('tf-open');
       document.querySelectorAll('.tf-source').forEach((el) => el.classList.remove('tf-source'));
+      // o card "pousa" no lugar: um pulinho e um contorno verde que some
+      if (back && !reduce() && src.isConnected) { src.classList.add('tf-land'); setTimeout(() => src.classList.remove('tf-land'), 520); }
       if (prevFocus?.isConnected) prevFocus.focus?.({ preventScroll: true });
     };
-    if (reduce() || !back || !back.width) { setTimeout(done, reduce() ? 0 : 200); return; }
-    box.querySelectorAll('.fi-head, .tf-insights .fi-tile, .tf-details, .tf-hint').forEach((el) => el.animate(
-      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 20px, 0) scale(.96)' }],
-      { duration: 180, easing: 'ease-in', fill: 'forwards' },
+    if (reduce()) { done(); return; }
+    // o resto sai primeiro, de baixo para cima, descendo e desfocando
+    const rest = [...box.querySelectorAll('.tf-hint, .tf-details, .tf-insights .fi-tile, .fi-head')];
+    rest.forEach((el, i) => el.animate(
+      [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translate3d(0, 36px, 0) scale(.94)', filter: 'blur(6px)' }],
+      { duration: 240, delay: i * 30, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' },
     ));
-    card.animate([{ transform: 'translate3d(0,0,0) scale(1)' }, { transform: `translate3d(${back.left - now.left}px, ${back.top - now.top}px, 0) scale(${back.width / now.width})` }], { duration: 380, easing: EASE_OUT, fill: 'forwards' })
+    // de onde o card está agora (pode estar arrastado para baixo)
+    const stage = box.querySelector('.tf-stage');
+    const dragY = new DOMMatrixReadOnly(getComputedStyle(stage).transform).m42 || 0;
+    if (!back || !back.width || back.bottom < 0 || back.top > innerHeight) {
+      // a linha original não está na tela: o card encolhe e desce sumindo
+      card.animate([{ transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1 }, { transform: `translate3d(0, ${dragY + 70}px, 0) scale(.86)`, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4, 0, .9, .6)', fill: 'forwards' })
+        .finished.then(done, done);
+      return;
+    }
+    stage.style.transform = '';
+    const dx = back.left - now.left, dy = back.top - (now.top - dragY), sc = back.width / now.width;
+    // volta para a linha com um leve arco (sobe um pouco antes de descer) e assenta com mola
+    card.animate([
+      { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, offset: 0 },
+      { transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 18}px, 0) scale(${1 - (1 - sc) * 0.5}) rotate(-0.6deg)`, offset: 0.45 },
+      { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`, offset: 1 },
+    ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
       .finished.then(done, done);
   }
   const onKey = (e) => { if (e.key === 'Escape') close(); };
@@ -223,7 +243,7 @@ function openFocus(row) {
     const dy = (e.changedTouches[0]?.clientY ?? y0) - y0;
     y0 = null;
     const stage = box.querySelector('.tf-stage');
-    if (dy > 110) { stage.style.transform = ''; close(); } else { stage.style.transition = 'transform .25s'; stage.style.transform = ''; setTimeout(() => { stage.style.transition = ''; }, 260); }
+    if (dy > 110) close(); else { stage.style.transition = 'transform .25s'; stage.style.transform = ''; setTimeout(() => { stage.style.transition = ''; }, 260); }
   });
 
   open = { close };

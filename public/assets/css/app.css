@@ -2889,3 +2889,36 @@ html[data-theme="dark"] .pet-tip { background: color-mix(in srgb, var(--tone) 12
 /* troca Lista/Calendário: a seleção desliza suave */
 .view-toggle button { transition: background-color .25s, color .25s, transform .2s var(--ease-pop); }
 .view-toggle button:active { transform: scale(.92); }
+
+/* ===== Receitas em verde (cor da marca): destacadas dos gastos, sem perder a leitura ===== */
+.tx.is-income {
+  --inc-ink: color-mix(in oklab, var(--lime) 18%, #143000);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--lime) 46%, var(--paper)) 0%, color-mix(in srgb, var(--lime) 20%, var(--paper)) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 75%, #000 8%), 0 6px 18px -12px color-mix(in srgb, var(--lime) 90%, #000);
+}
+.tx.is-income .t-amount.income { color: var(--inc-ink); }
+.tx.is-income .t-amount small, .tx.is-income .t-when { color: color-mix(in srgb, var(--ink) 62%, var(--inc-ink)); }
+.tx.is-income .t-meta .tag { background: rgba(255, 255, 255, .58); border-color: transparent; }
+.tx.is-income .t-foot { border-top-color: color-mix(in srgb, var(--inc-ink) 18%, transparent); }
+.tx.is-income .icon-btn { color: color-mix(in srgb, var(--ink) 75%, var(--inc-ink)); }
+.tx.is-income .icon-btn:hover { background: rgba(255, 255, 255, .5); }
+html[data-theme="dark"] .tx.is-income {
+  --inc-ink: var(--lime);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--lime) 20%, var(--paper)) 0%, color-mix(in srgb, var(--lime) 8%, var(--paper)) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lime) 42%, transparent), 0 8px 22px -14px color-mix(in srgb, var(--lime) 70%, transparent);
+}
+html[data-theme="dark"] .tx.is-income .t-amount small, html[data-theme="dark"] .tx.is-income .t-when { color: color-mix(in srgb, var(--ink) 70%, transparent); }
+html[data-theme="dark"] .tx.is-income .t-meta .tag { background: rgba(0, 0, 0, .28); color: var(--ink); }
+html[data-theme="dark"] .tx.is-income .icon-btn { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+html[data-theme="dark"] .tx.is-income .icon-btn:hover { background: rgba(255, 255, 255, .08); }
+/* no detalhe aberto também */
+.tf-card .tx.is-income { background: linear-gradient(140deg, color-mix(in srgb, var(--lime) 50%, var(--paper)), color-mix(in srgb, var(--lime) 22%, var(--paper)) 75%); }
+html[data-theme="dark"] .tf-card .tx.is-income { background: linear-gradient(140deg, color-mix(in srgb, var(--lime) 22%, var(--paper)), color-mix(in srgb, var(--lime) 9%, var(--paper)) 75%); }
+
+/* card do lançamento pousando de volta na lista ao fechar */
+.tx.tf-land { animation: tf-land .5s var(--ease-pop); }
+@keyframes tf-land {
+  0% { transform: scale(1.03); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 70%, transparent), 0 14px 30px -12px rgba(0, 0, 0, .3); }
+  100% { transform: none; }
+}
+html.reduce-motion .tx.tf-land { animation: none; }
