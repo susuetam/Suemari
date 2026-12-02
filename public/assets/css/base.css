@@ -284,6 +284,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 /* ===================== Movimento (compartilhado) ===================== */
 /* troca suave entre páginas do site (navegadores com View Transitions) */
 @view-transition { navigation: auto; }
+@media (max-width: 900px) { @view-transition { navigation: none; } }
 ::view-transition-old(root) { animation: vt-fade-out .22s ease both; }
 ::view-transition-new(root) { animation: vt-fade-in .34s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes vt-fade-out { to { opacity: 0; } }

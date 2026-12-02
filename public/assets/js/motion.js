@@ -112,6 +112,9 @@
   var reduce = pref === 'reduzidas' || (pref === 'sistema' && systemReduce);
   if (reduce) document.documentElement.classList.add('reduce-motion');
   // sem transição entre páginas quando reduzido
-  window.addEventListener('pageswap', function (e) { if (reduce && e.viewTransition) e.viewTransition.skipTransition(); });
-  window.addEventListener('pagereveal', function (e) { if (reduce && e.viewTransition) e.viewTransition.skipTransition(); });
+  // No celular a troca de página é instantânea: o iOS fotografa a página (cartões 3D, brilho desfocado)
+  // e a barra some até a nova pintar. Sem transição, a barra fica parada e nada borra.
+  var skip = function () { return reduce || matchMedia('(max-width: 900px)').matches; };
+  window.addEventListener('pageswap', function (e) { if (e.viewTransition && skip()) e.viewTransition.skipTransition(); });
+  window.addEventListener('pagereveal', function (e) { if (e.viewTransition && skip()) e.viewTransition.skipTransition(); });
 })();
