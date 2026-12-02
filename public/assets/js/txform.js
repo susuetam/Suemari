@@ -705,9 +705,15 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
 const DL_MAX = 500;
 const dlRow = (v = '') => `<li class="dl-row"><span class="dl-dot" aria-hidden="true"></span><input class="input dl-in" maxlength="80" placeholder="Ex.: 2x Arroz 5kg" value="${esc(v)}" aria-label="Item da compra"><button type="button" class="dl-x" data-dl-del aria-label="Tirar item">×</button></li>`;
 
+// Lista salva com "• " no começo de cada item: assim até uma lista de um item só continua sendo lista.
+const BULLET = '• ';
+export const descLines = (desc) => String(desc || '').split('\n').map((l) => l.trim()).filter(Boolean);
+export const isDescList = (desc) => { const l = descLines(desc); return l.length > 1 || (l.length === 1 && l[0].startsWith('•')); };
+const unbullet = (l) => l.replace(/^•\s*/, '');
+
 function descField(desc, isExp) {
-  const lines = desc.split('\n').map((l) => l.trim()).filter(Boolean);
-  const list = isExp && lines.length > 1;
+  const list = isExp && isDescList(desc);
+  const lines = descLines(desc).map(unbullet);
   const toggle = isExp ? `<div class="desc-mode" role="group" aria-label="Como descrever">
       <button type="button" data-dmode="text" aria-pressed="${!list}">Descrever o gasto</button>
       <button type="button" data-dmode="list" aria-pressed="${list}">Listar compras</button>
@@ -728,7 +734,7 @@ function wireDescList(root) {
   const sync = () => {
     if (field()?.dataset.mode !== 'list') return;
     const items = rows().map((i) => i.value.trim()).filter(Boolean);
-    let txt = items.join('\n');
+    let txt = items.map((i) => BULLET + i).join('\n');
     if (txt.length > DL_MAX) txt = txt.slice(0, DL_MAX);
     area().value = txt;
     const c = root.querySelector('.dl-count');
@@ -747,7 +753,7 @@ function wireDescList(root) {
     const f = field();
     if (!f || f.dataset.mode === mode) return;
     if (mode === 'list') {
-      const parts = area().value.split(/\n|,|;/).map((x) => x.trim()).filter(Boolean);
+      const parts = area().value.split(/\n|,|;/).map((x) => unbullet(x.trim())).filter(Boolean);
       root.querySelector('.dl-items').innerHTML = (parts.length ? parts : ['']).map(dlRow).join('');
     } else {
       area().value = rows().map((i) => i.value.trim()).filter(Boolean).join(', ').slice(0, DL_MAX);

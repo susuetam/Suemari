@@ -53,8 +53,9 @@ function details(tx, entry) {
   if (tx.createdBy) add('✍️', 'Lançado por', `${userAv(tx.createdBy)} ${esc(userName(tx.createdBy))}${tx.createdAt ? ` · ${esc(dateLabel(tx.createdAt.slice(0, 10)))}` : ''}`);
   const note = tx.description && !/^Importado:/.test(tx.description) ? tx.description : '';
   const lines = note.split('\n').map((l) => l.trim()).filter(Boolean);
-  const noteHtml = lines.length > 1
-    ? `<div class="fd-items"><b>🧾 Itens da compra</b><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
+  const asList = lines.length > 1 || (lines.length === 1 && lines[0].startsWith('•'));
+  const noteHtml = asList
+    ? `<div class="fd-items"><b>🧾 Itens da compra</b><ul>${lines.map((l) => `<li>${esc(l.replace(/^•\s*/, ''))}</li>`).join('')}</ul></div>`
     : note ? `<p class="fd-note">“${esc(note)}”</p>` : '';
   return `${noteHtml}<div class="fd-list">${rows.join('')}</div>`;
 }
