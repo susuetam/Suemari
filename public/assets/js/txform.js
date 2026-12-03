@@ -17,7 +17,7 @@ export const HINTS = [
   [/ifood|rappi|ze delivery|uber ?eats|delivery|aiqfome/, 'delivery'],
   [/magazine|magalu|amazon|mercado ?livre|americanas|casas bahia|kabum|aliexpress|shopee/, 'casa'],
   [/mercado|supermerc|assai|atacad|carrefour|pao de acucar|hortifruti|feira|sacolao|sams club|makro/, 'mercado'],
-  [/uber|99|taxi|gasolina|combust|posto|onibus|metro|estacion|pedagio|ipva/, 'transporte'],
+  [/uber|99|taxi|gasolina|combust|posto|onibus|metro|estacion|pedagio|ipva|\bjae\b|riocard|brt\b|vlt\b/, 'transporte'],
   [/netflix|spotify|disney|prime|hbo|max|youtube|icloud|google one|assinatura|deezer|globoplay/, 'assinaturas'],
   [/farmacia|remedio|drogaria|drogasil|raia|pague menos|panvel|consulta|medic|dentista|exame|plano de saude|terapia|laborat/, 'saude'],
   [/luz|energia|enel|agua|sabesp|internet|vivo|claro|tim|celular|gas\b|telefone/, 'contas'],

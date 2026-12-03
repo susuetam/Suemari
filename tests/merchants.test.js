@@ -19,3 +19,8 @@ test('estabelecimentos: Drogaria Kero da Taquara vira A City Farma, também no n
   }
   assert.equal(canonicalMerchant('A City Farma'), 'A City Farma');
 });
+
+test('estabelecimentos: Jaé com a grafia oficial', () => {
+  for (const input of ['jae', 'JAÉ', 'Jaé']) assert.equal(canonicalMerchant(input), 'Jaé', input);
+  assert.equal(canonicalMerchant('recarga jae'), 'Recarga Jaé');
+});

@@ -11,7 +11,7 @@ const BRANDS = [
   'Assaí', 'Assaí Atacadista', 'Atacadão', 'Carrefour', 'Pão de Açúcar', 'Extra', 'Guanabara', 'Prezunic', 'Mundial', 'Supermarket',
   'Easy Market', 'Amigão', 'Zona Sul', 'Hortifruti', 'Oba Hortifruti', 'Mateus', 'Sendas', "Sam's Club", 'Makro', 'Tenda Atacado', 'Fort Atacadista', 'Spani Atacadista', 'Dia', 'St Marche',
   // delivery e transporte
-  'iFood', '99Food', '99', '99Pop', 'Uber', 'Uber Eats', 'Rappi', 'Zé Delivery', 'Aiqfome', 'Keeta', 'BlaBlaCar', 'Sem Parar', 'Veloe', 'ConectCar',
+  'iFood', '99Food', '99', '99Pop', 'Uber', 'Uber Eats', 'Rappi', 'Zé Delivery', 'Aiqfome', 'Keeta', 'BlaBlaCar', 'Sem Parar', 'Veloe', 'ConectCar', 'Jaé',
   // compras
   'Mercado Livre', 'Amazon', 'TikTok Shop', 'TikTok', 'Kwai', 'Instagram', 'WhatsApp', 'Discord', 'Tinder', 'LinkedIn', 'Notion', 'Strava', 'Shopee', 'Shein', 'AliExpress', 'Temu', 'Magazine Luiza', 'Magalu', 'Casas Bahia', 'Americanas', 'Ponto', 'Kabum',
   'C&A', 'Renner', 'Riachuelo', 'Marisa', 'Pernambucanas', 'Centauro', 'Decathlon', 'Netshoes', 'Zara', 'Hering', 'Youcom', 'Havaianas',
@@ -43,7 +43,7 @@ const ACCENTS = Object.fromEntries(['farmácia', 'drogaria', 'açougue', 'café'
   'escola', 'colégio', 'faculdade', 'universidade', 'gráfica', 'papelaria', 'livraria', 'brinquedos', 'magazine', 'mercadinho', 'mercearia', 'padaria', 'açúcar', 'barbearia', 'cabeleireiro',
   'esmalteria', 'distribuidora', 'depósito', 'bebidas', 'lá', 'paraíso', 'império', 'família', 'cantina', 'churrascaria', 'temakeria', 'sorveteria', 'sushi', 'hambúrguer', 'hamburgueria',
   'pôr', 'praça', 'avenida', 'estação', 'shopping', 'center', 'botafogo', 'niterói', 'méier', 'tijuca', 'maracanã', 'grajaú', 'jacarepaguá', 'goiânia', 'brasília', 'belém', 'vitória',
-  'ipanema', 'leblon', 'copacabana', 'rio', 'janeiro', 'paulo', 'zé', 'tião', 'conceição', 'sebastião', 'glória', 'luís', 'luiz', 'américa', 'américas', 'pátio', 'galeria', 'térreo',
+  'jaé', 'ipanema', 'leblon', 'copacabana', 'rio', 'janeiro', 'paulo', 'zé', 'tião', 'conceição', 'sebastião', 'glória', 'luís', 'luiz', 'américa', 'américas', 'pátio', 'galeria', 'térreo',
 ].map((w) => [strip(w), w]));
 
 const LOWER = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os', 'à', 'às', 'ao', 'aos', 'para', 'pra', 'por', 'com', 'sem', 'sob', 'y', 'del', 'la', 'le', 'van', 'von', 'di']);
