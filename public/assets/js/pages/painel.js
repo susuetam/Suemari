@@ -489,11 +489,11 @@ function morphBills(el, { soft = false } = {}) {
   const body = [...old.children].filter((c) => c !== head);
   body.forEach((c) => c.animate(
     soft ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-    { duration: soft ? 180 : 320, easing: 'cubic-bezier(.22, 1, .36, 1)', delay: soft ? 0 : 60, fill: 'backwards' },
+    { duration: soft ? 180 : 320, easing: 'cubic-bezier(.22,1,.36,1)', delay: soft ? 0 : 60, fill: 'backwards' },
   ));
   if (Math.abs(h1 - h0) > 1) {
     old.style.overflow = 'hidden';
-    old.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' })
+    old.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' })
       .finished.then(() => { old.style.overflow = ''; }, () => { old.style.overflow = ''; });
   }
 }
