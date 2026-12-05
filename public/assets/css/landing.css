@@ -228,18 +228,8 @@
 @media (max-width: 900px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bx { min-height: 220px; } }
 @media (max-width: 520px) { .bento { grid-template-columns: 1fr; } .bx.wide, .bx.b-lock { grid-column: auto; } .bx { min-height: 210px; } }
 
-/* ---------- 4. sozinho ou a dois: avatares chegam das bordas e giram ---------- */
+/* ---------- 4. sozinho ou a dois: cards do app chegam dos lados ---------- */
 .lp-duo { position: relative; background: var(--lp-lime); min-height: 100svh; display: grid; place-items: center; overflow: clip; padding: 6rem 1.2rem; isolation: isolate; }
-.orbit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; animation: lp-spin 60s linear infinite; }
-.ob { position: absolute; width: 74px; height: 74px; margin: -37px; padding: 14px; border-radius: 50%; background: #fff; box-shadow: 0 20px 40px -20px rgba(0,0,0,.45);
-  --R: min(40vw, 430px);
-  transform: translate(var(--o), var(--oy)) scale(.6); opacity: 0;
-  transition: transform 1.6s var(--out), opacity .6s; }
-.ob > svg { animation: lp-spin 60s linear infinite reverse; }
-.lp-duo.in .ob { opacity: 1; transform: rotate(var(--a)) translateX(var(--R)) rotate(calc(var(--a) * -1)) scale(1); }
-.ob:nth-child(odd) { --R: min(30vw, 320px); width: 60px; height: 60px; margin: -30px; padding: 11px; }
-.ob:nth-child(2) { transition-delay: .08s; } .ob:nth-child(3) { transition-delay: .16s; } .ob:nth-child(4) { transition-delay: .24s; } .ob:nth-child(5) { transition-delay: .32s; } .ob:nth-child(6) { transition-delay: .4s; } .ob:nth-child(7) { transition-delay: .48s; } .ob:nth-child(8) { transition-delay: .56s; }
-@keyframes lp-spin { to { transform: rotate(360deg); } }
 .duo-copy { position: relative; z-index: 2; display: grid; gap: 1.1rem; justify-items: center; text-align: center; max-width: 34rem; }
 .duo-copy h2 { font-size: clamp(2.6rem, 6.5vw, 5rem); font-weight: 900; }
 .duo-copy p { font-size: clamp(1rem, 1.5vw, 1.15rem); line-height: 1.55; color: rgba(11,11,11,.75); margin: 0; opacity: 0; transform: translateY(12px); transition: opacity .8s .5s, transform .8s var(--out) .5s; }
@@ -250,8 +240,6 @@
 .duo-modes span.on { background: var(--lp-ink); color: #fff; animation: lp-mode 4s ease-in-out infinite 2s; }
 @keyframes lp-mode { 0%, 45%, 100% { box-shadow: 0 0 0 0 rgba(11,11,11,0); } 50% { box-shadow: 0 0 0 6px rgba(11,11,11,.12); } }
 @media (max-width: 760px) {
-  .ob { width: 52px; height: 52px; margin: -26px; padding: 10px; --R: 42vw; }
-  .ob:nth-child(odd) { width: 44px; height: 44px; margin: -22px; padding: 8px; --R: 34vw; }
   .lp-duo { min-height: 88svh; }
   .duo-copy { background: rgba(198,244,50,.85); border-radius: 28px; padding: 1rem; }
 }
@@ -343,7 +331,6 @@
 .lp-still .split .w { background-position: 0 0; transform: none; opacity: 1; filter: none; }
 .lp-still .split .hl::before { transform: none; }
 .lp-still .fl { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
-.lp-still .ob { opacity: 1; transform: rotate(var(--a)) translateX(var(--R)) rotate(calc(var(--a) * -1)); }
 .lp-still .hero-lead, .lp-still .hero-cta, .lp-still .hero-phone, .lp-still .lp-eyebrow, .lp-still .bx, .lp-still .pills li, .lp-still .lp-game .phone, .lp-still .duo-copy p, .lp-still .duo-modes { opacity: 1; transform: none; filter: none; }
 .lp-still .pato-card { clip-path: none; }
 .lp-still .pato-copy, .lp-still .pato-bub { opacity: 1; transform: none; }
@@ -360,9 +347,6 @@
   .lp-hero { padding-top: 7.5rem; }
   /* sozinho ou a dois: a roda de avatares fica em cima e o texto embaixo */
   .lp-duo { min-height: 100svh; align-content: end; padding-bottom: 4rem; }
-  .orbit { top: 30%; }
-  .ob { --R: 36vw; }
-  .ob:nth-child(odd) { --R: 22vw; }
   .duo-copy { background: none; padding: 0; }
 }
 @media (max-width: 760px) {
@@ -438,11 +422,6 @@ html.lp-js .bx:nth-child(odd)[data-rise] { transform: translate3d(calc((1 - var(
 html.lp-js .bx:nth-child(even)[data-rise] { transform: translate3d(calc((1 - var(--r, 0)) * 50px), calc((1 - var(--r, 0)) * 90px), 0) rotate(calc((1 - var(--r, 0)) * 3deg)) scale(calc(.88 + var(--r, 0) * .12)); }
 .duo-copy p, .duo-modes { opacity: 1; transform: none; }
 
-/* sozinho ou a dois: avatares vêm de longe e fecham a roda conforme a rolagem */
-html.lp-js .lp-duo .ob, html.lp-js .lp-duo.in .ob {
-  transition: none; opacity: clamp(0, calc(var(--q, 0) * 1.6), 1);
-  transform: rotate(var(--a)) translateX(calc(var(--R) + (1 - var(--q, 0)) * 70vw)) rotate(calc(var(--a) * -1)) scale(calc(.5 + var(--q, 0) * .5));
-}
 
 /* jogo: celular sobe, linhas se desenham e pílulas saem uma a uma, tudo pela rolagem */
 html.lp-js .lp-game .phone { transition: none; opacity: var(--q, 0); transform: translateY(calc((1 - var(--q, 0)) * 120px)) scale(calc(.85 + var(--q, 0) * .15)); }
@@ -469,7 +448,7 @@ html.lp-js .lp-game .medals span { transition: transform .5s var(--pop); transfo
 /* movimento reduzido: estado final */
 .lp-still [data-rise], .lp-still .split .w { opacity: 1 !important; transform: none !important; filter: none !important; }
 .lp-still .split .hl::before { transform: none; }
-.lp-still .lp-game :is(.phone, .pills li, .medals span), .lp-still .lp-duo .ob { opacity: 1; }
+.lp-still .lp-game :is(.phone, .pills li, .medals span), .lp-still .lp-duo .dc { opacity: 1; }
 html.lp-js body.lp, html.lp-js[data-theme] body.lp { background: transparent; }
 /* texto acompanha o fundo: claro sobre escuro, escuro sobre claro/verde (nunca some na troca de cena) */
 .lp { --fg: #0b0b0b; --fg-2: #4f5149; }
@@ -614,3 +593,31 @@ html.lp-js .lp-foot.in .fc.fc-back[data-rise] { transition-delay: 0s, 0s, .12s, 
 html.lp-still .lp-foot .fc[data-rise], .lp-still .fc { opacity: 1; translate: none; transform: none; }
 .lp-still .fc-duck svg { animation: none; }
 .lp-still .lp-nav.nav-hide { transition: none; }
+
+/* ---------- sozinho ou a dois: pedaços reais do app, Solo à esquerda e Casal à direita ---------- */
+.duo-cards { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.dc { position: absolute; width: clamp(190px, 17vw, 240px); display: grid; gap: .2rem; padding: .85rem 1rem; border-radius: 16px; background: #fff; color: var(--lp-ink); text-align: left;
+  box-shadow: 0 18px 36px -20px rgba(0, 0, 0, .4);
+  top: calc(20% + var(--i) * 25%); left: calc(clamp(1rem, 3vw, 4rem) + var(--k) * 3vw);
+  opacity: 0; transform: translateX(calc(var(--s) * 40vw)) rotate(var(--r));
+  transition: transform 1.2s var(--out) calc(var(--i) * .1s), opacity .6s calc(var(--i) * .1s);
+  animation: lp-dcfloat 6s ease-in-out infinite calc(var(--i) * -1.7s); }
+.dc[style*="--s:1"] { left: auto; right: calc(clamp(1rem, 3vw, 4rem) + var(--k) * 3vw); }
+.dc small { font-size: .78rem; font-weight: 700; color: rgba(11, 11, 11, .62); }
+.dc b { font-size: 1.12rem; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.dc-bar { height: 5px; border-radius: 3px; background: rgba(11, 11, 11, .1); overflow: hidden; margin-top: .25rem; }
+.dc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--lp-ink); }
+.lp-duo.in .dc { opacity: 1; transform: rotate(var(--r)); }
+html.lp-js .lp-duo .dc, html.lp-js .lp-duo.in .dc { transition: none; opacity: clamp(0, calc(var(--q, 0) * 1.8), 1); transform: translateX(calc(var(--s) * (1 - var(--q, 0)) * 40vw)) rotate(var(--r)); }
+@keyframes lp-dcfloat { 50% { translate: 0 -8px; } }
+.lp-still .dc { animation: none; transform: rotate(var(--r)); }
+@media (prefers-reduced-motion: reduce) { .dc { animation: none; } }
+/* telas estreitas: os cards viram duas colunas no alto e o texto fica embaixo */
+@media (max-width: 1100px) {
+  .lp-duo { align-content: end; padding-bottom: 4rem; }
+  .duo-cards { inset: 5.5rem var(--lp-gut, 1rem) auto; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: .7rem; }
+  .dc { position: static; width: auto; padding: .7rem .85rem; }
+  .dc[style*="--s:1"] { right: auto; }
+  .dc b { font-size: 1rem; white-space: normal; }
+}
+@media (max-height: 740px) and (max-width: 1100px) { .dc:nth-child(3n) { display: none; } .duo-cards { grid-template-rows: repeat(2, auto); } }
