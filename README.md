@@ -1,6 +1,14 @@
 # Suemari
 
-**As finanças do casal viraram um jogo.** App web para duas pessoas organizarem gastos, cartões e metas juntas, com pontos, placar, medalhas e um pato de estimação, o Patolino.
+[![Demo](https://img.shields.io/badge/demo-online-brightgreen)](https://suemari-demo.vercel.app)
+[![Testes](https://github.com/susuetam/Suemari/actions/workflows/test.yml/badge.svg)](https://github.com/susuetam/Suemari/actions/workflows/test.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+
+**Suas finanças, sozinho ou a dois — e economizar virou um jogo.** App web para duas pessoas (ou uma só, no modo Solo) organizarem gastos, cartões e metas juntas, com pontos, placar, medalhas e um pato de estimação, o Patolino.
+
+**[👉 Abrir a demonstração](https://suemari-demo.vercel.app)** — casal fictício, entra sem senha.
+
+![Suemari](public/og.png)
 
 - **Demonstração pública:** https://suemari-demo.vercel.app (casal fictício, entra sem senha)
 - **Zero dependências:** Node.js 18+ puro no servidor e JavaScript puro no navegador. Não tem `npm install` nem etapa de build.
@@ -65,7 +73,7 @@
 | Realizar um sonho (cada um) | +30 |
 | Vencer a aposta do mês | +20 |
 
-- **Níveis e medalhas:** os pontos acumulados definem 9 níveis, de "Cofrinho de barro" a "Magnata do casal". São 16 medalhas, algumas delas liberam peças do Patolino.
+- **Níveis e medalhas:** os pontos acumulados definem 9 níveis, de "Cofrinho de barro" a "Magnata do casal". São 16 medalhas no modo casal (13 no modo Solo, sem duelos e apostas), algumas delas liberam peças do Patolino.
 - **Quando pontua:** duelos, tetos e metas de economia pontuam quando o mês fecha.
 - **Onde estão as regras:** em `public/assets/js/domain.js` e `public/assets/js/fun.js`, como funções puras.
 
@@ -113,7 +121,7 @@ Cria a pasta `data-demo/` com quatro meses de lançamentos, cartões, metas, cof
 ### Testes
 
 ```bash
-npm test   # 28 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
+npm test   # 62 testes com node:test: autenticação, validação, CSRF, cartões, recorrência, pontos, metas e recursos do Patolino
 ```
 
 ---
