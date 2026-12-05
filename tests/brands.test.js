@@ -89,3 +89,11 @@ test('Amigão, Casa & Lazer e Americanas usam o logo guardado no app', async () 
   assert.equal(canonicalMerchant('Casa&Video'), 'Casa&Video');
   assert.match(brandIcon(brandOf('Lojas Americanas')), /\/assets\/logos\/americanas\.png/);
 });
+
+test('Ingresso.com tem marca própria, separada da Sympla, com site', async () => {
+  const { brandOf } = await load();
+  assert.equal(brandOf('Ingresso.com')?.name, 'Ingresso.com');
+  assert.equal(brandOf('INGRESSO.COM SP')?.name, 'Ingresso.com');
+  assert.equal(brandOf('Ingresso.com').domain, 'ingresso.com');
+  assert.equal(brandOf('Sympla')?.name, 'Sympla');
+});
