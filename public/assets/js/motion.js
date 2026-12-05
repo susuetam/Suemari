@@ -2,8 +2,10 @@
 // Padrão: animações LIGADAS. Em Ajustes dá para escolher "seguir o sistema" ou "reduzidas".
 (function () {
   // Tema: 'claro' | 'escuro' | 'sistema' (padrão)
+  // Tema e tamanho escolhidos em Ajustes valem só dentro do app: landing, login e convite ficam no padrão
+  var inApp = location.pathname.indexOf('/app') === 0;
   var theme = 'sistema';
-  try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ }
+  if (inApp) { try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ } }
   var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
   // Paleta de cores (Ajustes → Paleta): muda fundos/papel; vale no claro e no escuro
   var PALETTE_META = {"areia": ["#f1e7d4", "#17120b"], "lavanda": ["#ebe5fb", "#110d22"], "oceano": ["#e3eff9", "#081120"], "floresta": ["#e4f1e6", "#07130c"], "neblina": ["#dce8e7", "#0d1518"], "pessego": ["#fbe9df", "#170e0a"], "ameixa": ["#f7e6ee", "#170a12"], "classico": ["#f4f4f2", "#0c0c0c"]};
@@ -32,7 +34,7 @@
   }
   applyTheme();
   if (dark && dark.addEventListener) dark.addEventListener('change', function () {
-    try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ }
+    if (inApp) { try { theme = localStorage.getItem('suemari:theme') || 'sistema'; } catch (e) { /* ok */ } }
     if (theme === 'sistema') applyTheme();
   });
   document.addEventListener('DOMContentLoaded', applyTheme);
@@ -94,7 +96,7 @@
   document.addEventListener('DOMContentLoaded', function () { if (mqScale !== 1 || document.documentElement.style.zoom) scaleMedia(mqScale); });
   window.addEventListener('load', function () { if (mqScale !== 1) scaleMedia(mqScale); });
   var uiScale = 1;
-  try { uiScale = Number(localStorage.getItem('suemari:scale')) || 1; } catch (e) { /* ok */ }
+  if (inApp) { try { uiScale = Number(localStorage.getItem('suemari:scale')) || 1; } catch (e) { /* ok */ } }
   applyScale(uiScale);
   window.addEventListener('orientationchange', function () { setTimeout(function () { applyScale(uiScale); }, 250); });
   window.suemariScale = function (s) {
