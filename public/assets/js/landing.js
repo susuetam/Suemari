@@ -59,6 +59,24 @@
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
   const cols = bgSecs.map((s) => hex(s.dataset.bg));
+  // paleta do fundo vivo (velaris.js) para cada cor de cena: [fundo, 4 cores, vinheta, brilho]
+  const VEL = {
+    '#f5f6f0': ['#f5f6f0', ['#e4f2b4', '#d2f25c', '#f5f6f0', '#eaf6c2'], 0, 0],
+    '#c6f432': ['#c6f432', ['#d9fb6b', '#a8dc12', '#e6fd9a', '#b4e81f'], 0, 0.15],
+    '#111110': ['#111110', ['#5f8a00', '#c6f432', '#2f4a00', '#111110'], 1, 1],
+  };
+  const unit = (h) => hex(h).map((v) => v / 255);
+  const velOf = (s) => {
+    const p = VEL[(s.dataset.bg || '').toLowerCase()] || VEL['#111110'];
+    return { bg: unit(p[0]), colors: p[1].flatMap(unit), vig: p[2], glow: p[3] };
+  };
+  const vels = bgSecs.map(velOf);
+  const lerpArr = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const sendVel = (a, b, t) => {
+    if (!bg) return;
+    const st = b ? { bg: lerpArr(a.bg, b.bg, t), colors: lerpArr(a.colors, b.colors, t), vig: a.vig + (b.vig - a.vig) * t, glow: a.glow + (b.glow - a.glow) * t } : a;
+    bg.dispatchEvent(new CustomEvent('velaris:state', { detail: st }));
+  };
 
   function burst() {
     const box = story?.querySelector('[data-burst]');
@@ -100,8 +118,12 @@
       if (next) {
         const t = clamp((vh * 0.8 - next.getBoundingClientRect().top) / (vh * 0.4));
         c = mix(cols[cur], cols[cur + 1], t);
+        sendVel(vels[cur], vels[cur + 1], t);
         root.dataset.lpTone = (t > 0.5 ? cols[cur + 1] : cols[cur]).reduce((a, v) => a + v, 0) < 200 ? 'dark' : 'light';
-      } else root.dataset.lpTone = cols[cur].reduce((a, v) => a + v, 0) < 200 ? 'dark' : 'light';
+      } else {
+        root.dataset.lpTone = cols[cur].reduce((a, v) => a + v, 0) < 200 ? 'dark' : 'light';
+        sendVel(vels[cur]);
+      }
       bg.style.backgroundColor = `rgb(${c.join(',')})`;
     }
 

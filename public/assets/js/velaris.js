@@ -13,6 +13,8 @@
     'uniform vec2  u_mouse;',
     'uniform vec3  u_colors[4];',
     'uniform vec3  u_bg;',
+    'uniform float u_vig;',
+    'uniform float u_glow;',
     'vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }',
     'float snoise(vec2 v){',
     '  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);',
@@ -53,8 +55,8 @@
     '  col = mix(col, u_colors[2], smoothstep(-0.3, 0.4, n3) * 0.6);',
     '  col = mix(col, u_colors[3], smoothstep(0.0, 0.7, n1 * n2) * 0.5);',
     '  float glow = smoothstep(0.8, 0.0, dist) * 0.3;',
-    '  col += u_colors[1] * glow;',
-    '  col = mix(col * 0.2, col, vignette);',
+    '  col += u_colors[1] * glow * u_glow;',
+    '  col = mix(col, mix(col * 0.2, col, vignette), u_vig);',
     '  float grain = fract(sin(dot(uv, vec2(12.9898, 78.233))) * 43758.5453 + u_time);',
     '  col += (grain - 0.5) * u_grain * 0.1;',
     '  gl_FragColor = vec4(col, 1.0);',
@@ -89,6 +91,10 @@
     var bg = hexToRgb(host.getAttribute('data-velaris-bg') || '#0f0f0e');
     var speed = num(host.getAttribute('data-velaris-speed'), 1);
     var grain = num(host.getAttribute('data-velaris-grain'), 0.3);
+    var vig = num(host.getAttribute('data-velaris-vig'), 1);
+    var glowAmt = num(host.getAttribute('data-velaris-glow'), 1);
+    var scaleAttr = host.getAttribute('data-velaris-scale');
+    var fixedScale = scaleAttr !== null && isFinite(parseFloat(scaleAttr)) && parseFloat(scaleAttr) > 0 ? parseFloat(scaleAttr) : 0;
 
     var canvas = document.createElement('canvas');
     canvas.className = 'velaris-canvas';
@@ -126,12 +132,20 @@
     gl.uniform3fv(gl.getUniformLocation(prog, 'u_colors'), new Float32Array(flat));
     gl.uniform3f(gl.getUniformLocation(prog, 'u_bg'), bg[0], bg[1], bg[2]);
     gl.uniform1f(gl.getUniformLocation(prog, 'u_grain'), grain);
+    var uBg = gl.getUniformLocation(prog, 'u_bg');
+    var uColors = gl.getUniformLocation(prog, 'u_colors');
+    var uVig = gl.getUniformLocation(prog, 'u_vig');
+    var uGlow = gl.getUniformLocation(prog, 'u_glow');
+    gl.uniform1f(uVig, vig);
+    gl.uniform1f(uGlow, glowAmt);
 
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.classList.contains('reduce-motion');
+    // preferência própria do site (motion.js); padrão: animação ligada
+    var reduced = document.documentElement.classList.contains('reduce-motion');
     var finePointer = !reduced && window.matchMedia('(pointer: fine)').matches;
 
-    var elapsed = 8.0 / speed; // segundos acumulados; u_time = elapsed * speed (começa em 8.0)
+    var uTimeVal = 8.0;
+    var kick = 0;
+    var lastY = window.scrollY || 0;
     var last = 0;
     var raf = 0;
     var inView = false;
@@ -148,9 +162,9 @@
 
     function resize() {
       if (dead) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      var w = Math.max(1, Math.round(host.clientWidth * dpr));
-      var h = Math.max(1, Math.round(host.clientHeight * dpr));
+      var f = fixedScale || Math.min(window.devicePixelRatio || 1, 1.5);
+      var w = Math.max(1, Math.round(host.clientWidth * f));
+      var h = Math.max(1, Math.round(host.clientHeight * f));
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
@@ -161,11 +175,13 @@
     function frame(now) {
       raf = 0;
       if (dead) return;
-      if (last) elapsed += (now - last) / 1000;
+      var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
+      uTimeVal += dt * speed + kick * dt * 6;
+      kick *= 0.92;
       cx += (tx - cx) * 0.04;
       cy += (ty - cy) * 0.04;
-      draw(elapsed * speed, cx, cy);
+      draw(uTimeVal, cx, cy);
       raf = requestAnimationFrame(frame);
     }
 
@@ -182,6 +198,23 @@
       }
     }
 
+    function applyState(st) {
+      if (dead || !st) return;
+      if (st.bg && st.bg.length >= 3) gl.uniform3f(uBg, st.bg[0], st.bg[1], st.bg[2]);
+      if (st.colors && st.colors.length >= 12) gl.uniform3fv(uColors, new Float32Array(st.colors.slice(0, 12)));
+      if (typeof st.vig === 'number') gl.uniform1f(uVig, st.vig);
+      if (typeof st.glow === 'number') gl.uniform1f(uGlow, st.glow);
+      if (reduced) draw(12.0, 0, 0);
+    }
+
+    function onScroll() {
+      var y = window.scrollY || 0;
+      kick = Math.min(kick + Math.abs(y - lastY) * 0.0025, 1.5);
+      lastY = y;
+    }
+
+    host.addEventListener('velaris:state', function (e) { applyState(e.detail); });
+
     function destroy() {
       dead = true;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -189,6 +222,7 @@
       if (io) io.disconnect();
       document.removeEventListener('visibilitychange', update);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
       abort();
     }
 
@@ -212,6 +246,7 @@
 
     if (reduced) return;
 
+    window.addEventListener('scroll', onScroll, { passive: true });
     if (finePointer) window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('visibilitychange', update);
     if (typeof IntersectionObserver !== 'undefined') {

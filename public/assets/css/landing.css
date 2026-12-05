@@ -342,12 +342,9 @@
 .foot-base em { font-style: normal; }
 @media (max-width: 640px) { .foot-cards { grid-template-columns: 1fr; } .fc { min-height: 140px; } .squiggle path { stroke-width: 70; } }
 
-/* ---------- fundo vivo (velaris.js): aurora lime em WebGL ---------- */
-.lp-game { position: relative; isolation: isolate; }
-.velaris-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+/* ---------- fundo vivo (velaris.js): aurora em WebGL atrás da landing inteira ---------- */
+.velaris-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
 .velaris-canvas.on { opacity: 1; }
-.lp-foot .velaris-canvas { z-index: -2; }
-.lp-foot .velaris-canvas, .lp-game .velaris-canvas { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 18%, #000 82%, transparent 100%); }
 .lp-game .pills li { background: rgba(20,20,18,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 
 /* ---------- movimento reduzido: tudo no estado final, nada se mexe ---------- */
