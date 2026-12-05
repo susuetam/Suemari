@@ -84,6 +84,10 @@ p { margin: 0; }
 }
 .btn:active { transform: scale(.96); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* onda que sai do ponto tocado (vale em todas as páginas: login e convite também usam ui.js) */
+.btn .btn-ripple { position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: btn-ripple .55s ease-out forwards; }
+@keyframes btn-ripple { to { transform: scale(1); opacity: 0; } }
+html.reduce-motion .btn .btn-ripple { display: none; }
 .btn-primary { background: var(--ink); color: var(--paper); }
 .btn-primary:hover { background: #262626; }
 .btn-lime { background: var(--lime); color: var(--ink); box-shadow: 0 6px 20px -8px rgba(10, 10, 10, .35); }
