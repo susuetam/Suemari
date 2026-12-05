@@ -63,7 +63,9 @@
 
 /* ---------- 1. topo ---------- */
 .lp-hero { position: relative; min-height: 100svh; padding: 8.5rem clamp(1rem, 4vw, 3rem) 0; display: grid; justify-items: center; align-content: start; text-align: center; overflow: clip; isolation: isolate; }
-.lp-hero::before { content: ""; position: absolute; inset: auto -20% -30% -20%; height: 70%; z-index: -2; background: radial-gradient(ellipse at 50% 100%, rgba(198, 244, 50, .55), rgba(198, 244, 50, 0) 60%); opacity: calc(.5 + var(--p, 0)); }
+.lp-hero::before { content: ""; position: absolute; inset: auto -20% 0 -20%; height: 70%; z-index: -2; background: radial-gradient(ellipse at 50% 60%, rgba(198, 244, 50, .55), rgba(198, 244, 50, 0) 62%); opacity: calc(.5 + var(--p, 0));
+  /* some antes da borda do topo: sem linha reta entre o topo e a próxima cena */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 50%, transparent 92%); mask-image: linear-gradient(to bottom, transparent 0, #000 35%, #000 50%, transparent 92%); }
 .hero-copy { position: relative; z-index: 2; display: grid; justify-items: center; gap: 1.2rem; max-width: 880px; transform: translateY(calc(var(--p, 0) * -60px)); opacity: calc(1 - var(--p, 0) * 1.4); }
 .lp-hero h1 { font-size: clamp(2.7rem, 7.4vw, 5.8rem); font-weight: 900; }
 .hero-lead { font-size: clamp(1.02rem, 1.6vw, 1.22rem); color: var(--lp-muted); max-width: 36rem; line-height: 1.55; margin: 0; opacity: 0; transform: translateY(14px); transition: opacity .8s var(--out) .9s, transform .8s var(--out) .9s; }
@@ -515,14 +517,16 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #
 html.lg-on .lp-nav { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); }
 html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
 
-/* ---------- topo: chuva de patos com gradiente lime animado (duck-rain.js) ---------- */
-.duck-rain { z-index: 0; overflow: hidden;
-  -webkit-mask-image: radial-gradient(ellipse 30% 46% at 50% 40%, rgba(0,0,0,.18), #000 75%);
-          mask-image: radial-gradient(ellipse 30% 46% at 50% 40%, rgba(0,0,0,.18), #000 75%); }
+/* ---------- chuva de patos na página inteira (duck-rain.js) ---------- */
+/* fixa na tela, acima do fundo (.lp-bg, antes no DOM) e abaixo de todo o conteúdo (main/footer têm z-index 0 e vêm depois) */
+.duck-rain { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 28% 58% at 50% 50%, rgba(0,0,0,.22), #000 80%);
+          mask-image: radial-gradient(ellipse 28% 58% at 50% 50%, rgba(0,0,0,.22), #000 80%); }
 .duck-rain .dk { position: absolute; top: calc(var(--sz) * -1.2); left: var(--l); width: var(--sz); height: var(--sz);
-  opacity: var(--o); filter: blur(var(--bl)) drop-shadow(0 10px 14px rgba(60, 90, 0, calc(var(--pz) * .28)));
+  opacity: var(--o); filter: blur(var(--bl));
   translate: calc(var(--mx, 0) * var(--pz) * -70px) calc(var(--my, 0) * var(--pz) * -40px);
   animation: dk-fall var(--dur) linear var(--del) infinite; will-change: transform; }
+.duck-rain .dk.near { filter: drop-shadow(0 10px 14px rgba(60, 90, 0, calc(var(--pz) * .28))); }
 .duck-rain .dk-s { display: block; width: 100%; height: 100%; overflow: visible;
   animation: dk-sway var(--swd) ease-in-out calc(var(--del) * .37) infinite alternate; }
 @keyframes dk-fall { from { transform: translateY(0); } to { transform: translateY(var(--fall, 120vh)); } }
@@ -536,4 +540,3 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
   100% { transform: translate(calc(-50% + var(--bx) * 1.4), calc(-50% + var(--by) + 220px)) scale(.8) rotate(var(--rr)); opacity: 0; } }
 .duck-rain.still .dk { animation: none; transform: translateY(var(--still-y, 0px)); }
 .duck-rain.still .dk-s { animation: none; transform: rotate(var(--r0)) scaleX(var(--fx)); }
-/* .hero-copy (z 2) e .hero-phone (z 3) já ficam acima do .duck-rain (z 0) */

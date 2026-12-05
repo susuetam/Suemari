@@ -2,7 +2,6 @@
   'use strict';
   var host = document.querySelector('[data-duck-rain]');
   if (!host) return;
-  var hero = host.closest('.lp-hero') || host.parentElement;
   var reduce = document.documentElement.classList.contains('reduce-motion');
 
   function mulberry32(a) {
@@ -50,7 +49,7 @@
     return d;
   }
 
-  var N = innerWidth > 760 ? 28 : 12;
+  var N = innerWidth > 760 ? 26 : 10;
   var maxSz = 0;
   var ducks = [];
   for (var i = 0; i < N; i++) {
@@ -70,6 +69,7 @@
       '--sz:' + sz.toFixed(1) + 'px;--l:' + l.toFixed(2) + '%;--dur:' + dur.toFixed(2) + 's;--del:' + del.toFixed(2) + 's;' +
       '--sw:' + sw.toFixed(1) + 'px;--swd:' + swd.toFixed(2) + 's;--r0:' + r0.toFixed(1) + 'deg;--rr:' + rr.toFixed(1) + 'deg;' +
       '--o:' + (0.28 + z * 0.72).toFixed(2) + ';--bl:' + (z < 0.4 ? ((1 - z) * 2.2).toFixed(2) : 0) + 'px;--pz:' + z.toFixed(3) + ';--fx:' + fx;
+    if (z > 0.6) d.classList.add('near');
     d._frac = -del / dur;
     host.appendChild(d);
     ducks.push(d);
@@ -77,7 +77,7 @@
   }
 
   function measure() {
-    var fall = Math.round(hero.offsetHeight + 2 * maxSz);
+    var fall = Math.round(innerHeight + 2 * maxSz);
     host.style.setProperty('--fall', fall + 'px');
     if (reduce) {
       for (var k = 0; k < ducks.length; k++) {
@@ -87,16 +87,29 @@
   }
   if (reduce) host.classList.add('still');
   measure();
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(hero);
-  else addEventListener('resize', measure);
+  addEventListener('resize', measure);
 
   if (reduce) return;
 
+  if (window.matchMedia && matchMedia('(pointer: fine)').matches) {
+    var mx = 0, my = 0, raf = 0;
+    addEventListener('pointermove', function (e) {
+      mx = e.clientX / innerWidth - 0.5;
+      my = e.clientY / innerHeight - 0.5;
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        host.style.setProperty('--mx', mx.toFixed(3));
+        host.style.setProperty('--my', my.toFixed(3));
+      });
+    }, { passive: true });
+  }
+
   var alive = 0;
-  hero.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('a, button, .hero-phone, .lp-nav')) return;
-    var rect = host.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+  var SKIP = 'a, button, input, textarea, select, label, .phone, .bx, .pato-card, .fc, .lp-nav, .duo-modes, .pills';
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest(SKIP)) return;
+    var x = e.clientX, y = e.clientY;
     for (var k = 0; k < 6; k++) {
       if (alive >= 36) break;
       var b = make('dk burst', 'duck-g1');
