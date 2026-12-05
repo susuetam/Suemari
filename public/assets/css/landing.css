@@ -514,3 +514,26 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #
 .lp-nav { box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 34px -18px rgba(0,0,0,.45), var(--lg-edge-light); }
 html.lg-on .lp-nav { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); }
 html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
+
+/* ---------- topo: chuva de patos com gradiente lime animado (duck-rain.js) ---------- */
+.duck-rain { z-index: 0; overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 30% 46% at 50% 40%, rgba(0,0,0,.18), #000 75%);
+          mask-image: radial-gradient(ellipse 30% 46% at 50% 40%, rgba(0,0,0,.18), #000 75%); }
+.duck-rain .dk { position: absolute; top: calc(var(--sz) * -1.2); left: var(--l); width: var(--sz); height: var(--sz);
+  opacity: var(--o); filter: blur(var(--bl)) drop-shadow(0 10px 14px rgba(60, 90, 0, calc(var(--pz) * .28)));
+  translate: calc(var(--mx, 0) * var(--pz) * -70px) calc(var(--my, 0) * var(--pz) * -40px);
+  animation: dk-fall var(--dur) linear var(--del) infinite; will-change: transform; }
+.duck-rain .dk-s { display: block; width: 100%; height: 100%; overflow: visible;
+  animation: dk-sway var(--swd) ease-in-out calc(var(--del) * .37) infinite alternate; }
+@keyframes dk-fall { from { transform: translateY(0); } to { transform: translateY(var(--fall, 120vh)); } }
+@keyframes dk-sway { from { transform: translateX(calc(var(--sw) * -1)) rotate(calc(var(--r0) - var(--rr))) scaleX(var(--fx)); }
+                     to   { transform: translateX(var(--sw)) rotate(calc(var(--r0) + var(--rr))) scaleX(var(--fx)); } }
+.duck-rain .dk.burst { opacity: 1; filter: drop-shadow(0 8px 12px rgba(60, 90, 0, .3)); translate: none; top: 0; animation: dk-burst 1.6s cubic-bezier(.2,.7,.3,1) forwards; }
+.duck-rain .dk.burst .dk-s { animation: none; transform: rotate(var(--r0)) scaleX(var(--fx)); }
+@keyframes dk-burst { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+  12% { opacity: 1; }
+  35% { transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1) rotate(calc(var(--rr) * .5)); }
+  100% { transform: translate(calc(-50% + var(--bx) * 1.4), calc(-50% + var(--by) + 220px)) scale(.8) rotate(var(--rr)); opacity: 0; } }
+.duck-rain.still .dk { animation: none; transform: translateY(var(--still-y, 0px)); }
+.duck-rain.still .dk-s { animation: none; transform: rotate(var(--r0)) scaleX(var(--fx)); }
+/* .hero-copy (z 2) e .hero-phone (z 3) já ficam acima do .duck-rain (z 0) */
