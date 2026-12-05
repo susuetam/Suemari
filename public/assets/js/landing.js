@@ -2,7 +2,8 @@
 // Cada elemento recebe um número de 0 a 1 (--r, --p, --q, --k) e o CSS desenha o estado.
 (function () {
   const root = document.documentElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('reduce-motion');
+  // segue a preferência do site (motion.js põe .reduce-motion; padrão: animações ligadas)
+  const reduce = root.classList.contains('reduce-motion');
   root.classList.add('lp-js');
   if (reduce) root.classList.add('lp-still');
   const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -148,6 +149,7 @@
       if (kind === 'story') p = clamp(-r.top / Math.max(1, r.height - vh));
       else if (kind === 'hero') p = clamp(-r.top / Math.max(1, r.height * 0.8));
       else p = clamp((vh - r.top) / (vh + r.height));
+      const raw = p; // posição real da rolagem
       if (reduce) p = kind === 'hero' ? 0 : 1;
       el.style.setProperty('--p', p.toFixed(4));
       const q = reduce ? 1 : ease(clamp((vh * 0.92 - r.top) / (vh * 0.62)));
@@ -155,7 +157,7 @@
       if (kind === 'pato') el.style.setProperty('--k', reduce ? 1 : ease(clamp((vh * 0.95 - r.top) / (vh * 0.6))).toFixed(4));
       if (kind === 'foot') el.style.setProperty('--k', reduce ? 1 : clamp((vh - r.top) / (vh * 0.9)).toFixed(4));
       if (kind === 'steps') el.style.setProperty('--k', reduce ? 1 : clamp((vh * 0.8 - r.top) / (vh * 0.55)).toFixed(4));
-      if (kind === 'story') setStep(Math.min(slides.length - 1, Math.floor(p * slides.length * 0.999)));
+      if (kind === 'story') setStep(Math.min(slides.length - 1, Math.floor(raw * slides.length * 0.999)));
     }
   }
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };

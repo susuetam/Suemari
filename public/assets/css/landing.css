@@ -507,7 +507,6 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #
 
 /* Revisão de design (2026-12-04): texto da história em verde-escuro sobre o limão, em vez de cinza. */
 .lp .lp-story .st p { color: #2b3508; }
-@media (prefers-reduced-motion: reduce) { .lp-eyebrow i { animation: none; } }
 .lp :is(.lp-bento, .lp-game, .lp-foot) { --fg: #fff; --fg-2: #b4b5ad; }
 .lp .lp-duo .duo-copy p { color: #2b3508; }
 
