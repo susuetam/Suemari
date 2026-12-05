@@ -105,10 +105,20 @@
   }
 
   let ticking = false;
+  let lastY = scrollY;
+  const footEl = document.querySelector('.lp-foot');
+  nav?.addEventListener('focusin', () => nav.classList.remove('nav-hide'));
   function update() {
     ticking = false;
     const vh = innerHeight;
     nav?.classList.toggle('scrolled', scrollY > 12);
+    if (nav) {
+      const dy = scrollY - lastY;
+      if (scrollY > 160 && dy > 4) nav.classList.add('nav-hide');
+      else if (dy < -4 || scrollY <= 160) nav.classList.remove('nav-hide');
+      if (Math.abs(dy) > 4 || scrollY <= 160) lastY = scrollY;
+    }
+    if (footEl && footEl.getBoundingClientRect().top < vh * 0.8) footEl.classList.add('in');
 
     // fundo da página: mistura a cor de uma cena com a da próxima conforme ela chega
     if (bg && bgSecs.length) {
@@ -170,6 +180,23 @@
     hero.addEventListener('pointermove', (e) => {
       hero.style.setProperty('--mx', ((e.clientX / innerWidth) - 0.5).toFixed(3));
       hero.style.setProperty('--my', ((e.clientY / innerHeight) - 0.5).toFixed(3));
+    });
+  }
+
+  // cards do fechamento inclinam de leve com o mouse
+  if (!reduce && matchMedia('(pointer: fine)').matches) {
+    document.querySelectorAll('.fc').forEach((c) => {
+      let raf = 0;
+      c.addEventListener('pointermove', (e) => {
+        const r = c.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => { c.style.setProperty('--tx', `${(px * 8).toFixed(2)}deg`); c.style.setProperty('--ty', `${(-py * 8).toFixed(2)}deg`); });
+      });
+      c.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(raf);
+        c.style.setProperty('--tx', '0deg'); c.style.setProperty('--ty', '0deg');
+      });
     });
   }
 })();

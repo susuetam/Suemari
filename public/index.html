@@ -35,6 +35,7 @@
 </head>
 <body class="landing lp">
   <div class="lp-bg" aria-hidden="true" data-velaris data-velaris-bg="#f5f6f0" data-velaris-colors="#e4f2b4,#d2f25c,#f5f6f0,#eaf6c2" data-velaris-vig="0" data-velaris-glow="0" data-velaris-speed="4" data-velaris-scale="0.6" data-velaris-grain="0.25"></div>
+  <div class="duck-rain" aria-hidden="true" data-duck-rain></div>
   <header class="lp-nav" data-nav>
     <a class="brand" href="/" aria-label="Suemari, início"><img src="/assets/brand/suemari-glifo-escuro.svg" alt=""><b>suemari</b></a>
     <nav aria-label="Seções">
@@ -51,16 +52,6 @@
   <main>
   <!-- 1. HERO -->
   <section class="lp-hero" data-scroll="hero" data-bg="#f5f6f0">
-    <div class="hero-float" aria-hidden="true">
-      <span class="fl" style="--x:-38vw;--y:-16vh;--r:-12deg;--d:.05s" data-gi="cart"></span>
-      <span class="fl" style="--x:34vw;--y:-20vh;--r:10deg;--d:.12s" data-gi="piggy"></span>
-      <span class="fl lg" style="--x:-30vw;--y:14vh;--r:8deg;--d:.2s" data-gi="trophy"></span>
-      <span class="fl" style="--x:38vw;--y:10vh;--r:-8deg;--d:.28s" data-gi="card"></span>
-      <span class="fl sm" style="--x:-18vw;--y:-30vh;--r:14deg;--d:.34s" data-gi="pizza"></span>
-      <span class="fl sm" style="--x:20vw;--y:-34vh;--r:-16deg;--d:.4s" data-gi="flame"></span>
-      <span class="fl sm" style="--x:-44vw;--y:-2vh;--r:4deg;--d:.46s" data-gi="coin"></span>
-      <span class="fl sm" style="--x:44vw;--y:-4vh;--r:-6deg;--d:.52s" data-gi="target"></span>
-    </div>
     <div class="hero-copy">
       <p class="lp-eyebrow"><i></i> Por convite · Solo ou a dois</p>
       <h1 class="split" data-split>Suas finanças viraram <span class="hl">um jogo</span></h1>
@@ -225,16 +216,32 @@
 
   <!-- 8. RODAPÉ (linha verde se desenhando) -->
   <footer class="lp-foot" data-scroll="foot" data-bg="#111110">
-    <svg class="squiggle" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-20 300 C 120 120, 260 120, 320 230 S 470 380, 560 250 S 700 40, 820 150 S 980 360, 1080 220 S 1180 80, 1240 140"/></svg>
+    <div class="foot-cta">
+      <p class="lp-eyebrow"><i></i> Bora começar</p>
+      <h2 class="split center" data-split>Seu mês vira jogo hoje</h2>
+    </div>
     <div class="foot-cards">
-      <a data-rise class="fc lime" href="/login"><small>Tenho um convite</small><b>Criar minha conta</b><span aria-hidden="true">→</span></a>
-      <a data-rise class="fc" href="/login"><small>Já uso o Suemari</small><b>Entrar</b><span aria-hidden="true">→</span></a>
+      <a data-rise class="fc fc-new" href="/login">
+        <span class="fc-duck" aria-hidden="true"><svg viewBox="0 0 84 84"><use href="#duck-shape"/></svg></span>
+        <small>Tenho um convite</small>
+        <b>Criar minha conta</b>
+        <ul class="fc-perks"><li>Solo ou a dois, no modo Casal</li><li>Lê a nota fiscal pela foto</li><li>Um pato que comemora com você</li></ul>
+        <span class="fc-go">Começar <i aria-hidden="true">→</i></span>
+      </a>
+      <a data-rise class="fc fc-back" href="/login">
+        <span class="fc-score" aria-hidden="true"><span class="fc-av sue" data-gi="fox"></span><strong>186</strong><em>×</em><strong>212</strong><span class="fc-av mari" data-gi="panda"></span></span>
+        <small>Já uso o Suemari</small>
+        <b>Entrar</b>
+        <p class="fc-note"><span class="fc-fl" data-gi="flame"></span>Sua ofensiva continua de onde parou</p>
+        <span class="fc-go">Entrar <i aria-hidden="true">→</i></span>
+      </a>
     </div>
     <div class="foot-base">
       <a class="brand" href="/"><img src="/assets/brand/suemari-simbolo-color.svg" alt=""><b>suemari</b></a>
       <p>Suas finanças, sozinho ou a dois · feito por <em class="nm" data-n="0">Sue</em> &amp; <em class="nm" data-n="1">Mari</em></p>
     </div>
   </footer>
+  <script src="/assets/js/duck-rain.js" defer></script>
   <script src="/assets/js/velaris.js" defer></script>
   <script src="/assets/js/landing.js" defer></script>
   <script type="module" src="/assets/js/landing-duck.js"></script>
