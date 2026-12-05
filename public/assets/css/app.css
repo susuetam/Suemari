@@ -2865,10 +2865,6 @@ html[data-theme="dark"] :is(.modal-foot .btn-primary, .btn[data-save="close"], .
 /* salvando: listras andando no próprio botão */
 .btn[data-save]:disabled { opacity: 1; cursor: progress; background-image: linear-gradient(135deg, color-mix(in srgb, var(--lime) 62%, #fff), var(--lime)); animation: btn-busy 1s ease-in-out infinite; }
 @keyframes btn-busy { 50% { opacity: .65; } }
-/* onda que sai do ponto tocado */
-.btn .btn-ripple { position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .22; transform: scale(0); animation: btn-ripple .55s ease-out forwards; }
-@keyframes btn-ripple { to { transform: scale(1); opacity: 0; } }
-html.reduce-motion .btn .btn-ripple { display: none; }
 
 /* ===== Comentário do Patolino: texto e botões numa linha só, alinhados ao centro ===== */
 .pet-card .pet-tip, .pet-tip {
