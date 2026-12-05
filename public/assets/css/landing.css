@@ -523,3 +523,25 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
 @media (max-width: 640px) {
   .lp .lp-btn.sm, .lp .lp-link { min-height: 44px; display: inline-flex; align-items: center; }
 }
+
+/* Polimento mobile: uma margem lateral só, espaço vertical entre seções parelho,
+   botões do topo proporcionais e ícones ancorados no celular (não em px fixos) */
+@media (max-width: 760px) {
+  .lp { --lp-gut: 1rem; }
+  .lp-nav, .lp-nav.scrolled { width: calc(100% - 2 * var(--lp-gut)); }
+  .story-pin, .lp-duo { padding-inline: var(--lp-gut); }
+  .hero-cta, .duo-copy { width: 100%; }
+  .hero-cta .lp-btn { flex: 1 1 auto; justify-content: center; }
+  /* ícones: 40px da borda; os de baixo seguem o topo do celular (599px de altura + 4rem de respiro) */
+  .lp-hero .fl:nth-child(1), .lp-hero .fl:nth-child(3) { --sx: calc(40px - 50vw); }
+  .lp-hero .fl:nth-child(2), .lp-hero .fl:nth-child(4) { --sx: calc(50vw - 40px); }
+  .lp-hero .fl:nth-child(3), .lp-hero .fl:nth-child(4) { top: auto; bottom: 600px; }
+  .lp-bento { padding-block: 4.5rem 3.5rem; }
+  .lp-duo { padding-bottom: 3.5rem; }
+  .lp-game, .lp-pato, .lp-steps { padding-block: 3.5rem; }
+  .lp-foot { padding-top: 3.5rem; }
+}
+
+/* Os cards entram deslocados 50px para o lado: sem recorte a página ganhava rolagem horizontal
+   (a barra e o fundo fixos saíam da tela no celular enquanto rolava) */
+.lp-story, .lp-bento, .lp-steps { overflow-x: clip; }
