@@ -510,3 +510,8 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #
 @media (prefers-reduced-motion: reduce) { .lp-eyebrow i { animation: none; } }
 .lp :is(.lp-bento, .lp-game, .lp-foot) { --fg: #fff; --fg-2: #b4b5ad; }
 .lp .lp-duo .duo-copy p { color: #2b3508; }
+
+/* ---------- cabeçalho de vidro líquido (sempre na versão clara) ---------- */
+.lp-nav { box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 34px -18px rgba(0,0,0,.45), var(--lg-edge-light); }
+html.lg-on .lp-nav { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); }
+html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }

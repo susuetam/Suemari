@@ -425,3 +425,11 @@ html[data-theme="dark"] :is(.seg input:checked + label, .chips input:checked + l
 /* texto sobre verde-limão é sempre escuro, também no modo escuro */
 html[data-theme="dark"] :is(.btn-lime, .seg.lime input:checked + label, .toast .t-action, mark:not(.hero h1 mark, .login-title mark), .tag.lime, .check-row.paid .box, .bottom-nav a.active, .nav a.active) { color: var(--on-lime, #0a0a0a); }
 .modal:focus { outline: none; }
+
+/* ---------- vidro líquido nas barras (liquid-glass.js injeta o filtro #lg-glass) ---------- */
+:root {
+  --lg-edge-light: inset 3px 3px .5px -3px rgba(0,0,0,.9), inset -3px -3px .5px -3px rgba(0,0,0,.85), inset 1px 1px 1px -.5px rgba(0,0,0,.6), inset -1px -1px 1px -.5px rgba(0,0,0,.6), inset 0 0 6px 6px rgba(0,0,0,.12), inset 0 0 2px 2px rgba(0,0,0,.06), 0 0 12px rgba(255,255,255,.15);
+  --lg-edge-dark: inset 3px 3px .5px -3.5px rgba(255,255,255,.09), inset -3px -3px .5px -3.5px rgba(255,255,255,.85), inset 1px 1px 1px -.5px rgba(255,255,255,.6), inset -1px -1px 1px -.5px rgba(255,255,255,.6), inset 0 0 6px 6px rgba(255,255,255,.12), inset 0 0 2px 2px rgba(255,255,255,.06), 0 0 12px rgba(0,0,0,.15);
+  --lg-edge: var(--lg-edge-light);
+}
+html[data-theme="dark"] { --lg-edge: var(--lg-edge-dark); }
