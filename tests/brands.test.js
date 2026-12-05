@@ -42,6 +42,13 @@ test('Mercadinho da Praça é a Rede Carioca, com logo do app', async () => {
   assert.match(brandIcon(b), /\/assets\/logos\/rede-carioca\.png/);
 });
 
+test('Mercado Livre tem logo guardada no app', async () => {
+  const { brandOf } = await load();
+  assert.equal(brandOf('Mercado Livre')?.logo, '/assets/logos/mercado-livre.png');
+  assert.equal(brandOf('MERCADO LIVRE*COMPRA')?.name, 'Mercado Livre');
+  assert.ok(require('node:fs').existsSync(path.join(__dirname, '..', 'public', 'assets', 'logos', 'mercado-livre.png')));
+});
+
 test('Mercadinho do Prédio virou Easy Market, com logo do app e aviso', async () => {
   const { brandOf, brandIcon, BRAND_NOTE } = await load();
   const b = brandOf('Mercadinho do prédio');
