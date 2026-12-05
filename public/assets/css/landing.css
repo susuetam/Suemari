@@ -621,3 +621,20 @@ html.lp-js .lp-duo .dc, html.lp-js .lp-duo.in .dc { transition: none; opacity: c
   .dc b { font-size: 1rem; white-space: normal; }
 }
 @media (max-height: 740px) and (max-width: 1100px) { .dc:nth-child(3n) { display: none; } .duo-cards { grid-template-rows: repeat(2, auto); } }
+
+/* Trava a página na horizontal (no iPhone dava para arrastar para o lado e a tela inteira ia junto):
+   o recorte vale para o documento todo e o toque só rola na vertical */
+html:has(body.lp) { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
+.lp { touch-action: pan-y pinch-zoom; }
+.lp > main, .lp > footer { overflow-x: clip; }
+
+/* barra do topo: o botão não quebra em duas linhas */
+.lp-nav .lp-btn, .lp-nav .lp-link { white-space: nowrap; }
+@media (max-width: 760px) {
+  .lp-nav { gap: .5rem; }
+  .lp-nav .lp-link { padding-inline: .5rem; }
+  .lp-nav .lp-btn.sm { padding-inline: .85rem; }
+  /* rodapé: o patinho e o placar saem de cima do texto */
+  .fc > .fc-duck { top: auto; bottom: 1.2rem; right: 1.2rem; }
+  .fc > .fc-score { position: static; justify-self: start; order: -1; margin-bottom: .4rem; }
+}
