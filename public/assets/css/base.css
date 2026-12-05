@@ -47,8 +47,8 @@
   --shadow: 0 1px 2px rgba(10, 10, 10, .04), 0 8px 24px -12px rgba(10, 10, 10, .12);
   --shadow-lg: 0 24px 60px -20px rgba(10, 10, 10, .35);
   --font: "DM Sans", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
-  --ease-out-soft: cubic-bezier(.2, .8, .2, 1);
+  --ease-pop: cubic-bezier(.34,1,.64,1);
+  --ease-out-soft: cubic-bezier(.2,.8,.2,1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -67,7 +67,7 @@ a { color: inherit; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.15; letter-spacing: -.02em; }
 p { margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
-:focus-visible { outline: 3px solid var(--lime-deep); outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .small { font-size: .86rem; }
@@ -86,7 +86,7 @@ p { margin: 0; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primary { background: var(--ink); color: var(--paper); }
 .btn-primary:hover { background: #262626; }
-.btn-lime { background: var(--lime); color: var(--ink); box-shadow: 0 6px 20px -8px rgba(168, 214, 26, .9); }
+.btn-lime { background: var(--lime); color: var(--ink); box-shadow: 0 6px 20px -8px rgba(10, 10, 10, .35); }
 .btn-lime:hover { background: #d4fb4f; transform: translateY(-1px); }
 .btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--border); }
 .btn-ghost:hover { border-color: var(--ink); }
@@ -115,7 +115,7 @@ p { margin: 0; }
   transition: border-color .15s, box-shadow .15s;
 }
 textarea.input { resize: vertical; min-height: 76px; }
-.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 55%, transparent); }
+.input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 14%, transparent); }
 .input.invalid { border-color: var(--bad); box-shadow: 0 0 0 4px var(--bad-soft); }
 .money-input { position: relative; }
 .money-input span { position: absolute; left: .95rem; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--muted); }
@@ -132,7 +132,7 @@ textarea.input { resize: vertical; min-height: 76px; }
   color: var(--muted); transition: background .15s, color .15s; user-select: none;
 }
 .seg input:checked + label { background: var(--ink); color: var(--paper); }
-.seg input:focus-visible + label { outline: 3px solid var(--lime-deep); }
+.seg input:focus-visible + label { outline: 3px solid var(--ink); }
 .seg.lime input:checked + label { background: var(--lime); color: var(--ink); }
 
 /* chips de escolha (categorias, métodos) */
@@ -239,7 +239,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 }
 @keyframes sheet-origin { from { opacity: .2; transform: translateY(22%) scale(.86); } }
 /* exagero: recusa com tremidinho */
-.shake { animation: shake .36s cubic-bezier(.36, .07, .19, .97); }
+.shake { animation: shake .36s cubic-bezier(.36,.07,.19,.97); }
 @keyframes shake { 15%, 85% { transform: translateX(-2px); } 30%, 70% { transform: translateX(5px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } }
 
 /* +pontos flutuantes */
@@ -260,7 +260,7 @@ textarea.input { resize: vertical; min-height: 76px; }
 .unlock .medal {
   width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; font-size: 3.4rem;
   background: radial-gradient(circle at 35% 30%, #e6ff9a, var(--lime) 55%, var(--lime-deep));
-  box-shadow: 0 0 0 6px var(--ink), 0 18px 40px -10px rgba(168,214,26,.9);
+  box-shadow: 0 0 0 6px var(--ink), 0 18px 40px -10px rgba(10,10,10,.45);
   animation: medal 1s var(--ease-pop);
 }
 @keyframes medal { 0% { transform: scale(0) rotate(-40deg); } 70% { transform: scale(1.12) rotate(6deg); } }
@@ -286,7 +286,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @view-transition { navigation: auto; }
 @media (max-width: 900px) { @view-transition { navigation: none; } }
 ::view-transition-old(root) { animation: vt-fade-out .22s ease both; }
-::view-transition-new(root) { animation: vt-fade-in .34s cubic-bezier(.2, .8, .2, 1) both; }
+::view-transition-new(root) { animation: vt-fade-in .34s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.985); } }
@@ -341,7 +341,7 @@ html[data-theme="dark"] .chips input:checked + label { border-color: var(--lime)
 html[data-theme="dark"] .btn-primary:hover { background: #fff; }
 html[data-theme="dark"] .tag.lime { background: #2b3a0b; color: #d7f774; }
 html[data-theme="dark"] .all-paid { background: color-mix(in srgb, var(--lime) 22%, var(--paper)); color: #fff; }
-html[data-theme="dark"] .input::placeholder { color: #6f6f69; }
+html[data-theme="dark"] .input::placeholder { color: #9b9b94; }
 
 /* troca de tema: círculo que se expande a partir do botão */
 html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

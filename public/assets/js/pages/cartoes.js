@@ -293,7 +293,7 @@ function openSettings(key = selected) {
       : owner ? (() => { const u = state.users.find((x) => x.email === owner); return { label: u.name, users: [u] }; })() : null;
     const art = $('#c-art', root);
     art.innerHTML = cardArt(key, { owner: ow });
-    art.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(12deg) scale(.96)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    art.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(12deg) scale(.96)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.34,1,.64,1)' });
   });
   root.querySelector('[data-del-card]')?.addEventListener('click', async () => {
     const ok = await confirmDialog({ title: `Excluir o cartão ${lookOf(key).name}?`, message: 'Só dá para excluir cartões sem lançamentos. O histórico de faturas dele também sai.', confirm: 'Excluir', danger: true, emoji: '🗑️' });

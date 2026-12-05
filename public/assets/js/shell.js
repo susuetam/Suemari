@@ -287,3 +287,19 @@ function snapPage() {
     sessionStorage.setItem('suemari:html:' + location.pathname, c.innerHTML);
   } catch { /* sem espaço: abre do jeito normal */ }
 }
+
+// Celular: o botão (+) se esconde ao rolar para baixo (para não tapar valores) e volta ao rolar para cima ou parar.
+(() => {
+  if (typeof window === 'undefined') return;
+  let last = window.scrollY, timer;
+  window.addEventListener('scroll', () => {
+    const fab = document.querySelector('.fab');
+    if (!fab || fab.getAttribute('aria-expanded') === 'true') return;
+    const y = window.scrollY;
+    if (y > last + 6 && y > 120) fab.classList.add('fab-away');
+    else if (y < last - 6) fab.classList.remove('fab-away');
+    last = y;
+    clearTimeout(timer);
+    timer = setTimeout(() => fab.classList.remove('fab-away'), 1200);
+  }, { passive: true });
+})();

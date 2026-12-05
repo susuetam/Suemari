@@ -15,7 +15,7 @@ let open = null;
 // mola suave (com um leve "quique" no fim); navegadores antigos usam a curva de reserva
 const SPRING = CSS.supports?.('transition-timing-function', 'linear(0, 1)')
   ? 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.102, 1.085 31.1%, 1.008 40.4%, 0.992 43.6%, 0.983 46.6%, 0.984 52.3%, 1.002 66.1%, 1.002 75.9%, 1)'
-  : 'cubic-bezier(.2,.9,.25,1.12)';
+  : 'cubic-bezier(.2,.9,.25,1)';
 const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
 
 const userName = (email) => state.users.find((u) => u.email === email)?.name || '';
@@ -198,14 +198,14 @@ function openFocus(row) {
     const rest = [...box.querySelectorAll('.tf-hint, .tf-details, .tf-insights .fi-tile, .fi-head')];
     rest.forEach((el, i) => el.animate(
       [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translate3d(0, 36px, 0) scale(.94)', filter: 'blur(6px)' }],
-      { duration: 240, delay: i * 30, easing: 'cubic-bezier(.4, 0, 1, 1)', fill: 'forwards' },
+      { duration: 240, delay: i * 30, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' },
     ));
     // de onde o card está agora (pode estar arrastado para baixo)
     const stage = box.querySelector('.tf-stage');
     const dragY = new DOMMatrixReadOnly(getComputedStyle(stage).transform).m42 || 0;
     if (!back || !back.width || back.bottom < 0 || back.top > innerHeight) {
       // a linha original não está na tela: o card encolhe e desce sumindo
-      card.animate([{ transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1 }, { transform: `translate3d(0, ${dragY + 70}px, 0) scale(.86)`, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4, 0, .9, .6)', fill: 'forwards' })
+      card.animate([{ transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1 }, { transform: `translate3d(0, ${dragY + 70}px, 0) scale(.86)`, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' })
         .finished.then(done, done);
       return;
     }

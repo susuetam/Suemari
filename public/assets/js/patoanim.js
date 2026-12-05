@@ -747,7 +747,7 @@ export function createPato({ holder, fx, bubble }) {
     } else if (loc.y > 172) { // pés: pulo
       hop(34, 600); face('wide'); quack(150); say(pick(['Opa!', 'Pulei!', 'Cócegas no pé não!']), 1200);
     } else { // barriga: risadinha
-      run(body, [T('scale(1)'), T('scale(1.1,.9)'), T('scale(.96,1.05)'), T('scale(1)')], 500, { ease: 'cubic-bezier(.3,1.6,.5,1)' });
+      run(body, [T('scale(1)'), T('scale(1.1,.9)'), T('scale(.96,1.05)'), T('scale(1)')], 500, { ease: 'cubic-bezier(.3,1,.5,1)' });
       shake(rig, 3, 60, 4); face('happy'); beak(true); sound('pop'); say(pick(['Hahaha!', 'Ei, cócegas!', 'Barriguinha cheia de pão.']), 1300);
     }
     later(900, () => { if (token === my) { stop(); scheduleIdle(); } });

@@ -97,7 +97,7 @@ export async function patoParty({ count = 80, say, style = 'auto' } = {}) {
   });
   const sprite = (i) => [() => SPR.coin(), () => SPR.star(pick(['#ffd60a', '#c6f432'])), () => SPR.heart(pick(['#ff4d7e', '#ff86b6'])), () => SPR.spark(pick(COLORS))][i % 4]();
   const burst = (n, at, d = 0, o = {}) => { for (let i = 0; i < n; i++) { const ang = (i / n) * Math.PI * 2 + rnd(-0.25, 0.25); const r = (o.r || 90) * rnd(0.7, 1.25); fly(o.mk ? o.mk(i) : sprite(i), { from: at, to: [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r + (o.fall || 30)], sz: rnd(14, 24), dur: rnd(800, 1200), delay: d + rnd(0, 120), spin: rnd(-260, 260) }); } };
-  const fountain = (n, at, d = 0) => { for (let i = 0; i < n; i++) { const x = at[0] + rnd(-W * 0.4, W * 0.4); fly(sprite(i), { from: at, to: [x, H + 40], sz: rnd(16, 26), dur: rnd(1300, 1900), delay: d + i * 35, spin: rnd(-400, 400), s0: 0.6, ease: 'cubic-bezier(.3,-0.5,.7,1)', fade: false }); } };
+  const fountain = (n, at, d = 0) => { for (let i = 0; i < n; i++) { const x = at[0] + rnd(-W * 0.4, W * 0.4); fly(sprite(i), { from: at, to: [x, H + 40], sz: rnd(16, 26), dur: rnd(1300, 1900), delay: d + i * 35, spin: rnd(-400, 400), s0: 0.6, ease: 'cubic-bezier(.3,0,.7,1)', fade: false }); } };
   const coinRain = (n, d = 0) => { for (let i = 0; i < n; i++) fly(SPR.coin(), { from: [rnd(10, W - 10), -30], to: [rnd(10, W - 10), H + 30], sz: rnd(18, 28), dur: rnd(1400, 2100), delay: d + rnd(0, 900), spin: rnd(-540, 540), s0: 1, s1: 1, ease: 'cubic-bezier(.4,0,.8,.6)', fade: false }); };
   const word = (t, d) => fly(SPR.word(t, pick(['#c6f432', '#ffd60a', '#ff86b6'])), { from: [home.x, home.y - size * 0.9], to: [home.x, home.y - size * 1.45], sz: Math.min(240, W * 0.66), dur: 1700, delay: d, s0: 0.3, s1: 1.1, hold: true });
   const ring = (d) => later(d, () => { const r = layer.querySelector('.pp-ring'); r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); });
@@ -115,7 +115,7 @@ export async function patoParty({ count = 80, say, style = 'auto' } = {}) {
       { transform: at(home.x, home.y - 60, 'scale(.9,1.12)'), offset: 0.55 },
       { transform: at(home.x, home.y + 8, 'scale(1.18,.84)'), offset: 0.8 },
       { transform: at(home.x, home.y, 'scale(1)') },
-    ], 720, { ease: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'forwards' });
+    ], 720, { ease: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
     glow(300); flap(4, 110, 150); quack(650); showBubble(700); burst(small ? 8 : 12, top, 650);
     later(1050, () => { face('star'); run(actor, [{ transform: at(home.x, home.y) }, { transform: at(home.x, home.y - 70, 'rotate(-8deg)') }, { transform: at(home.x, home.y) }, { transform: at(home.x, home.y - 45, 'rotate(8deg)') }, { transform: at(home.x, home.y) }], 900, { ease: 'ease-in-out', fill: 'forwards' }); flap(4, 110); tap(); ring(0); sound('coin'); });
     if (!small) later(1300, () => fountain(big ? 26 : 14, top));
@@ -123,7 +123,7 @@ export async function patoParty({ count = 80, say, style = 'auto' } = {}) {
     wave(2050); headBop(2050);
     total = small ? 2700 : 3300;
     hideBubble(total - 450);
-    later(total - 420, () => { face('wide'); run(actor, [{ transform: at(home.x, home.y) }, { transform: at(home.x, home.y - 30, 'scale(1.05,.95)') }, { transform: at(home.x, H + size, 'scale(.85,1.2)') }], 420, { ease: 'cubic-bezier(.5,-0.4,.8,.6)', fill: 'forwards' }); sound('swoosh'); });
+    later(total - 420, () => { face('wide'); run(actor, [{ transform: at(home.x, home.y) }, { transform: at(home.x, home.y - 30, 'scale(1.05,.95)') }, { transform: at(home.x, H + size, 'scale(.85,1.2)') }], 420, { ease: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }); sound('swoosh'); });
   } else if (kind === 'voo') {
     // atravessa voando, dá um looping, pousa, comemora e sai voando pro outro lado
     face('happy');
