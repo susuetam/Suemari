@@ -514,3 +514,12 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { background: #c6f432; color: #
 .lp-nav { box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 34px -18px rgba(0,0,0,.45), var(--lg-edge-light); }
 html.lg-on .lp-nav { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); backdrop-filter: url(#lg-glass) blur(6px) saturate(1.8); }
 html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
+
+/* Polimento: foco visível nas seções escuras, seleção na paleta e alvo de toque do topo */
+.lp ::selection { background: var(--lp-lime); color: var(--lp-ink); }
+.lp :is(.lp-bento, .lp-game, .lp-foot) :focus-visible { outline-color: var(--lp-lime); }
+.lp .lp-nav :focus-visible { outline-color: var(--lp-ink); }
+.lp .lp-btn:focus-visible, .lp .fc:focus-visible { outline-offset: 3px; }
+@media (max-width: 640px) {
+  .lp .lp-btn.sm, .lp .lp-link { min-height: 44px; display: inline-flex; align-items: center; }
+}
