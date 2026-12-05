@@ -561,7 +561,7 @@ html.lp-js .lp-foot.in .fc.fc-back[data-rise] { transition-delay: 0s, 0s, .12s, 
 .fc-back small { color: rgba(255,255,255,.6); }
 .fc-back::after { background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%); }
 .fc > .fc-score { position: absolute; top: 1.4rem; right: 1.4rem; display: flex; align-items: center; gap: .45rem; padding: .4rem .55rem; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); font-weight: 900; }
-.fc-av { width: 30px; height: 30px; padding: 5px; border-radius: 50%; display: block; }
+.fc-av { width: 30px; height: 30px; padding: 5px; border-radius: 50%; display: block; color: #0b0b0b; }
 .fc-av svg { width: 100%; height: 100%; display: block; }
 .fc-av.sue { background: #dbe9ff; box-shadow: 0 0 0 2px var(--sue, #257de0); }
 .fc-av.mari { background: #ffe1d1; box-shadow: 0 0 0 2px var(--mari, #f47230); }
