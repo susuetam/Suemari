@@ -166,6 +166,22 @@ async function rpc(fn, args, { url = SUPABASE_URL, key = SUPABASE_KEY } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Confere o segredo do agendador (cabeçalho x-cron-secret). Com Supabase quem confere é o banco
+// (função suemari_cron_ok, segredo no Vault); em modo arquivo vale SUEMARI_CRON_SECRET.
+// `opts` existe para teste (modo e rpc injetados). Qualquer falha vira false, sem detalhe.
+async function cronOk(header, opts = {}) {
+  const mode = opts.mode || MODE;
+  const got = typeof header === 'string' ? header : '';
+  if (!got) return false;
+  if (mode === 'supabase') {
+    try { return (await (opts.rpc || rpc)('suemari_cron_ok', { p_cron: got })) === true; } catch { return false; }
+  }
+  const secret = process.env.SUEMARI_CRON_SECRET || '';
+  if (!secret) return false;
+  const h = (v) => crypto.createHash('sha256').update(String(v)).digest();
+  return crypto.timingSafeEqual(h(got), h(secret));
+}
+
 // Mudança de banco (ex.: para São Paulo): com SUPABASE_OLD_URL/KEY definidos, na primeira leitura
 // o diretório, o 'main' e todos os espaços são copiados do banco antigo para o novo, com as mesmas
 // versões. O diretório vai por último: se ele já existe no novo, a cópia terminou.
@@ -376,5 +392,5 @@ module.exports = {
   withSpace, mutate,
   load, refresh, save, exclusive, scope, loadDir, useSpace, createSpace, readRow,
   get, dir, spaceId, members, id, sha, normalize, normalizeDir, emptyDb, LEGACY_CARDS,
-  DB_FILE, MODE, ConflictError,
+  DB_FILE, MODE, ConflictError, cronOk, rpc,
 };

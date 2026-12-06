@@ -180,7 +180,7 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
 | `CRON_SECRET` | — | Protege o lembrete diário (a Vercel envia no cabeçalho do Cron) |
-| `SUEMARI_CRON_SECRET` | — | Protege `POST /api/cron/reminders-tick` (cabeçalho `x-cron-secret`). Sem ela, a rota responde 401 |
+| `SUEMARI_CRON_SECRET` | — | Só para o modo arquivo/local: protege `POST /api/cron/reminders-tick` (cabeçalho `x-cron-secret`). Com Supabase não é necessária (o segredo fica no Vault). Sem segredo, a rota responde 401 |
 | `SUEMARI_VISION_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` | Modelos que leem comprovantes e faturas |
 | `PATOLINO_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite,anthropic/claude-haiku-5.5` | Modelos tentados pelo chat, em ordem. Os dois primeiros funcionam no plano gratuito do AI Gateway (com cartão cadastrado); os da Anthropic exigem créditos pagos |
 
@@ -245,11 +245,11 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 
 ## Agendador do lembrete de lançar gasto
 
-A Vercel só dispara um Cron por dia no plano gratuito, então o lembrete por regras é chamado a cada 5 minutos pelo Supabase (`pg_cron` + `pg_net`), em `POST /api/cron/reminders-tick`. Essa rota não usa sessão: só o segredo `SUEMARI_CRON_SECRET`, enviado no cabeçalho `x-cron-secret`, a protege (comparação em tempo constante; sem a variável ou com cabeçalho errado, responde 401). Na demonstração (`SUEMARI_DEMO=1`) ela responde sem enviar nada.
+A Vercel só dispara um Cron por dia no plano gratuito, então o lembrete por regras é chamado a cada 5 minutos pelo Supabase (`pg_cron` + `pg_net`), em `POST /api/cron/reminders-tick`. Essa rota não usa sessão: só o segredo, enviado no cabeçalho `x-cron-secret`, a protege. Com Supabase, quem confere é o banco (função `suemari_cron_ok`, que compara com o segredo `suemari_cron_secret` do Vault), então a Vercel não precisa de variável de ambiente em produção; `SUEMARI_CRON_SECRET` só vale em modo arquivo/local (comparação em tempo constante). Sem segredo ou com cabeçalho errado, responde 401. Na demonstração (`SUEMARI_DEMO=1`) ela responde sem enviar nada.
 
-1. Gere um segredo (`openssl rand -hex 32`) e crie `SUEMARI_CRON_SECRET` na Vercel com esse valor, depois faça um novo deploy.
-2. Guarde o mesmo valor no Vault do Supabase (SQL Editor): `select vault.create_secret('<valor>', 'suemari_cron_secret');`
-3. Rode o conteúdo de [`supabase/reminders-tick.sql`](supabase/reminders-tick.sql) no SQL Editor. Ele ativa as extensões e agenda `*/5 * * * *` (pode rodar de novo sem duplicar).
+1. Gere um segredo (`openssl rand -hex 32`; precisa ter ao menos 32 caracteres).
+2. Guarde-o só no Vault do Supabase (SQL Editor): `select vault.create_secret('<valor>', 'suemari_cron_secret');`. Não crie variável na Vercel.
+3. Rode o conteúdo de [`supabase/reminders-tick.sql`](supabase/reminders-tick.sql) no SQL Editor. Ele cria a função `suemari_cron_ok`, ativa as extensões e agenda `*/5 * * * *` (pode rodar de novo sem duplicar).
 4. Confira em `select * from cron.job_run_details order by start_time desc limit 5;`.
 
 O arquivo SQL não contém segredo nenhum.

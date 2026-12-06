@@ -109,3 +109,34 @@ test('validateConfig: aceita regras boas e rejeita tipos e limites ruins', () =>
   bad({ rules: Array.from({ length: 11 }, (_, i) => ({ id: `r${i}`, on: true, kind: 'hourlyAt', minute: i })) });
   assert.equal(validateConfig({ rules: Array.from({ length: 10 }, (_, i) => ({ id: `r${i}`, on: true, kind: 'hourlyAt', minute: i })) }).rules.length, 10);
 });
+
+// ---- cronOk: segredo do agendador ----
+const { cronOk } = require('../server/db');
+const S = 'a'.repeat(40);
+test('cronOk em modo arquivo: sem variável, errado e certo', async () => {
+  const old = process.env.SUEMARI_CRON_SECRET;
+  try {
+    delete process.env.SUEMARI_CRON_SECRET;
+    assert.equal(await cronOk(S, { mode: 'file' }), false);
+    process.env.SUEMARI_CRON_SECRET = S;
+    assert.equal(await cronOk('b'.repeat(40), { mode: 'file' }), false);
+    assert.equal(await cronOk('', { mode: 'file' }), false);
+    assert.equal(await cronOk(S, { mode: 'file' }), true);
+  } finally { if (old === undefined) delete process.env.SUEMARI_CRON_SECRET; else process.env.SUEMARI_CRON_SECRET = old; }
+});
+
+test('cronOk em modo supabase: true, false, erro HTTP e rede', async () => {
+  const { rpc } = require('../server/db');
+  const real = global.fetch;
+  const run = (fake) => { global.fetch = fake; return cronOk(S, { mode: 'supabase', rpc: (fn, a) => rpc(fn, a, { url: 'http://x.test', key: 'sb_k' }) }); };
+  try {
+    let seen;
+    assert.equal(await run(async (u, o) => { seen = { u, b: JSON.parse(o.body) }; return new Response('true'); }), true);
+    assert.match(seen.u, /rpc\/suemari_cron_ok$/);
+    assert.equal(seen.b.p_cron, S);
+    assert.equal(await run(async () => new Response('false')), false);
+    assert.equal(await run(async () => new Response('boom', { status: 500 })), false);
+    assert.equal(await run(async () => new Response('"true"')), false);
+    assert.equal(await run(async () => { throw new Error('rede'); }), false);
+  } finally { global.fetch = real; }
+});

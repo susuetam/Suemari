@@ -142,9 +142,8 @@ async function handleApi(req, res, url) {
   // Tick do lembrete de lançar gasto (chamado pelo Supabase a cada 5 min). Sem sessão e sem checagem de
   // Origin: só o segredo x-cron-secret protege; vem antes da checagem de origem de propósito.
   if (method === 'POST' && url.pathname === '/api/cron/reminders-tick') {
-    const secret = process.env.SUEMARI_CRON_SECRET || '';
     const got = String(req.headers['x-cron-secret'] || '');
-    if (!secret || !got || !auth.safeEqual(got, secret)) throw new HttpError(401, 'Não autorizado.');
+    if (!got || !(await store.cronOk(got))) throw new HttpError(401, 'Não autorizado.');
     if (config.DEMO) return sendJson(res, 200, { demo: true, sent: 0 });
     const nowMs = Date.now();
     const ids = await store.exclusive(async () => Object.keys((await store.loadDir()).spaces));
