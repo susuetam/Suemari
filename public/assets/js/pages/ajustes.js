@@ -4,6 +4,7 @@ import { spaceCardHtml, adminCardHtml, bindSpaceCard } from '../spacecard.js';
 import { logosOn } from '../brands.js';
 import { splitShare } from '../fun.js';
 import { reminderCardHtml, bindReminderCard } from '../reminders.js';
+import { logReminderCardHtml, bindLogReminderCard } from '../log-reminders-ui.js';
 import { esc } from '../fmt.js';
 import { toast, toastError, confetti, sound, soundOn } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
@@ -94,6 +95,7 @@ function render(el) {
       ${splitSectionHtml()}
       ${yieldSectionHtml()}
       ${reminderCardHtml()}
+      ${logReminderCardHtml()}
       ${adminCardHtml()}
     </section>
 
@@ -164,6 +166,7 @@ function render(el) {
   const mm = el.querySelector('#aj-merchants');
   if (mm) mountMerchantManager(mm);
   bindReminderCard(el);
+  bindLogReminderCard(el);
   bindSpaceCard(el, () => render(el));
   if (location.hash === '#espaco') setTimeout(() => el.querySelector('#espaco')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
   if (location.hash === '#divisao') setTimeout(() => el.querySelector('#divisao')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);

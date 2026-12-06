@@ -55,6 +55,7 @@
 - **Importar fatura/extrato:** CSV ou OFX lidos no próprio aparelho (ou texto colado, lido pela IA), com prévia, categoria sugerida e duplicados desmarcados.
 - **Aviso de orçamento:** ao lançar, avisa quando um teto do mês passa de 80% ou estoura.
 - **Lembretes:** notificação diária às 8h das contas e faturas perto de vencer (no iPhone, com o app adicionado à Tela de Início). Disparada pelo Cron da Vercel em `/api/cron/reminders`.
+- **Lembrete de lançar gasto:** cada pessoa cria regras em Ajustes (a cada X horas, a cada X dias num horário, todo dia num horário, toda hora num minuto) e um horário de silêncio (padrão 22:00 às 07:00). O Patolino pergunta "Já lançou os gastos de hoje?" e fica quieto se a pessoa já lançou algo no dia. Disparado a cada 5 minutos pelo agendador do Supabase (veja abaixo).
 
 **Atalhos:** `N` novo gasto, `R` nova receita, `[` recolhe o menu lateral, `Esc` fecha janelas.
 
@@ -179,6 +180,7 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
 | `CRON_SECRET` | — | Protege o lembrete diário (a Vercel envia no cabeçalho do Cron) |
+| `SUEMARI_CRON_SECRET` | — | Protege `POST /api/cron/reminders-tick` (cabeçalho `x-cron-secret`). Sem ela, a rota responde 401 |
 | `SUEMARI_VISION_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite` | Modelos que leem comprovantes e faturas |
 | `PATOLINO_MODEL` | `google/gemini-2.5-flash,google/gemini-2.5-flash-lite,anthropic/claude-haiku-5.5` | Modelos tentados pelo chat, em ordem. Os dois primeiros funcionam no plano gratuito do AI Gateway (com cartão cadastrado); os da Anthropic exigem créditos pagos |
 
@@ -240,6 +242,17 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 ```
 
 ---
+
+## Agendador do lembrete de lançar gasto
+
+A Vercel só dispara um Cron por dia no plano gratuito, então o lembrete por regras é chamado a cada 5 minutos pelo Supabase (`pg_cron` + `pg_net`), em `POST /api/cron/reminders-tick`. Essa rota não usa sessão: só o segredo `SUEMARI_CRON_SECRET`, enviado no cabeçalho `x-cron-secret`, a protege (comparação em tempo constante; sem a variável ou com cabeçalho errado, responde 401). Na demonstração (`SUEMARI_DEMO=1`) ela responde sem enviar nada.
+
+1. Gere um segredo (`openssl rand -hex 32`) e crie `SUEMARI_CRON_SECRET` na Vercel com esse valor, depois faça um novo deploy.
+2. Guarde o mesmo valor no Vault do Supabase (SQL Editor): `select vault.create_secret('<valor>', 'suemari_cron_secret');`
+3. Rode o conteúdo de [`supabase/reminders-tick.sql`](supabase/reminders-tick.sql) no SQL Editor. Ele ativa as extensões e agenda `*/5 * * * *` (pode rodar de novo sem duplicar).
+4. Confira em `select * from cron.job_run_details order by start_time desc limit 5;`.
+
+O arquivo SQL não contém segredo nenhum.
 
 ## API
 

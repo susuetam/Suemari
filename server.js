@@ -12,6 +12,7 @@ const store = require('./server/db');
 const auth = require('./server/auth');
 const { authRoutes, privateRoutes, HttpError, todayISO } = require('./server/api');
 const { runReminders } = require('./server/push');
+const logReminders = require('./server/log-reminders');
 const { aiRoutes } = require('./server/ai');
 const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
@@ -136,6 +137,22 @@ async function handleApi(req, res, url) {
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
       'Cross-Origin-Resource-Policy': 'same-origin',
     });
+  }
+  // Tick do lembrete de lançar gasto (chamado pelo Supabase a cada 5 min). Sem sessão e sem checagem de
+  // Origin: só o segredo x-cron-secret protege; vem antes da checagem de origem de propósito.
+  if (method === 'POST' && url.pathname === '/api/cron/reminders-tick') {
+    const secret = process.env.SUEMARI_CRON_SECRET || '';
+    const got = String(req.headers['x-cron-secret'] || '');
+    if (!secret || !got || !auth.safeEqual(got, secret)) throw new HttpError(401, 'Não autorizado.');
+    if (config.DEMO) return sendJson(res, 200, { demo: true, sent: 0 });
+    const nowMs = Date.now();
+    const ids = await store.exclusive(async () => Object.keys((await store.loadDir()).spaces));
+    const out = {};
+    for (const id of ids) {
+      out[id] = await store.exclusive(async () => { await store.loadDir(); await store.useSpace(id); return logReminders.runTick(nowMs); })
+        .catch((e) => ({ error: e.message }));
+    }
+    return sendJson(res, 200, out);
   }
   if (method !== 'GET' && method !== 'HEAD') {
     if (!sameOrigin(req)) throw new HttpError(403, 'Origem não permitida.');

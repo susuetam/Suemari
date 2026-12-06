@@ -91,6 +91,11 @@ async function sendPush(sub, message) {
   }
 }
 
+/** E-mails que têm ao menos um aparelho inscrito. */
+function subscribedEmails() {
+  return [...new Set(pushState().subs.map((s) => s.email).filter(Boolean))];
+}
+
 async function sendTo(email, message) {
   const p = pushState();
   const mine = p.subs.filter((s) => !email || s.email === email);
@@ -290,4 +295,4 @@ module.exports = {
   notifyEvent,
   nameOf,
   short,
-  EVENT_TYPES, pushRoutes, runReminders, sendTo, upcoming, encrypt, vapid, b64u, unb64u };
+  EVENT_TYPES, pushRoutes, runReminders, sendTo, subscribedEmails, upcoming, encrypt, vapid, b64u, unb64u };

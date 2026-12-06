@@ -7,6 +7,7 @@
 const store = require('./db');
 const { notifyEvent, nameOf, short } = require('./push');
 const v = require('./validate');
+const logRem = require('./log-reminders');
 
 
 const EMAILS = () => store.members();
@@ -285,6 +286,15 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
       f.yield.cdiPercent = p;
     }
     return done();
+  }
+
+  // ---- lembrete de lançar gasto (regras de cada pessoa) ----
+  if (path === '/api/fun/log-reminders') {
+    if (method === 'GET') return { logReminders: logRem.configOf(db, email) };
+    if (method === 'PUT') {
+      try { logRem.saveConfig(db, email, body); } catch (e) { if (e instanceof logRem.ConfigError) throw new HttpError(400, e.message); throw e; }
+      return done({ logReminders: logRem.configOf(db, email) });
+    }
   }
 
   // ---- acertos de contas ----
