@@ -95,9 +95,9 @@ async function paintAdmin(el) {
         <div class="cv-slots" data-cv-slots aria-live="polite">${'<span class="cv-slot">•</span>'.repeat(6)}</div>
         <div class="cv-acts">${a.code.revealable ? '<button type="button" class="btn btn-soft" data-cv-open>👁️ Ver código</button>' : '<span class="hint">Este código foi criado antes do cofre existir e só foi guardado embaralhado. Troque por um novo abaixo para poder vê-lo aqui.</span>'}</div>
       </div>
-      <form class="stack" data-adm-code novalidate style="gap:.5rem;margin-top:1rem">
+      <form class="stack" data-adm-code novalidate style="gap:.5rem">
         <label class="label" for="adm-code">Código de acesso para criar conta</label>
-        <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo para trocar' : 'novo código'}"><button type="button" class="btn btn-soft" data-adm-dice title="Sugerir um código" aria-label="Sugerir um código">🎲</button><button class="btn btn-primary" type="submit">Trocar</button></div>
+        <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo' : 'novo código'}"><button type="button" class="btn btn-soft" data-adm-dice title="Sugerir um código" aria-label="Sugerir um código">🎲</button><button class="btn btn-primary" type="submit">Trocar</button></div>
         <span class="hint">${a.code.set ? `Trocado em ${esc(dateLabel(a.code.updatedAt.slice(0, 10)))}. O código antigo para de valer na hora.` : 'Ainda vale o código da configuração do servidor. Defina um aqui para controlar pelo app.'} Maiúsculas e minúsculas não fazem diferença.</span>
       </form>
       <details class="sp-more"><summary>Contas (${a.accounts.length})</summary>
