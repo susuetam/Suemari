@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-06-8","date":"2026-12-06","kind":"novo","text":"Novo ícone para trocar entre tema claro e escuro, com uma animação suave."},
   {"id":"2026-12-06-6","date":"2026-12-06","kind":"novo","text":"Casinha do Patolino: cada sonho vira um objeto na prateleira e acende quando é realizado."},
   {"id":"2026-12-06-7","date":"2026-12-06","kind":"correcao","text":"No tema escuro, a porcentagem dentro do pote do cofrinho agora dá para ler."},
   {"id":"2026-12-06-5","date":"2026-12-06","kind":"novo","text":"Lembrete para lançar os gastos: você escolhe a frequência e o horário de silêncio em Ajustes."},

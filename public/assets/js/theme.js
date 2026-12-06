@@ -1,3 +1,4 @@
+import { THEME_ICON } from './icons.js';
 // Troca de tema claro/escuro com um círculo que se expande a partir do clique.
 export const themePref = () => { try { return localStorage.getItem('suemari:theme') || 'sistema'; } catch { return 'sistema'; } };
 export const currentTheme = () => document.documentElement.dataset.theme || 'light';
@@ -177,8 +178,8 @@ function paint(t) {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m && location.pathname.startsWith('/app')) m.setAttribute('content', metaColor(t));
   document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
-    b.textContent = t === 'dark' ? '☀️' : '🌙';
-    b.setAttribute('aria-label', t === 'dark' ? 'Usar tema claro' : 'Usar tema escuro');
+    // o ícone (sol/lua) é animado pelo CSS a partir de html[data-theme]; aqui só o texto de acessibilidade
+    b.setAttribute('aria-label', t === 'dark' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro');
     b.title = b.getAttribute('aria-label');
   });
 }
@@ -192,7 +193,7 @@ export function setTheme(pref, ev) {
 }
 
 export function toggleTheme(ev) { setTheme(currentTheme() === 'dark' ? 'claro' : 'escuro', ev); }
-export const themeIcon = () => (currentTheme() === 'dark' ? '☀️' : '🌙');
+export const themeIcon = () => THEME_ICON();
 
 // Ao abrir, recalcula a paleta personalizada (as regras guardadas podem ser de uma versão antiga do app)
 if (typeof document !== 'undefined') {

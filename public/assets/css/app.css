@@ -516,8 +516,16 @@ html[data-theme="dark"] .card-switch button.on, html[data-theme="dark"] .filter-
 html[data-theme="dark"] .tl-bar i { background: var(--lime); }
 html[data-theme="dark"] .hbar .hb-fill[style*="var(--ink)"] { background: var(--lime) !important; }
 
-/* botão de tema */
-.theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2c2c2c; background: #161616; color: #fff; cursor: pointer; font-size: 1.1rem; display: grid; place-items: center; transition: transform .35s var(--ease-pop), border-color .2s; }
+/* botão de tema: lua no tema claro, sol no escuro (a máscara desliza e os raios giram) */
+.theme-ico { display: block; overflow: visible; }
+.theme-ico .t-core { fill: currentColor; transition: r .4s var(--ease-pop), fill .4s ease; }
+.theme-ico .t-cut { transform: translate(-7px, 7px); transition: transform .4s var(--ease-pop); }
+.theme-ico .t-rays { transform-origin: 12px 12px; transform: rotate(-90deg) scale(0); opacity: 0; transition: transform .4s var(--ease-pop), opacity .3s ease; }
+html[data-theme="dark"] .theme-ico .t-core { r: 4.5px; fill: var(--lime); }
+html[data-theme="dark"] .theme-ico .t-cut { transform: translate(0, 0); }
+html[data-theme="dark"] .theme-ico .t-rays { transform: rotate(0) scale(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .theme-ico .t-core, .theme-ico .t-cut, .theme-ico .t-rays { transition: none; } }
+.theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2c2c2c; background: #161616; color: #fff; cursor: pointer; padding: 0; line-height: 0; display: grid; place-items: center; transition: transform .35s var(--ease-pop), border-color .2s; }
 .theme-btn:hover { transform: rotate(-25deg) scale(1.08); border-color: var(--lime); }
 .side-foot .row-btns { display: flex; gap: .5rem; align-items: center; }
 .side-foot .row-btns .btn { flex: 1; }

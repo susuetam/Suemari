@@ -18,3 +18,10 @@ export const checkBox = (on) => `<span class="pc-box ${on ? 'on' : ''}" aria-hid
 /** Olho aberto (valores à mostra) e olho riscado (valores escondidos), para o botão da barra. */
 export const EYE_ICON = '<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 export const EYE_OFF_ICON = '<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/></svg>';
+
+// Ícone único de tema: sol no tema escuro, lua no tema claro. Quem anima é o CSS (html[data-theme]).
+let themeIcoN = 0;
+export const THEME_ICON = () => {
+  const id = `tm${++themeIcoN}`;
+  return `<svg class="ico theme-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#fff" stroke="none"/><circle class="t-cut" cx="24" cy="0" r="8" fill="#000" stroke="none"/></mask><circle class="t-core" cx="12" cy="12" r="8" mask="url(#${id})"/><g class="t-rays"><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M4.9 19.1l1.4-1.4"/><path d="M17.7 6.3l1.4-1.4"/></g></svg>`;
+};

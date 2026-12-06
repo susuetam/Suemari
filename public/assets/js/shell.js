@@ -119,13 +119,13 @@ function frame(page, title) {
       </nav>
       <div class="side-foot">
         <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label">${isCouple() ? `<b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}` : `<b>${esc(state.me.name)}</b>${state.space?.invite ? 'Casal: convite pendente' : 'Modo Solo'}`}</div></div>
-        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button>${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
+        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button>${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema" title="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
     <main class="main" id="main">
       <div class="mobile-head">
         <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
-        <div class="mh-right">${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
+        <div class="mh-right">${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema" title="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
       </div>
       ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> no modo Casal, com duas pessoas fictícias. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
       <header class="topbar">
