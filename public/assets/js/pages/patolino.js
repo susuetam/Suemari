@@ -8,6 +8,7 @@ import { duckSvg, DUCK_COLORS, ITEMS, SLOTS, PALETTE, isUnlocked, needLabel, cou
 import { createPato, ACTIONS } from '../patoanim.js';
 import { askPato } from '../patochat.js';
 import { gi } from '../glyphs.js';
+import { casinhaHtml, bindCasinha } from '../casinha.js';
 
 const COLORABLE = {
   head: ['bone', 'laco', 'gorro', 'chapeu-festa', 'orelhas-gato', 'fone', 'chapeu-praia', 'capacete', 'mago', 'cartola'],
@@ -132,6 +133,8 @@ function render(el) {
       </div>
     </section>
 
+    ${casinhaHtml()}
+
     <div class="pato-tabs" role="tablist">
       <button type="button" role="tab" data-panel="brincar" class="${panel === 'brincar' ? 'on' : ''}">${gi('sparkles')}<span>Brincar</span></button>
       <button type="button" role="tab" data-panel="chat" class="${panel === 'chat' ? 'on' : ''}">${gi('chat')}<span>Conversar</span></button>
@@ -220,6 +223,7 @@ mountPage({
     render(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
+    bindCasinha(el);
     el.addEventListener('click', async (e) => {
       const poke = e.target.closest('[data-poke]');
       if (poke) return pato?.tap(e);

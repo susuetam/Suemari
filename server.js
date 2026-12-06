@@ -13,7 +13,8 @@ const auth = require('./server/auth');
 const { authRoutes, privateRoutes, HttpError, todayISO } = require('./server/api');
 const { runReminders } = require('./server/push');
 const logReminders = require('./server/log-reminders');
-const { aiRoutes } = require('./server/ai');
+const { aiRoutes, rateOk: aiRateOk } = require('./server/ai');
+const { generateDreamObject } = require('./server/dream-object');
 const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
 const { cardsOf } = require('./server/catalog');
@@ -189,6 +190,41 @@ async function handleApi(req, res, url) {
     const db = store.get();
     return { ...s, user: db.users[s.email], cards: cardsOf(db), couple: store.members().length >= 2, users: store.members().map((e) => ({ email: e, name: db.users[e]?.name })) };
   });
+  // Objeto do sonho (Casinha do Patolino): a IA demora, então roda fora da trava; só a gravação entra nela.
+  if (method === 'POST' && url.pathname === '/api/ai/dream-object') {
+    const session = await quickSession();
+    if (!session) throw new HttpError(401, 'Faça login para continuar.');
+    const jarId = String(body.jarId || '');
+    if (!/^[\w-]{1,64}$/.test(jarId)) throw new HttpError(400, 'Cofrinho inválido.');
+    const findJar = () => normalizeFun(store.get()).jars.find((j) => j.id === jarId);
+    const info = await store.scope(async () => {
+      await store.loadDir();
+      await store.useSpace(session.spaceId);
+      const j = findJar();
+      return j ? { name: j.name, saved: !!j.objectSvg, jar: j } : null;
+    });
+    if (!info) throw new HttpError(404, 'Cofrinho não encontrado.');
+    if (info.saved && body.regenerate !== true) return sendJson(res, 200, { jar: info.jar });
+    const gen = await generateDreamObject(req, info.name, { rateOk: () => aiRateOk(session.email) });
+    if (gen.error) throw new HttpError(gen.status || 503, gen.error);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const jar = await store.exclusive(async () => {
+          await store.loadDir();
+          await store.useSpace(session.spaceId);
+          const j = findJar();
+          if (!j) throw new HttpError(404, 'Cofrinho não encontrado.');
+          j.objectSvg = gen.svg; // só o servidor grava, e já validado
+          await store.save();
+          return j;
+        });
+        return sendJson(res, 200, { jar });
+      } catch (err) {
+        if (!err.conflict || attempt >= 8) throw err;
+        await new Promise((r) => setTimeout(r, 15 + Math.random() * 60 * (attempt + 1)));
+      }
+    }
+  }
   if (url.pathname.startsWith('/api/ai/')) {
     const session = await quickSession();
     if (!session) throw new HttpError(401, 'Faça login para continuar.');

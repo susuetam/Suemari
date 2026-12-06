@@ -88,6 +88,7 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
   }
 
   // ---- cofrinhos ----
+  // objectSvg (desenho do sonho feito pela IA) NUNCA vem do corpo: só POST /api/ai/dream-object grava, já validado.
   if (method === 'POST' && path === '/api/fun/jars') {
     const jar = {
       id: store.id('jar'), name: text(body.name, 'nome do sonho', 40), emoji: v.str(body.emoji, 'emoji', { max: 8 }) || '✨',

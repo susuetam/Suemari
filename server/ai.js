@@ -27,17 +27,18 @@ const EXP = EXPENSE_CATEGORIES.map((c) => c.key);
 const INC = INCOME_CATEGORIES.map((c) => c.key);
 const PAY = PAYMENT_METHODS.filter((m) => !m.auto).map((m) => m.key);
 
-async function callAI(req, messages, maxTokens = 1200) {
+// opts.models troca a lista de modelos; opts.temperature troca a criatividade (padrão 0,1)
+async function callAI(req, messages, maxTokens = 1200, opts = {}) {
   if (process.env.SUEMARI_DEMO === '1') return { error: 'Na demonstração a leitura por IA fica desligada.' };
   const token = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return { error: 'A IA não está disponível agora.' };
   let lastErr = '';
-  for (const model of MODELS) {
+  for (const model of opts.models || MODELS) {
     try {
       const r = await fetch(GATEWAY, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.1 }),
+        body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: opts.temperature ?? 0.1 }),
         signal: AbortSignal.timeout(25_000),
       });
       const data = await r.json().catch(() => ({}));
@@ -149,4 +150,4 @@ ${RULES()}` },
   return undefined;
 }
 
-module.exports = { aiRoutes, cleanReceipt, cleanItems };
+module.exports = { aiRoutes, cleanReceipt, cleanItems, callAI, rateOk };

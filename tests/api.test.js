@@ -254,6 +254,32 @@ test('diversão: cofrinho, mural, aposta e surpresa', async () => {
   cookie = sueCookie;
 });
 
+test('objeto do sonho: objectSvg não vem do corpo e a rota valida o cofrinho', async () => {
+  const evil = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>1</script></svg>';
+  let r = await call('/api/fun/jars', { method: 'POST', body: { name: 'Casa', emoji: '🏠', target: 100, objectSvg: evil } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.jar.objectSvg, undefined, 'POST ignora objectSvg');
+  const id = r.data.jar.id;
+  r = await call(`/api/fun/jars/${id}`, { method: 'PUT', body: { name: 'Casa nova', objectSvg: evil } });
+  assert.equal(r.data.jar.objectSvg, undefined, 'PUT ignora objectSvg');
+  assert.equal((await call('/api/ai/dream-object', { method: 'POST', body: { jarId: 'jar_inexistente' } })).status, 404);
+  assert.equal((await call('/api/ai/dream-object', { method: 'POST', body: { jarId: '../x' } })).status, 400);
+  const saved = cookie; cookie = '';
+  assert.equal((await call('/api/ai/dream-object', { method: 'POST', body: { jarId: id } })).status, 401);
+  cookie = saved;
+  // sem credencial de IA no ambiente de teste: erro tratado, nada gravado
+  r = await call('/api/ai/dream-object', { method: 'POST', body: { jarId: id } });
+  assert.equal(r.status, 503);
+  assert.ok(r.data.error);
+  // com desenho já salvo e sem regenerate, devolve o salvo sem chamar a IA
+  await space((d) => { d.fun.jars.find((j) => j.id === id).objectSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="5" cy="5" r="2"/></svg>'; });
+  r = await call('/api/ai/dream-object', { method: 'POST', body: { jarId: id } });
+  assert.equal(r.status, 200);
+  assert.match(r.data.jar.objectSvg, /<circle/);
+  r = await call(`/api/fun/jars/${id}`, { method: 'DELETE' });
+  assert.ok(!r.data.fun.jars.some((j) => j.id === id), 'apagar remove o cofrinho junto com o desenho');
+});
+
 test('rejeita dados inválidos', async () => {
   const bad = [
     { kind: 'expense', name: '', amount: 10, date: '2026-11-01', owner: 'casal', paymentMethod: 'pix' },

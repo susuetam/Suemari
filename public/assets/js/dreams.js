@@ -1,5 +1,5 @@
 // Cofrinhos de sonho e desafios da semana (página Metas).
-import { state, userBy, funApi, we } from './store.js';
+import { state, userBy, funApi, we, requestDreamObject } from './store.js';
 import { esc, money, parseMoney, centsToInput, dateLabel, addDays } from './fmt.js';
 import { $, modal, toast, toastError, confetti, sound, pointsPop, confirmDialog } from './ui.js';
 import { avatarHtml } from './avatars.js';
@@ -171,7 +171,11 @@ function openJarForm(jar = null, preset = {}) {
     try {
       const body = { name, emoji, color, target: target / 100, photo };
       if (jar) await funApi(`/jars/${jar.id}`, 'PUT', body);
-      else await funApi('/jars', 'POST', body);
+      else {
+        const res = await funApi('/jars', 'POST', body);
+        // o desenho do sonho (Casinha do Patolino) vem depois, sem travar a tela; se falhar, a casinha usa o presentinho
+        if (res.jar?.id) requestDreamObject(res.jar.id).catch(() => {});
+      }
       close();
       sound(jar ? 'pop' : 'tada');
       if (!jar) confetti({ count: 60 });

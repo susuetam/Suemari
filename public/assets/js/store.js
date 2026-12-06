@@ -272,6 +272,16 @@ export async function funApi(path, method = 'POST', body) {
   return res;
 }
 
+/** Pede à IA o desenho do sonho (Casinha do Patolino). Na demonstração não chama nada. Atualiza o cofrinho ao chegar. */
+export async function requestDreamObject(jarId, regenerate = false) {
+  if (state.demo) throw new Error('Na demonstração os desenhos dos sonhos não são gerados.');
+  const res = await api('/api/ai/dream-object', { method: 'POST', body: { jarId, regenerate } });
+  const jars = state.fun?.jars;
+  const i = jars ? jars.findIndex((j) => j.id === jarId) : -1;
+  if (i >= 0 && res.jar) { jars[i] = res.jar; commit(); }
+  return res.jar;
+}
+
 // ---------- estabelecimentos salvos ----------
 export async function renameMerchant(from, to) {
   const r = await api('/api/merchants', { method: 'PUT', body: { from, to } });
