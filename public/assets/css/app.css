@@ -518,9 +518,10 @@ html[data-theme="dark"] .hbar .hb-fill[style*="var(--ink)"] { background: var(--
 
 /* botão de tema: lua no tema claro, sol no escuro (a máscara desliza e os raios giram) */
 .theme-ico { display: block; overflow: visible; }
-.theme-ico .t-core { fill: currentColor; transition: r .4s var(--ease-pop), fill .4s ease; }
+.theme-ico .t-core { fill: currentColor; transition: r .4s var(--ease-pop), fill .4s ease, stroke .4s ease; }
 .theme-ico .t-cut { transform: translate(-7px, 7px); transition: transform .4s var(--ease-pop); }
 .theme-ico .t-rays { transform-origin: 12px 12px; transform: rotate(-90deg) scale(0); opacity: 0; transition: transform .4s var(--ease-pop), opacity .3s ease; }
+html[data-theme="dark"] .theme-ico { stroke: var(--lime); }
 html[data-theme="dark"] .theme-ico .t-core { r: 4.5px; fill: var(--lime); }
 html[data-theme="dark"] .theme-ico .t-cut { transform: translate(0, 0); }
 html[data-theme="dark"] .theme-ico .t-rays { transform: rotate(0) scale(1); opacity: 1; }
