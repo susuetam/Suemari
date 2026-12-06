@@ -538,7 +538,10 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
 .duck-rain.still .dk-s { animation: none; transform: rotate(var(--r0)) scaleX(var(--fx)); }
 
 /* ---------- fechamento: dois cards de entrada ---------- */
-.lp-foot { padding-top: clamp(3.5rem, 7vw, 6rem); gap: 2.6rem; }
+.lp-foot { padding-top: clamp(3.5rem, 7vw, 6rem); gap: 2.6rem; z-index: 1;
+  /* tela final própria: ocupa a viewport e o fim da seção "três passos" nunca aparece acima */
+  min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+.lp-foot .foot-cta, .lp-foot .foot-base { margin-top: auto; }
 .lp-foot .lp-eyebrow { background: rgba(255,255,255,.1); color: #e8e9e2; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
 .foot-cta { display: grid; justify-items: center; gap: .9rem; text-align: center; }
 .foot-cta h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 900; color: #fff; margin: 0; }
