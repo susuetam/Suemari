@@ -5,12 +5,39 @@ import { $, modal, toast, toastError, confetti, sound, pointsPop, confirmDialog 
 import { avatarHtml } from './avatars.js';
 import { challenges, weekStart } from './fun.js';
 import { ICON } from './icons.js';
+import { api } from './api.js';
+import { simulateYield, DEMO_CDI_PCT } from './yield.js';
 
 const av = (email) => { const u = userBy(email); return u ? `<span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span>` : ''; };
 const saved = (j) => j.deposits.reduce((s, d) => s + d.amountCents, 0);
 const JAR_EMOJIS = ['✈️', '🏖️', '🏠', '🛋️', '🚗', '💍', '🎮', '📱', '🐶', '🎓', '🏔️', '🎁', '💻', '🛟', '👶', '✨'];
 const JAR_COLORS = ['#c6f432', '#4cc9f0', '#ff6fae', '#ffb703', '#9b5de5', '#06d6a0'];
 let openJar = null;
+
+// Rendimento simulado: taxa anual do CDI (buscada uma vez por visita; no demo é fixa)
+let cdiPct = null; // número = pronto, null = ainda não sabe
+let cdiState = 'idle'; // idle | loading | ok | fail
+function loadCdi() {
+  if (cdiState !== 'idle') return;
+  if (state.demo) { cdiPct = DEMO_CDI_PCT; cdiState = 'ok'; return; }
+  cdiState = 'loading';
+  api('/api/cdi').then((r) => {
+    cdiPct = Number(r.annualPct) > 0 ? Number(r.annualPct) : null;
+    cdiState = cdiPct ? 'ok' : 'fail';
+  }).catch(() => { cdiState = 'fail'; }).finally(() => {
+    const card = document.querySelector('.jars-card');
+    if (card) card.outerHTML = jarsSection();
+  });
+}
+const yieldCfg = () => state.fun?.yield || { enabled: true, cdiPercent: 100 };
+// linha "Renderia R$ X": só com a chave ligada, depósitos e taxa conhecida (enquanto busca, reserva o espaço)
+function yieldLine(j) {
+  const y = yieldCfg();
+  if (!y.enabled || !j.deposits.length || cdiState === 'fail') return '';
+  if (cdiState !== 'ok') return '<span class="tiny muted jar-yield" aria-hidden="true">&nbsp;</span>';
+  const cents = simulateYield(j.deposits, cdiPct * (y.cdiPercent / 100), state.today);
+  return `<span class="tiny muted jar-yield">Renderia ${money(cents)} até hoje (simulação)</span>`;
+}
 
 // ---------------------------------------------------------------------------
 // 🫙 Cofrinhos
@@ -36,6 +63,7 @@ function jarSvg(ratio, color) {
 
 export function jarsSection() {
   const jars = state.fun?.jars || [];
+  if (yieldCfg().enabled && jars.some((j) => j.deposits.length)) loadCdi();
   const total = jars.reduce((s, j) => s + saved(j), 0);
   return `<div class="card jars-card" style="margin-bottom:1.1rem">
     <div class="card-head"><div><h3>🫙 Cofrinhos de sonho</h3><p class="small muted">${jars.length ? `${money(total)} guardados para ${jars.length} sonho${jars.length > 1 ? 's' : ''}` : 'Juntem dinheiro para os sonhos do casal, um depósito de cada vez.'}</p></div>
@@ -44,6 +72,7 @@ export function jarsSection() {
       <div class="je-art">${jarSvg(0.35, '#c6f432')}</div>
       <div><b>${we('Qual é o sonho de vocês?', 'Qual é o seu sonho?')}</b><p class="small muted">Viagem, sofá novo, casamento, reserva de emergência… cada cofrinho tem foto, meta e enche com cada depósito.</p>
       <div class="row" style="flex-wrap:wrap;gap:.4rem;margin-top:.6rem">${[['✈️', 'Viagem dos sonhos', 5000], ['🛋️', 'Sofá novo', 3000], ['🛟', 'Reserva de emergência', 10000]].map(([e, n, v]) => `<button class="qchip" data-jar-tpl="${esc(n)}|${e}|${v}">${e} ${esc(n)}</button>`).join('')}</div></div></div>`}
+    ${yieldCfg().enabled && cdiState !== 'fail' && jars.some((j) => j.deposits.length) ? '<p class="tiny muted jars-yield-note">Simulação com CDI de hoje, sem imposto, não é promessa.</p>' : ''}
   </div>`;
 }
 
@@ -64,6 +93,7 @@ function jarCard(j) {
         <h4>${j.photo ? `${esc(j.emoji)} ` : ''}${esc(j.name)}</h4>
         <div class="jar-amt"><b class="num">${money(s)}</b><span class="muted small">de ${money(j.targetCents)}</span></div>
         <span class="tiny muted">${done ? `Realizado em ${esc(dateLabel(j.doneAt))} 🎉` : `Faltam ${money(Math.max(0, j.targetCents - s))}`}</span>
+        ${yieldLine(j)}
         <div class="jar-actions">
           <button class="btn btn-lime btn-sm" data-deposit="${j.id}">🪙 Guardar</button>
           <button class="btn btn-soft btn-sm" data-withdraw="${j.id}" ${s > 0 ? '' : 'disabled'}>Tirar</button>

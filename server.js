@@ -17,6 +17,8 @@ const { patolinoChat } = require('./server/patolino');
 const { ValidationError } = require('./server/validate');
 const { cardsOf } = require('./server/catalog');
 const { logoFor } = require('./server/logo');
+const { getCdi } = require('./server/cdi');
+const { normalizeFun } = require('./server/fun');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -214,6 +216,18 @@ async function runApi(req, res, url, method, body, ip) {
   await store.useSpace(session.spaceId);
   session.user = store.get().users[session.email];
   if (!session.user) throw new HttpError(409, 'Sua conta não está ligada a este espaço.');
+  if (method === 'GET' && ctx.path === '/api/cdi') {
+    // CDI para a simulação do cofrinho; na demonstração a taxa é fixa e o cliente nem chama a rede
+    if (config.DEMO) return sendJson(res, 200, { annualPct: 12, asOf: todayISO(), stale: false });
+    const fun = normalizeFun(store.get());
+    try {
+      const cdi = await getCdi(fetch, Date.now(), fun);
+      if (!cdi.stale) await store.save();
+      return sendJson(res, 200, cdi);
+    } catch {
+      throw new HttpError(503, 'Não consegui buscar o CDI agora.');
+    }
+  }
   const out = await privateRoutes(ctx, session);
   if (out === undefined) throw new HttpError(404, 'Rota não encontrada.');
   return sendJson(res, 200, out);

@@ -30,6 +30,8 @@ function normalizeFun(d) {
   // divisão do casal: % que cada um banca nos gastos do casal (padrão 50/50)
   if (!f.split || typeof f.split !== 'object') f.split = { mode: 'igual', share: {} };
   f.reminders ||= { daysBefore: 2 };
+  // rendimento simulado do cofrinho: % do CDI (1 a 300) e chave para ligar/desligar
+  f.yield ||= { enabled: true, cdiPercent: 100 };
   return f;
 }
 
@@ -268,6 +270,20 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     const d = Number(body.daysBefore);
     if (![0, 1, 2, 3, 5, 7].includes(d)) throw new HttpError(400, 'Escolha quantos dias antes avisar.');
     f.reminders.daysBefore = d;
+    return done();
+  }
+
+  // ---- rendimento do cofrinho (simulação) ----
+  if (method === 'PUT' && path === '/api/fun/yield') {
+    if (body.enabled !== undefined) {
+      if (typeof body.enabled !== 'boolean') throw new HttpError(400, 'Ligar ou desligar o rendimento?');
+      f.yield.enabled = body.enabled;
+    }
+    if (body.cdiPercent !== undefined) {
+      const p = Number(body.cdiPercent);
+      if (!Number.isInteger(p) || p < 1 || p > 300) throw new HttpError(400, 'Escolha um percentual do CDI entre 1 e 300.');
+      f.yield.cdiPercent = p;
+    }
     return done();
   }
 

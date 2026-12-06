@@ -65,6 +65,17 @@ function splitSectionHtml() {
   </div>`;
 }
 
+function yieldSectionHtml() {
+  const y = state.fun?.yield || { enabled: true, cdiPercent: 100 };
+  return `<div class="card settings-section" id="rendimento">
+    <h3>📈 Rendimento do cofrinho</h3>
+    <p class="small muted">Mostra em cada cofrinho quanto o dinheiro guardado renderia até hoje. Simulação com o CDI de hoje, sem imposto, não é promessa.</p>
+    <label class="switch"><input type="checkbox" id="yd-on" ${y.enabled ? 'checked' : ''}> <span>Mostrar o rendimento nos cofrinhos</span></label>
+    <div class="field"><label for="yd-pct">Rendimento: % do CDI</label><input class="input num" id="yd-pct" type="number" inputmode="numeric" min="1" max="300" step="1" value="${y.cdiPercent}" ${y.enabled ? '' : 'disabled'}><p class="hint">De 1 a 300. 100% rende igual ao CDI.</p></div>
+    <div><button class="btn btn-primary" data-save-yield>Salvar rendimento</button></div>
+  </div>`;
+}
+
 function render(el) {
   avatar ||= state.me.avatar;
   el.innerHTML = `
@@ -81,6 +92,7 @@ function render(el) {
       </div>
       ${spaceCardHtml()}
       ${splitSectionHtml()}
+      ${yieldSectionHtml()}
       ${reminderCardHtml()}
       ${adminCardHtml()}
     </section>
@@ -187,6 +199,7 @@ mountPage({
         setTimeout(() => el.querySelector('#tamanho')?.scrollIntoView({ block: 'center' }), 120);
         return;
       }
+      if (e.target.id === 'yd-on') { el.querySelector('#yd-pct').disabled = !e.target.checked; return; }
       if (e.target.name === 'spmode') { el.querySelector('#sp-edit').hidden = e.target.value === 'igual'; return; }
       if (e.target.name !== 'motion') return;
       const reduced = applyMotion(e.target.value);
@@ -267,6 +280,20 @@ mountPage({
         try {
           await funApi('/split', 'PUT', mode === 'igual' ? { mode } : { mode, share: { [state.users[0].email]: v } });
           toast(mode === 'igual' ? 'Divisão: metade cada.' : `Divisão salva: ${state.users[0].name} ${v}% · ${state.users[1].name} ${100 - v}%.`, { emoji: '🤝' });
+        } catch (err) { toastError(err); }
+        return;
+      }
+      if (e.target.closest('[data-save-yield]')) {
+        const enabled = el.querySelector('#yd-on').checked;
+        const pctVal = Number(el.querySelector('#yd-pct').value);
+        const body = { enabled };
+        if (enabled || state.fun?.yield?.cdiPercent !== pctVal) {
+          if (!Number.isInteger(pctVal) || pctVal < 1 || pctVal > 300) { toast('Escolha um percentual do CDI entre 1 e 300.', { emoji: '📈' }); return; }
+          body.cdiPercent = pctVal;
+        }
+        try {
+          await funApi('/yield', 'PUT', body);
+          toast(enabled ? `Rendimento: ${body.cdiPercent ?? state.fun.yield.cdiPercent}% do CDI.` : 'Rendimento desligado.', { emoji: '📈' });
         } catch (err) { toastError(err); }
         return;
       }

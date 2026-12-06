@@ -1031,6 +1031,8 @@ html[data-theme="dark"] { --jar-bg: rgba(255, 255, 255, .05); --jar-line: #4a4a4
 .jar-info h4 { margin: 0 0 .2rem; font-size: 1rem; }
 .jar-amt { display: flex; align-items: baseline; gap: .35rem; flex-wrap: wrap; }
 .jar-amt b { font-size: 1.25rem; }
+.jar-yield { display: block; margin-top: .1rem; }
+.jars-yield-note { margin: .7rem 0 0; }
 .jar-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
 .jar-hist { padding: 0 .8rem .8rem; display: grid; gap: .25rem; }
 .jh-row { display: flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--muted); }
