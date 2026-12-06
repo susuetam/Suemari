@@ -3138,3 +3138,25 @@ html.lg-on .sidebar { -webkit-backdrop-filter: url(#lg-glass) blur(8px) saturate
 .cv-timer .cv-track { stroke: var(--border); }
 .cv-timer .cv-run { stroke: var(--muted); stroke-linecap: round; transition: stroke-dashoffset 30s linear; }
 @media (prefers-reduced-motion: reduce) { .cv-slot, .cv-lock, .cv-timer circle { transition: none; animation: none; } }
+
+/* ===== Mobile dos apps: tabelas inteiras, toque e nomes em até 2 linhas ===== */
+details.table-view summary, .sp-more > summary { min-height: 44px; }
+details.table-view summary { display: flex; align-items: center; }
+@media (max-width: 480px) {
+  /* tabelas cabem na largura do cartão; rolagem lateral só como último recurso */
+  .card table.tbl > :is(thead, tbody), details.table-view table > :is(thead, tbody) { min-width: 0; }
+  .card table.tbl, details.table-view table { font-size: .78rem; }
+  .tbl th, .tbl td { padding: .5rem .3rem; }
+  .tbl th { font-size: .72rem; letter-spacing: .02em; }
+  .tbl th:first-child, .tbl td:first-child { max-width: 34%; overflow-wrap: anywhere; }
+  .tbl td.r, .tbl th.r { white-space: nowrap; }
+  .tbl th.r .avatar { display: none; }
+  .cmp-tbl th:first-child, .cmp-tbl td:first-child { width: 34%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .cmp-tbl td.r, .cmp-tbl th.r { overflow: visible; text-overflow: clip; }
+  /* nomes longos quebram em até 2 linhas em vez de reticências */
+  .hbar .hb-label, .mm-txt b, .mm-txt small, #admin .adm-list .acc-who > * {
+    white-space: normal; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  }
+  .acc-who .small { overflow-wrap: anywhere; }
+}
