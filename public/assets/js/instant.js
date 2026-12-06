@@ -6,9 +6,13 @@
     var app = document.getElementById('app');
     if (!app || app.firstChild) return;
     var P = 'suemari:html:';
+    // Valores escondidos: a imagem guardada pode ter sido tirada com eles à mostra; mascara antes de aparecer
+    var hide = false;
+    try { hide = localStorage.getItem('suemari-hide-values') === '1'; } catch (e) { /* ok */ }
+    var mk = function (html) { return hide && html ? html.replace(/R\$((?:\s|&nbsp;|\u00a0)*)\d+(?:[.,]\d+)*/g, function (_, sp) { return 'R$' + sp + '••••'; }) : html; };
     var h = sessionStorage.getItem(P + location.pathname);
     if (h) {
-      app.innerHTML = h;
+      app.innerHTML = mk(h);
       document.documentElement.classList.add('instant');
       return;
     }
@@ -18,7 +22,7 @@
       if (k && k.indexOf(P) === 0) other = sessionStorage.getItem(k);
     }
     if (!other) return;
-    app.innerHTML = other;
+    app.innerHTML = mk(other);
     ['#page', '#page-sub', '#top-actions'].forEach(function (s) { var n = app.querySelector(s); if (n) n.innerHTML = ''; });
     var h1 = app.querySelector('.topbar h1');
     if (h1) h1.textContent = document.title.split(' · ')[0];

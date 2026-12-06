@@ -9,6 +9,8 @@ import { $, toastError, celebrateUnlock, modal } from './ui.js';
 import { openTxForm } from './txform.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { toggleTheme, themeIcon } from './theme.js';
+import { initPrivacy } from './privacy.js';
+import { EYE_ICON, EYE_OFF_ICON } from './icons.js';
 import { autoIconize } from './glyphs.js';
 import { mountPullToRefresh } from './pull.js';
 import { mountMarquee } from './marquee.js';
@@ -24,6 +26,8 @@ const NAV = [
   { key: 'patolino', href: '/app/patolino', ico: '🦆', label: 'Patolino' },
   { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
 ];
+
+const privacyBtn = () => `<button class="theme-btn privacy-btn" type="button" data-privacy-toggle aria-pressed="false" aria-label="Esconder valores" title="Esconder valores"><span data-eye="on">${EYE_ICON}</span><span data-eye="off" hidden>${EYE_OFF_ICON}</span></button>`;
 
 // celular: 4 abas principais + "Mais" (as demais telas, Ajustes incluído)
 const MAIN_TABS = ['painel', 'historico', 'cartoes', 'metas'];
@@ -86,13 +90,13 @@ function frame(page, title) {
       </nav>
       <div class="side-foot">
         <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label">${isCouple() ? `<b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}` : `<b>${esc(state.me.name)}</b>${state.space?.invite ? 'Casal: convite pendente' : 'Modo Solo'}`}</div></div>
-        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
+        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button>${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
     <main class="main" id="main">
       <div class="mobile-head">
         <a class="brand" href="/app/painel"><img src="/assets/brand/suemari-simbolo-color.svg" alt="" width="30"><b>suemari</b></a>
-        <div class="mh-right"><button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
+        <div class="mh-right">${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema">${themeIcon()}</button><a class="avatar ${state.me.color}" href="/app/ajustes" aria-label="Ajustes e perfil">${avatarHtml(state.me.avatar)}</a></div>
       </div>
       ${state.demo ? '<div class="demo-strip">✨ <b>Demonstração</b> no modo Casal, com duas pessoas fictícias. Pode mexer à vontade: os dados voltam ao original sozinhos.</div>' : ''}
       <header class="topbar">
@@ -182,6 +186,7 @@ export async function mountPage(opts) {
     mountPullToRefresh();
     mountMarquee();
     mountTxFocus();
+    initPrivacy();
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano

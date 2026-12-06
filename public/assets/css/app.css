@@ -522,6 +522,13 @@ html[data-theme="dark"] .hbar .hb-fill[style*="var(--ink)"] { background: var(--
 .side-foot .row-btns { display: flex; gap: .5rem; align-items: center; }
 .side-foot .row-btns .btn { flex: 1; }
 .mobile-head .mh-right { display: flex; gap: .5rem; align-items: center; }
+/* botão de olho (esconder valores): mesmo tamanho do botão de tema, e o ícone nunca muda o tamanho do botão */
+.privacy-btn { flex: none; padding: 0; line-height: 0; }
+.privacy-btn > span { display: grid; place-items: center; }
+.privacy-btn > span[hidden] { display: none; }
+.privacy-btn:hover { transform: scale(1.08); }
+.privacy-btn[aria-pressed="true"] { border-color: var(--lime); color: var(--lime-text, var(--lime)); }
+.mobile-head .privacy-btn[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 .mobile-head .theme-btn { background: var(--paper); border-color: var(--border); color: var(--ink); }
 
 /* ---------- cartões em vetor ---------- */

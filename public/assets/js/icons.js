@@ -14,3 +14,7 @@ export const ICON = {
 
 /** Quadradinho de "paguei": vazio = a pagar, verde com ✓ = pago. */
 export const checkBox = (on) => `<span class="pc-box ${on ? 'on' : ''}" aria-hidden="true">${ICON.check}</span>`;
+
+/** Olho aberto (valores à mostra) e olho riscado (valores escondidos), para o botão da barra. */
+export const EYE_ICON = '<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+export const EYE_OFF_ICON = '<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 4l16 16"/></svg>';
