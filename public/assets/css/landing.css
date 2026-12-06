@@ -641,3 +641,12 @@ html:has(body.lp) { overflow-x: hidden; overscroll-behavior-x: none; touch-actio
   .fc > .fc-duck { top: auto; bottom: 1.2rem; right: 1.2rem; }
   .fc > .fc-score { position: static; justify-self: start; order: -1; margin-bottom: .4rem; }
 }
+
+/* ---------- crédito no rodapé: marca-texto verde-limão que se desenha ao entrar na tela ---------- */
+.foot-base .dev-name { font-style: normal; font-weight: 800; white-space: nowrap; color: #fff; padding: .08em .4em; margin: 0 -.1em; border-radius: .35em;
+  background: linear-gradient(var(--lp-lime), var(--lp-lime)) 0 0 / 0% 100% no-repeat;
+  transition: background-size .7s cubic-bezier(.22,1,.36,1), color .25s ease .22s; }
+.foot-base .dev-name.on { background-size: 100% 100%; color: #0b0b0b; }
+/* sem JS ou com movimento reduzido: já pronto, sem animar */
+html:not(.lp-js) .foot-base .dev-name, .lp-still .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; }
+@media (prefers-reduced-motion: reduce) { .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; } }

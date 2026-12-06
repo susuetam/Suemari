@@ -6,6 +6,12 @@
   const reduce = root.classList.contains('reduce-motion');
   root.classList.add('lp-js');
   if (reduce) root.classList.add('lp-still');
+  // crédito do rodapé: o marca-texto se desenha quando o nome entra na tela
+  document.querySelectorAll('.dev-name').forEach((el) => {
+    if (reduce || !('IntersectionObserver' in window)) return el.classList.add('on');
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { el.classList.add('on'); io.disconnect(); } }, { threshold: 0.6 });
+    io.observe(el);
+  });
   const clamp = (v) => Math.max(0, Math.min(1, v));
   const ease = (t) => 1 - Math.pow(1 - t, 3);
 
