@@ -3184,3 +3184,26 @@ details.table-view summary { display: flex; align-items: center; }
   }
   .acc-who .small { overflow-wrap: anywhere; }
 }
+
+/* ===== Novidades: selo "novo" no menu e lista agrupada por mês ===== */
+.news-dot { font-style: normal; font-size: .62rem; font-weight: 800; line-height: 1; letter-spacing: .02em; text-transform: uppercase; padding: .2rem .42rem; border-radius: 999px; background: var(--lime); color: var(--on-lime, #0a0a0a); margin-left: .45rem; flex: none; white-space: nowrap; }
+.nav a.active .news-dot { background: #0a0a0a; color: var(--lime); }
+html.side-collapsed .sidebar .nav a { position: relative; }
+html.side-collapsed .sidebar .nav a .news-dot { position: absolute; top: .4rem; right: .5rem; margin: 0; width: 9px; height: 9px; padding: 0; font-size: 0; box-shadow: 0 0 0 2px var(--side-bg, #0a0a0a); }
+.bottom-nav [data-more-menu] { position: relative; }
+.bottom-nav [data-more-menu] .news-dot { position: absolute; top: .2rem; right: calc(50% - 1.5rem); margin: 0; width: 9px; height: 9px; padding: 0; font-size: 0; }
+.more-grid a { position: relative; }
+.more-grid b .news-dot { position: absolute; top: .8rem; right: .8rem; margin: 0; }
+.news { display: grid; gap: 1.1rem; max-width: 760px; }
+.news-month .card-head h3 { text-transform: capitalize; }
+.news-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.news-item { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) auto; align-items: baseline; gap: .2rem .75rem; padding: .7rem 0; border-top: 1px solid var(--border); }
+.news-item:first-child { border-top: 0; padding-top: .2rem; }
+.news-item .news-tag { justify-self: start; }
+.news-text { font-size: .95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.news-date { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 520px) {
+  .news-item { grid-template-columns: auto minmax(0, 1fr); }
+  .news-item .news-text { grid-column: 1 / -1; grid-row: 2; }
+  .news-item .news-date { grid-column: 2; grid-row: 1; justify-self: end; }
+}

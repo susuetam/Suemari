@@ -8,3 +8,6 @@ Para economizar o uso do Opus, todo pedido de trabalho segue esta divisão:
 3. **Orquestrador:** confere o resumo do executor (e, se preciso, o diff) e responde ao usuário.
 
 O orquestrador não edita arquivos nem roda comandos longos ele mesmo. Exceções: perguntas que não mexem no código e leituras rápidas para montar o plano.
+
+## Novidades
+A cada mudança que o usuário perceba (novidade ou correção), acrescente uma linha no topo de public/assets/novidades.json, em português simples.

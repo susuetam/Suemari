@@ -24,8 +24,36 @@ const NAV = [
   { key: 'metas', href: '/app/metas', ico: '🎯', label: 'Metas' },
   { key: 'placar', href: '/app/placar', ico: '🏆', label: 'Placar' },
   { key: 'patolino', href: '/app/patolino', ico: '🦆', label: 'Patolino' },
+  { key: 'novidades', href: '/app/novidades', ico: '✨', label: 'Novidades' },
   { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
 ];
+
+// Selo "novo": aparece no menu enquanto a novidade mais recente não foi aberta
+const NEWS_KEY = 'suemari-novidades-visto';
+let newsUnseen = false;
+const newsDot = '<i class="news-dot" aria-label="novidade">novo</i>';
+const readSeen = () => { try { return localStorage.getItem(NEWS_KEY); } catch { return null; } };
+function paintNewsDot() {
+  document.querySelectorAll('.news-dot').forEach((n) => n.remove());
+  if (!newsUnseen) return;
+  document.querySelectorAll('.nav a[data-nav="novidades"] .n-label').forEach((l) => l.insertAdjacentHTML('afterend', newsDot));
+  const more = document.querySelector('[data-more-menu]');
+  if (more) more.insertAdjacentHTML('beforeend', newsDot);
+}
+export function markNewsSeen(id) {
+  if (!id) return;
+  try { localStorage.setItem(NEWS_KEY, id); } catch { /* ok */ }
+  newsUnseen = false;
+  paintNewsDot();
+}
+async function initNewsBadge() {
+  try {
+    const r = await fetch('/assets/novidades.json');
+    const latest = (await r.json())?.entries?.[0]?.id;
+    newsUnseen = !!latest && latest !== readSeen() && !location.pathname.startsWith('/app/novidades');
+  } catch { newsUnseen = false; }
+  paintNewsDot();
+}
 
 const privacyBtn = () => `<button class="theme-btn privacy-btn" type="button" data-privacy-toggle aria-pressed="false" aria-label="Esconder valores" title="Esconder valores"><span data-eye="on">${EYE_ICON}</span><span data-eye="off" hidden>${EYE_OFF_ICON}</span></button>`;
 
@@ -38,7 +66,7 @@ function openMore() {
   const { root, close } = modal({
     title: 'Mais',
     size: 'sm',
-    body: `<nav class="more-grid" aria-label="Mais telas">${items.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${document.querySelector(`.nav a[data-nav="${n.key}"].active`) ? 'on' : ''}"><span class="mg-ico" aria-hidden="true">${n.ico}</span><b>${esc(navLabel(n))}</b><small>${esc(MORE_HINT[n.key] || '')}</small></a>`).join('')}</nav>`,
+    body: `<nav class="more-grid" aria-label="Mais telas">${items.map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${document.querySelector(`.nav a[data-nav="${n.key}"].active`) ? 'on' : ''}"><span class="mg-ico" aria-hidden="true">${n.ico}</span><b>${esc(navLabel(n))}${n.key === 'novidades' && newsUnseen ? newsDot : ''}</b><small>${esc(MORE_HINT[n.key] || '')}</small></a>`).join('')}</nav>`,
   });
   root.querySelector('.more-grid').addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
 }
@@ -46,6 +74,7 @@ const MORE_HINT = {
   relatorios: 'Para onde foi o dinheiro',
   placar: 'Pontos, nível e medalhas',
   patolino: 'Seu pato e o chat',
+  novidades: 'O que mudou no app',
   ajustes: 'Perfil, tamanho da tela, notificações',
 };
 
@@ -187,6 +216,7 @@ export async function mountPage(opts) {
     mountMarquee();
     mountTxFocus();
     initPrivacy();
+    initNewsBadge();
   };
 
   // Abre na hora com a cópia da sessão e atualiza em segundo plano
