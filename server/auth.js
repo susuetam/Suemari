@@ -73,9 +73,39 @@ function accessCodeOk(code) {
   if (a?.hash) return safeEqual(crypto.scryptSync(c.toLowerCase(), a.salt, 32).toString('hex'), a.hash);
   return !!setupCode && safeEqual(c, setupCode);
 }
+// Chave da cópia cifrada do código (para o administrador poder rever o código no app).
+function codeKey() {
+  const secret = process.env.SUEMARI_CODE_KEY || process.env.SUEMARI_DB_SECRET;
+  if (secret) return crypto.createHash('sha256').update('suemari:access-code:' + secret).digest();
+  const dir = store.dir();
+  dir.security ||= {};
+  if (!dir.security.codeKey) dir.security.codeKey = crypto.randomBytes(32).toString('hex');
+  return crypto.createHash('sha256').update('suemari:access-code:' + dir.security.codeKey).digest();
+}
+function encryptCode(code) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', codeKey(), iv);
+  const data = Buffer.concat([c.update(code, 'utf8'), c.final()]);
+  return { iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') };
+}
 function setAccessCode(code, by) {
   const salt = crypto.randomBytes(16).toString('hex');
-  store.dir().access = { salt, hash: crypto.scryptSync(String(code).trim().toLowerCase(), salt, 32).toString('hex'), updatedAt: new Date().toISOString(), by };
+  const typed = String(code).trim();
+  store.dir().access = { salt, hash: crypto.scryptSync(typed.toLowerCase(), salt, 32).toString('hex'), enc: encryptCode(typed), updatedAt: new Date().toISOString(), by };
+}
+function revealAccessCode() {
+  const a = store.dir()?.access;
+  if (a?.enc) {
+    try {
+      const d = crypto.createDecipheriv('aes-256-gcm', codeKey(), Buffer.from(a.enc.iv, 'base64'));
+      d.setAuthTag(Buffer.from(a.enc.tag, 'base64'));
+      const code = Buffer.concat([d.update(Buffer.from(a.enc.data, 'base64')), d.final()]).toString('utf8');
+      return { code, source: 'app' };
+    } catch { return { code: null, source: 'locked' }; }
+  }
+  if (a?.hash) return { code: null, source: 'locked' };
+  if (setupCode) return { code: setupCode, source: 'env' };
+  return { code: null, source: 'none' };
 }
 const hasAccessCode = () => !!(store.dir()?.access?.hash || setupCode);
 
@@ -158,6 +188,7 @@ module.exports = {
   destroyAllSessions,
   accessCodeOk,
   setAccessCode,
+  revealAccessCode,
   hasAccessCode,
   isAdmin,
 };

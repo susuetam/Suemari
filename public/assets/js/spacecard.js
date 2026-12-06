@@ -90,9 +90,14 @@ async function paintAdmin(el) {
         <div><b class="num">${a.stats.casal}</b><small>casais</small></div>
         <div><b class="num">${a.stats.pending}</b><small>convites</small></div>
       </div>
+      <div class="code-vault" data-vault>
+        <div class="cv-head"><span class="cv-lock" aria-hidden="true">🔒</span><div><b>Código de acesso atual</b><small class="muted" data-cv-sub>Guardado no cofre. Só aparece depois de confirmar a sua senha.</small></div></div>
+        <div class="cv-slots" data-cv-slots aria-live="polite">${'<span class="cv-slot">•</span>'.repeat(6)}</div>
+        <div class="cv-acts">${a.code.revealable ? '<button type="button" class="btn btn-soft" data-cv-open>👁️ Ver código</button>' : '<span class="hint">Este código foi criado antes do cofre existir e só foi guardado embaralhado. Troque por um novo abaixo para poder vê-lo aqui.</span>'}</div>
+      </div>
       <form class="stack" data-adm-code novalidate style="gap:.5rem;margin-top:1rem">
         <label class="label" for="adm-code">Código de acesso para criar conta</label>
-        <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo para trocar' : 'novo código'}"><button class="btn btn-primary" type="submit">Trocar</button></div>
+        <div class="sp-invite"><input class="input" id="adm-code" name="code" minlength="6" maxlength="40" autocomplete="off" placeholder="${a.code.set ? 'definido · digite um novo para trocar' : 'novo código'}"><button type="button" class="btn btn-soft" data-adm-dice title="Sugerir um código" aria-label="Sugerir um código">🎲</button><button class="btn btn-primary" type="submit">Trocar</button></div>
         <span class="hint">${a.code.set ? `Trocado em ${esc(dateLabel(a.code.updatedAt.slice(0, 10)))}. O código antigo para de valer na hora.` : 'Ainda vale o código da configuração do servidor. Defina um aqui para controlar pelo app.'} Maiúsculas e minúsculas não fazem diferença.</span>
       </form>
       <details class="sp-more"><summary>Contas (${a.accounts.length})</summary>
@@ -101,6 +106,124 @@ async function paintAdmin(el) {
       </details>
       <div id="adm-link"></div>`;
   } catch (err) { box.innerHTML = `<p class="small muted">${esc(err.message)}</p>`; }
+}
+
+const DICE_WORDS = ['pato', 'cofre', 'moeda', 'porquinho', 'tesouro', 'sorte', 'brisa', 'caju'];
+function suggestCode() {
+  const r = new Uint32Array(5);
+  crypto.getRandomValues(r);
+  const word = DICE_WORDS[r[0] % DICE_WORDS.length];
+  const digits = Array.from(r.slice(1), (n) => n % 10).join('');
+  return `${word}-${digits}`;
+}
+
+const VAULT_SECONDS = 30;
+let vaultStop = null; // fecha o cofre aberto (se houver)
+
+function vaultDialog(el) {
+  const { root, close } = modal({
+    title: '🔐 Abrir o cofre',
+    size: 'sm',
+    body: `<p class="small">Confirme que é você para ver o código.</p>
+      <div class="field"><label for="cv-pass">Sua senha</label><input class="input" id="cv-pass" type="password" autocomplete="current-password"></div>
+      <p class="hint" id="cv-err" style="color:var(--bad);font-weight:700"></p>`,
+    foot: '<button class="btn btn-soft" data-close>Cancelar</button><button class="btn btn-primary" data-cv-go>Abrir cofre</button>',
+  });
+  const input = root.querySelector('#cv-pass');
+  const go = root.querySelector('[data-cv-go]');
+  const submit = async () => {
+    if (go.disabled) return;
+    go.disabled = true;
+    try {
+      const r = await api('/api/admin/code/reveal', { method: 'POST', body: { password: input.value } });
+      input.value = '';
+      close();
+      revealVault(el, r);
+    } catch (err) { go.disabled = false; root.querySelector('#cv-err').textContent = err.message; shake(root.querySelector('.modal-body')); }
+  };
+  go.addEventListener('click', submit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  input.focus();
+}
+
+function revealVault(el, r) {
+  let code = r.code;
+  if (code == null) {
+    toast(r.source === 'env' || r.source === 'none' ? 'Não há código para mostrar.' : 'Este código não pode ser mostrado. Troque por um novo para poder vê-lo aqui.', { emoji: '🔒' });
+    return;
+  }
+  const vault = el.querySelector('[data-vault]');
+  if (!vault) { code = null; return; }
+  if (vaultStop) vaultStop();
+  const slots = vault.querySelector('[data-cv-slots]');
+  const sub = vault.querySelector('[data-cv-sub]');
+  const lock = vault.querySelector('.cv-lock');
+  const acts = vault.querySelector('.cv-acts');
+  const head = vault.querySelector('.cv-head');
+  const closedSub = sub.textContent;
+  const closedActs = acts.innerHTML;
+  const closedSlots = slots.innerHTML;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion');
+  const timers = [];
+  const chars = [...code];
+
+  slots.innerHTML = chars.map(() => '<span class="cv-slot">•</span>').join('');
+  const cells = [...slots.children];
+  chars.forEach((ch, i) => {
+    const cell = cells[i];
+    if (reduce) { cell.textContent = ch; cell.classList.add('is-set'); return; }
+    const spin = setInterval(() => { cell.textContent = String(Math.floor(Math.random() * 10)); }, 55);
+    const stop = setTimeout(() => { clearInterval(spin); cell.textContent = ch; cell.classList.add('is-set'); }, 350 + 90 * i);
+    timers.push(() => { clearInterval(spin); clearTimeout(stop); });
+  });
+  lock.textContent = '🔓';
+  vault.classList.add('is-open');
+  sub.textContent = `Visível por ${VAULT_SECONDS} s · ${r.source === 'env' ? 'configuração do servidor' : 'definido no app'}`;
+  acts.innerHTML = '<button type="button" class="btn btn-soft" data-cv-copy>📋 Copiar</button><button type="button" class="btn btn-soft" data-cv-wa>💬 Enviar no WhatsApp</button><button type="button" class="btn btn-soft" data-cv-hide>🙈 Esconder</button>';
+
+  const C = 2 * Math.PI * 9;
+  head.insertAdjacentHTML('beforeend', `<svg class="cv-timer" viewBox="0 0 24 24" aria-hidden="true"><circle class="cv-track" cx="12" cy="12" r="9"/><circle class="cv-run" cx="12" cy="12" r="9" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="0"/></svg>`);
+  const ring = head.querySelector('.cv-run');
+  if (!reduce) requestAnimationFrame(() => requestAnimationFrame(() => ring?.setAttribute('stroke-dashoffset', C.toFixed(2))));
+
+  let done = false;
+  const hide = () => {
+    if (done) return;
+    done = true;
+    timers.forEach((f) => f());
+    clearTimeout(end);
+    clearInterval(watch);
+    document.removeEventListener('visibilitychange', onVis);
+    vault.removeEventListener('click', onClick);
+    vaultStop = null;
+    code = null;
+    chars.length = 0;
+    if (vault.isConnected) {
+      head.querySelector('.cv-timer')?.remove();
+      slots.innerHTML = closedSlots;
+      lock.textContent = '🔒';
+      vault.classList.remove('is-open');
+      sub.textContent = closedSub;
+      acts.innerHTML = closedActs;
+    }
+  };
+  const onVis = () => { if (document.hidden) hide(); };
+  const onClick = async (e) => {
+    if (e.target.closest('[data-cv-hide]')) return hide();
+    if (e.target.closest('[data-cv-copy]') && code) {
+      try { await navigator.clipboard.writeText(code); toast('Código copiado!', { emoji: '📋' }); } catch (err) { toastError(err); }
+      return;
+    }
+    if (e.target.closest('[data-cv-wa]') && code) {
+      const msg = `Oi! Use o código ${code} para criar sua conta no Suemari: ${location.origin}/login`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+  };
+  const end = setTimeout(hide, VAULT_SECONDS * 1000);
+  const watch = setInterval(() => { if (!vault.isConnected) hide(); }, 1000);
+  document.addEventListener('visibilitychange', onVis);
+  vault.addEventListener('click', onClick);
+  vaultStop = hide;
 }
 
 function leaveDialog() {
@@ -171,6 +294,8 @@ export function bindSpaceCard(el, rerender) {
       try { const r = await api('/api/space/invite', { method: 'DELETE' }); setSpace(r.space); rerender(); toast('Convite cancelado.', { emoji: '↩️' }); } catch (err) { toastError(err); }
       return;
     }
+    if (e.target.closest('[data-cv-open]')) return vaultDialog(el);
+    if (e.target.closest('[data-adm-dice]')) { const i = el.querySelector('#adm-code'); if (i) { i.value = suggestCode(); i.focus(); } return; }
     if (e.target.closest('[data-sp-leave]')) return leaveDialog();
     if (e.target.closest('[data-sp-delete]')) return deleteDialog();
     const ad = e.target.closest('[data-adm-del]');

@@ -3121,3 +3121,20 @@ html.lg-on .sidebar { -webkit-backdrop-filter: url(#lg-glass) blur(8px) saturate
   .bottom-nav { box-shadow: var(--glass-shadow), var(--lg-edge); }
   html.lg-on .bottom-nav { -webkit-backdrop-filter: url(#lg-glass) blur(6px) saturate(2); backdrop-filter: url(#lg-glass) blur(6px) saturate(2); }
 }
+
+/* ---------- cofre do código de acesso (Ajustes → Administração) ---------- */
+.code-vault { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: .8rem; margin-top: 1rem; }
+.cv-head { display: flex; align-items: center; gap: .7rem; }
+.cv-head > div { display: grid; flex: 1; min-width: 0; }
+.cv-lock { font-size: 1.6rem; display: inline-block; transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+.code-vault.is-open .cv-lock { transform: scale(1.18) rotate(-8deg); }
+.cv-slots { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; }
+.cv-slot { min-width: 2.2rem; height: 2.8rem; display: grid; place-items: center; font: 800 1.4rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; border-radius: 12px; background: var(--paper); border: 1px solid var(--border); color: var(--muted); }
+.cv-slot.is-set { color: var(--ink); background: var(--lime); border-color: var(--lime); animation: cv-pop .35s cubic-bezier(.22, 1, .36, 1); }
+@keyframes cv-pop { 0% { transform: scale(.82); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.cv-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cv-timer { width: 24px; height: 24px; flex: none; transform: rotate(-90deg); }
+.cv-timer circle { fill: none; stroke-width: 3; }
+.cv-timer .cv-track { stroke: var(--border); }
+.cv-timer .cv-run { stroke: var(--muted); stroke-linecap: round; transition: stroke-dashoffset 30s linear; }
+@media (prefers-reduced-motion: reduce) { .cv-slot, .cv-lock, .cv-timer circle { transition: none; animation: none; } }

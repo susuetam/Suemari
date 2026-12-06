@@ -322,7 +322,7 @@ async function routes(ctx, session, HttpError) {
       if (method === 'GET' && path === '/api/admin') {
         const spaces = Object.values(dir.spaces);
         return {
-          code: { set: !!dir.access?.hash, fromEnv: !dir.access?.hash && auth.hasAccessCode(), updatedAt: dir.access?.updatedAt || null },
+          code: { set: !!dir.access?.hash, fromEnv: !dir.access?.hash && auth.hasAccessCode(), revealable: !!dir.access?.enc || (!dir.access?.hash && auth.hasAccessCode()), updatedAt: dir.access?.updatedAt || null },
           stats: { accounts: Object.keys(dir.accounts).length, solo: spaces.filter((s) => s.members.length === 1 && s.mode !== 'casal').length, casal: spaces.filter((s) => s.members.length === 2).length, pending: Object.values(dir.invites).filter((i) => i.exp > Date.now()).length },
           accounts: Object.values(dir.accounts)
             .map((a) => ({ email: a.email, name: a.name, avatar: a.avatar, color: a.color || 'sue', mode: dir.spaces[a.spaceId]?.members.length >= 2 ? 'casal' : dir.spaces[a.spaceId]?.mode || 'novo', createdAt: a.createdAt }))
@@ -335,6 +335,15 @@ async function routes(ctx, session, HttpError) {
         auth.setAccessCode(code, session.email);
         await store.save();
         return { ok: true };
+      }
+      if (method === 'POST' && path === '/api/admin/code/reveal') {
+        const a = dir.accounts[session.email];
+        const key = `reveal|${session.email}`;
+        if (auth.limited(key)) throw httpError(429, 'Muitas tentativas. Espere 15 minutos.');
+        if (!body.password || !auth.verifyPassword(String(body.password), a.pass)) { await auth.fail(key); throw httpError(401, 'Senha incorreta.'); }
+        auth.clearFails(key);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        return { ...auth.revealAccessCode(), updatedAt: dir.access?.updatedAt || null };
       }
       const del = path.match(/^\/api\/admin\/accounts\/([^/]+)$/);
       if (method === 'DELETE' && del) {
