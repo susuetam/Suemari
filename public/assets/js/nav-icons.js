@@ -1,9 +1,9 @@
 // Ícones do menu (barra inferior, tela "Mais" e barra lateral).
-// Mesma pegada do ícone de tema (THEME_ICON): SVG 24x24, traço currentColor de 2px com pontas redondas
+// Mesma pegada do ícone de tema (THEME_ICON): SVG 24x24, traço currentColor de 1.6px com pontas redondas
 // e UM detalhe preenchido na cor de destaque (classe `acc`). Sem contorno escuro.
 // A cor do detalhe vem do CSS (--nico-acc) e a animação também (bloco "Ícones do menu" em app.css):
 // cada parte que se mexe tem uma classe própria (door, bar, knob, spark…).
-const svg = (key, body) => `<svg class="nico nico-${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const svg = (key, body) => `<svg class="nico nico-${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const NAV_ICON = {
   // casinha: telhado + corpo, porta no destaque
@@ -28,9 +28,9 @@ export const NAV_ICON = {
   // três barras de alturas diferentes (a mais alta no destaque) sobre uma linha de base
   relatorios: svg('relatorios',
     '<path class="base" d="M3 20.5h18"/>'
-    + '<rect class="bar b1" x="3.25" y="12.5" width="3.5" height="8" rx="1"/>'
-    + '<rect class="acc bar b2" x="10.25" y="3.5" width="3.5" height="17" rx="1"/>'
-    + '<rect class="bar b3" x="17.25" y="8.5" width="3.5" height="12" rx="1"/>'),
+    + '<rect class="bar b1" x="3.3" y="12.5" width="3" height="8" rx="1"/>'
+    + '<rect class="acc bar b2" x="10.5" y="3.5" width="3" height="17" rx="1"/>'
+    + '<rect class="bar b3" x="17.7" y="8.5" width="3" height="12" rx="1"/>'),
 
   // alvo: dois círculos e o centro no destaque
   metas: svg('metas',
@@ -49,7 +49,7 @@ export const NAV_ICON = {
   patolino: svg('patolino',
     '<g class="duck"><g transform="translate(-1.6 .2)"><path class="duck-body" d="M2.8 9.6Q6.8 10.2 11.8 9.9A4.6 4.6 0 1 1 18.6 9.9C20.6 11 21.6 13.2 21 15.6 20.2 19 16.5 20.8 12.4 20.8 7 20.8 3.8 18 3.8 14.6 3.8 12.6 3.4 11 2.8 9.6Z"/>'
     + '<path class="wing" d="M8 13.6c0 2.1 1.7 3.5 3.8 3.5"/>'
-    + '<path class="acc beak" d="M20.2 5.3 23.8 7.1 20.2 8.9z"/>'
+    + '<path class="acc beak" d="M20 4.7 24.4 6.9 20 9.1z"/>'
     + '<circle class="eye" cx="16.2" cy="6.1" r="1" fill="currentColor" stroke="none"/></g></g>'),
 
   // estrela de 4 pontas (destaque) + 2 faíscas

@@ -3291,7 +3291,7 @@ html[data-theme="dark"] .casa-room { --shelf: #8a6538; --shelf-edge: #5f4425; }
 
 /* =====================================================================
    Ícones do menu (barra inferior, tela "Mais", barra lateral)
-   SVG 24x24 no estilo do ícone de tema: traço currentColor de 2px + um detalhe `.acc` na cor de destaque.
+   SVG 24x24 no estilo do ícone de tema: traço currentColor de 1.6px + um detalhe `.acc` na cor de destaque.
    Só transform / opacity / stroke-dashoffset animam (nada de layout).
    - ao carregar a página, o ícone da aba ATIVA toca uma animação curta (uma vez, <= 600ms);
    - no hover (só mouse) e no toque (:active) o ícone faz uma versão leve, por transição;
@@ -3304,8 +3304,8 @@ html[data-theme="dark"] { --nico-acc: var(--lime); --nico-acc-stroke: var(--lime
 .nico { display: block; overflow: visible; flex: none; }
 .nico * { transform-box: fill-box; transform-origin: center; }
 .nico .acc { fill: var(--nico-acc); stroke: var(--nico-acc-stroke); }
-.nico .acc.star { stroke-width: 1; }
-.nico .acc.beak { stroke-width: 1.3; }
+.nico .acc.star { stroke-width: .8; }
+.nico .acc.beak { stroke-width: 1.05; }
 /* sobre a pílula lime (aba ativa) o ícone todo fica quase preto: o detalhe vira traço sólido */
 :is(.nav a, .bottom-nav :is(a, button)).active .nico { --nico-acc: currentColor; --nico-acc-stroke: currentColor; }
 
