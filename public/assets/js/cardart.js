@@ -7,7 +7,7 @@ export const LOOK = {
   itau: {
     name: 'Itaú', tier: 'platinum',
     grad: 'linear-gradient(140deg,#ff8a2a 0%,#ff6a00 38%,#ec5300 70%,#c94400 100%)',
-    glow: 'rgba(255,110,20,.55)', ink: '#fff', accent: '#0a2f8f',
+    glow: 'rgba(255,110,20,.55)', ink: '#2a1100', accent: '#0a2f8f',
   },
   picpay: {
     name: 'PicPay', tier: 'platinum',
@@ -21,11 +21,12 @@ export const LOOK = {
   },
 };
 
-const CHIP = `<svg class="ca-chip" viewBox="0 0 50 38" aria-hidden="true">
-  <defs><linearGradient id="chipg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".45" stop-color="#c9c9c9"/><stop offset="1" stop-color="#9d9d9d"/></linearGradient></defs>
-  <rect x=".5" y=".5" width="49" height="37" rx="7" fill="url(#chipg)" stroke="#8a8a8a" stroke-width=".8"/>
+let chipSeq = 0;
+const chip = () => { const id = `chipg-${++chipSeq}`; return `<svg class="ca-chip" viewBox="0 0 50 38" aria-hidden="true">
+  <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".45" stop-color="#c9c9c9"/><stop offset="1" stop-color="#9d9d9d"/></linearGradient></defs>
+  <rect x=".5" y=".5" width="49" height="37" rx="7" fill="url(#${id})" stroke="#8a8a8a" stroke-width=".8"/>
   <path d="M17 .5v11.5H.5M17 37.5V26H.5M33 .5v11.5h16.5M33 37.5V26h16.5M17 12h16v14H17z" fill="none" stroke="#7d7d7d" stroke-width="1.1"/>
-</svg>`;
+</svg>`; };
 
 const WAVE = `<svg class="ca-contactless" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
   <path d="M7 8.5a6 6 0 0 1 0 7"/><path d="M10.5 6a10 10 0 0 1 0 12"/><path d="M14 3.5a14 14 0 0 1 0 17"/></svg>`;
@@ -36,7 +37,12 @@ function shade(hex, f) {
   const ch = (v) => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
   return `#${[n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('')}`;
 }
-function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+// Luminância relativa (WCAG): decide se o texto do cartão deve ser escuro ou branco.
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
 /** Visual do cartão: banco conhecido (LOOK) ou um degradê a partir da cor escolhida. */
 export function lookOf(key) {
   const c = state.cards?.[key] || {};
@@ -44,7 +50,7 @@ export function lookOf(key) {
   const base = LOOK[key] || (c.bank && LOOK[c.bank]);
   if (base && !c.color) return { ...base, name: c.label && !LOOK[key] ? c.label : base.name, short: LOOK[key] ? base.short : undefined, brand: LOOK[key] ? base.brand : undefined, sub: LOOK[key] ? base.sub : undefined };
   const color = c.color || meta.color || '#5b6472';
-  const light = lum(color) > 0.62;
+  const light = lum(color) > 0.18; // abaixo disso o branco não chega a 4,5:1
   return {
     name: c.label || meta.label || 'Cartão', tier: '',
     grad: `linear-gradient(140deg,${shade(color, 0.28)} 0%,${color} 42%,${shade(color, -0.18)} 74%,${shade(color, -0.34)} 100%)`,
@@ -80,7 +86,7 @@ export function cardArt(key, { owner, mini = false } = {}) {
       <circle cx="355" cy="-10" r="120" />
     </svg>
     <div class="ca-top"><span class="ca-brand">${esc(L.brand || L.name)}${L.sub ? `<small>${esc(L.sub)}</small>` : ''}</span>${WAVE}</div>
-    <div class="ca-mid">${CHIP}<span class="ca-tier">${L.tier}</span></div>
+    <div class="ca-mid">${chip()}<span class="ca-tier">${L.tier}</span></div>
     <div class="ca-num">••••  ••••  ••••  ••••</div>
     <div class="ca-bottom">
       <div class="ca-holder">${ow ? `${ownerAvatars(ow)}<span><small>Titular</small><b>${esc(ow.label.toUpperCase())}</b></span>` : '<span><small>Titular</small><b class="ca-none">DEFINIR DONO</b></span>'}</div>

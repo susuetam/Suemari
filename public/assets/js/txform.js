@@ -3,7 +3,7 @@ import { pickImage } from './scan.js';
 import { state, isCouple, createTx, updateTx, setMonthAmount, skipMonth, ownerInfo, method as methodInfo } from './store.js';
 import { brandIcon, merchantBrand } from './brands.js';
 import { budgetSnapshot, budgetCrossings } from './patotips.js';
-import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm } from './fmt.js';
+import { esc, money, parseMoney, centsToInput, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, sameDayIn, norm, localTime } from './fmt.js';
 import { modal, toast, toastError, pointsPop, confetti, $, $$ } from './ui.js';
 import { cardInvoiceDue, isMonthly } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
@@ -61,8 +61,8 @@ function defaultCardDue(purchaseDate, cardKey) {
 /**
  * @param {{kind?:'expense'|'income', tx?:object, duplicate?:boolean, onSaved?:Function}} opts
  */
-const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const createdHHMM = (iso) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const nowHHMM = () => localTime();
+const createdHHMM = (iso) => localTime(iso);
 
 export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicate = false, preset = null, onSaved } = {}) {
   const editing = !!tx && !duplicate;

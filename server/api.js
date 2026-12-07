@@ -107,6 +107,10 @@ async function authRoutes(ctx) {
 
   if (method === 'POST' && path === '/api/auth/check') {
     guardIp();
+    // toda chamada conta (não só as falhas): impede varrer e-mails para descobrir quem tem conta
+    const chkKey = `chk|${ip}`;
+    if (auth.limited(chkKey, 30)) throw new HttpError(429, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
+    await auth.fail(chkKey);
     const email = auth.normalizeEmail(body.email);
     if (!v.isEmail(email)) throw new HttpError(400, 'Digite um e-mail válido.');
     const a = dir.accounts[email];

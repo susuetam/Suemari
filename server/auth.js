@@ -110,11 +110,18 @@ function revealAccessCode() {
 const hasAccessCode = () => !!(store.dir()?.access?.hash || setupCode);
 
 // ---------- administradores ----------
-// SUEMARI_ADMINS=email1,email2 (padrão: quem já estava no espaço original)
+// SUEMARI_ADMINS=email1,email2 manda. Sem ela, vale a lista `dir.admins`, criada UMA vez com
+// quem estava no espaço original (main) e que não muda quando alguém sai ou entra no main.
+function ensureAdmins() {
+  const dir = store.dir();
+  if (!dir) return [];
+  if (!Array.isArray(dir.admins)) dir.admins = [...(dir.spaces?.main?.members || [])];
+  return dir.admins;
+}
 function isAdmin(email) {
   const env = String(process.env.SUEMARI_ADMINS || '').split(',').map(normalizeEmail).filter(Boolean);
   if (env.length) return env.includes(email);
-  return !!store.dir()?.spaces?.main?.members?.includes(email);
+  return ensureAdmins().includes(email);
 }
 
 // ---------- sessões ----------
@@ -131,7 +138,12 @@ function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) {
+      const raw = part.slice(i + 1).trim();
+      let v = raw;
+      try { v = decodeURIComponent(raw); } catch { /* mantém o valor cru */ }
+      out[part.slice(0, i).trim()] = v;
+    }
   }
   return out;
 }
@@ -191,4 +203,5 @@ module.exports = {
   revealAccessCode,
   hasAccessCode,
   isAdmin,
+  ensureAdmins,
 };

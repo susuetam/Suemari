@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Suemari · suas finanças viraram um jogo, sozinho ou a dois">
   <meta property="og:description" content="Gastos, cartões, contas, metas e um pato de estimação. Use no modo Solo ou convide alguém para o modo Casal.">
@@ -10,7 +10,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="627">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#f5f6f0">
   <title>Suemari · suas finanças, sozinho ou a dois</title>
   <meta name="description" content="Suemari: organize gastos, cartões e contas, bata metas e transforme economia num jogo. Sozinho no modo Solo ou a dois no modo Casal.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -20,7 +20,7 @@
   <meta name="apple-mobile-web-app-title" content="Suemari">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..900&display=swap">
@@ -28,6 +28,14 @@
   <script src="/assets/js/liquid-glass.js" defer></script>
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/landing.css?v=20261206">
+  <noscript><style>
+    /* sem JavaScript nada anima: tudo aparece no estado final */
+    .hero-lead, .hero-cta, .hero-phone, .duo-copy p, .duo-modes, .pills li, .lp-game .phone, .dc, .pato-copy, .pato-bub, .split .w, [data-rise], .fc { opacity: 1 !important; transform: none !important; translate: none !important; filter: none !important; animation: none !important; }
+    .st { grid-area: auto; opacity: 1; transform: none; filter: none; pointer-events: auto; }
+    .pato-card { clip-path: none !important; }
+    .steps-line::before { transform: none !important; }
+    .links path { stroke-dashoffset: 0 !important; }
+  </style></noscript>
   <!-- preload:start -->
   <link rel="modulepreload" href="/assets/js/glyphs.js">
   <link rel="modulepreload" href="/assets/js/pet.js">
@@ -53,7 +61,6 @@
   <!-- 1. HERO -->
   <section class="lp-hero" data-scroll="hero" data-bg="#f5f6f0">
     <div class="hero-copy">
-      <p class="lp-eyebrow"><i></i> Por convite · Solo ou a dois</p>
       <h1 class="split" data-split>Suas finanças viraram <span class="hl">um jogo</span></h1>
       <p class="hero-lead">Lance gastos em segundos, saiba o que vence esta semana e dispute quem economiza mais no iFood. Sem planilha, sem sermão.</p>
       <div class="hero-cta">
@@ -85,7 +92,6 @@
   <section class="lp-story" id="historia" data-scroll="story" data-steps="3" data-bg="#c6f432">
     <div class="story-pin">
       <div class="story-text">
-        <p class="lp-eyebrow dark"><i></i> <span data-step-count>1</span> de 3</p>
         <div class="st-slides">
           <article class="st on"><h2>Lance em segundos</h2><p>Valor, onde foi e pronto. O app reconhece a loja, sugere a categoria e até lê a nota fiscal pela foto.</p></article>
           <article class="st"><h2>Saiba o que vence</h2><p>Luz, aluguel, internet: as contas aparecem por urgência. Pagou em dia, ganhou ponto.</p></article>
@@ -215,7 +221,6 @@
   <!-- 8. RODAPÉ (linha verde se desenhando) -->
   <footer class="lp-foot" data-scroll="foot" data-bg="#111110">
     <div class="foot-cta">
-      <p class="lp-eyebrow"><i></i> Bora começar</p>
       <h2 class="split center" data-split>Seu mês vira jogo hoje</h2>
     </div>
     <div class="foot-cards">

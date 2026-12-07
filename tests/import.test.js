@@ -53,3 +53,25 @@ test('IA: resultado é limpo antes de chegar na tela', () => {
   assert.equal(items.length, 1);
   assert.equal(items[0].amountCents, 4590);
 });
+
+test('data sem ano nunca fica no futuro (ex.: 28/12 lido em janeiro)', async () => {
+  const { pastDate } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'assets', 'js', 'fmt.js')).href);
+  assert.equal(pastDate('2027-12-28', '2027-01-05'), '2026-12-28');
+  assert.equal(pastDate('2027-01-04', '2027-01-05'), '2027-01-04');
+  assert.equal(pastDate('2027-01-05', '2027-01-05'), '2027-01-05');
+  assert.equal(pastDate('2028-02-29', '2028-01-10'), '2027-02-28');
+});
+
+test('data e hora no fuso de São Paulo', async () => {
+  const { localDate, localTime } = await import(pathToFileURL(path.join(__dirname, '..', 'public', 'assets', 'js', 'fmt.js')).href);
+  assert.equal(localDate('2026-12-07T02:30:00Z'), '2026-12-06');
+  assert.equal(localTime('2026-12-07T02:30:00Z'), '23:30');
+  assert.equal(localTime('2026-12-07T03:05:00Z'), '00:05');
+});
+
+test('PUT de cartão: limite omitido não altera o limite', () => {
+  const { cardSettings } = require('../server/validate');
+  assert.equal('limitCents' in cardSettings({ closingDay: 5, dueDay: 12 }), false);
+  assert.equal(cardSettings({ closingDay: 5, dueDay: 12, limit: null }).limitCents, null);
+  assert.equal(cardSettings({ closingDay: 5, dueDay: 12, limit: '1500' }).limitCents, 150000);
+});

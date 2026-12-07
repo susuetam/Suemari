@@ -2,7 +2,7 @@
 import { state, createTxBulk } from './store.js';
 import { api } from './api.js';
 import { $, $$, modal, toast, toastError, confetti } from './ui.js';
-import { esc, money, dateLabel, norm, ymOf, addDays } from './fmt.js';
+import { esc, money, dateLabel, norm, ymOf, addDays, pastDate } from './fmt.js';
 import { cardInvoiceDue } from './domain.js';
 import { merchantMemory, mkey } from './merchants.js';
 import { HINTS, INCOME_HINTS } from './txform.js';
@@ -77,6 +77,7 @@ export function openImporter() {
       const { clean, inst, of } = installmentOf(x.name);
       const r = { id: i, date: x.date, raw: x.name, clean: title(clean || x.name), amountCents: x.amountCents, sign: fromAI ? undefined : x.sign, kind: x.kind || 'expense', inst: x.installment || inst, of: x.installments || of, category: x.category || 'outros', touched: fromAI && !!x.category };
       if (r.date && Number(r.date.slice(0, 4)) > year + 1) r.date = `${year}${r.date.slice(4)}`;
+      r.date = pastDate(r.date, state.today); // "28/12" lido em janeiro é de dezembro passado
       applySource(r);
       if (fromAI && x.merchant && r.kind === 'expense') r.merchant = x.merchant;
       r.noise = isNoise(x.name);

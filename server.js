@@ -130,7 +130,9 @@ async function handleApi(req, res, url) {
   const method = req.method;
   // Ícone oficial de uma loja da lista (público, sem banco, guardado em cache pela CDN)
   if ((method === 'GET' || method === 'HEAD') && url.pathname.startsWith('/api/logo/')) {
-    const r = await logoFor(decodeURIComponent(url.pathname.slice(10)));
+    let key;
+    try { key = decodeURIComponent(url.pathname.slice(10)); } catch { return send(res, 404, '', { 'Content-Type': 'text/plain; charset=utf-8' }); }
+    const r = await logoFor(key);
     if (r.status !== 200) return send(res, 404, '', { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400, s-maxage=604800' });
     return send(res, 200, method === 'HEAD' ? '' : r.buf, {
       'Content-Type': r.type,
@@ -163,7 +165,8 @@ async function handleApi(req, res, url) {
   }
   const body = method === 'GET' ? {} : await readBody(req);
   // na Vercel, x-real-ip / x-vercel-forwarded-for são preenchidos pela própria plataforma (não dá para forjar)
-  const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+  // (x-forwarded-for: vale o ÚLTIMO item, o que o proxy acrescentou; o primeiro vem do cliente e pode ser forjado)
+  const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress;
 
   // Lembrete diário (Cron da Vercel). Só aceita o segredo CRON_SECRET que a própria Vercel envia.
   if (method === 'GET' && url.pathname === '/api/cron/reminders') {
@@ -286,7 +289,8 @@ async function runApi(req, res, url, method, body, ip) {
 }
 
 function serveStatic(req, res, url) {
-  let pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { return send(res, 400, 'Requisição inválida'); }
   pathname = PAGE_ALIASES[pathname] || pathname;
   // /app/historico → /app/historico.html
   if (!path.extname(pathname)) pathname += '.html';

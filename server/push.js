@@ -108,8 +108,16 @@ async function sendTo(email, message) {
 // ---------------------------------------------------------------------------
 // Rotas
 // ---------------------------------------------------------------------------
+// Só serviços de push conhecidos (impede que o servidor seja usado para chamar endereços internos/aleatórios).
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'];
+const PUSH_SUFFIXES = ['.push.apple.com', '.notify.windows.com'];
 const validEndpoint = (u) => {
-  try { const x = new URL(u); return x.protocol === 'https:' && u.length < 1000; } catch { return false; }
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'https:' || String(u).length >= 1000 || x.username || x.password) return false;
+    const h = x.hostname.toLowerCase();
+    return PUSH_HOSTS.includes(h) || PUSH_SUFFIXES.some((s) => h.endsWith(s) && h.length > s.length);
+  } catch { return false; }
 };
 
 async function pushRoutes({ method, path: p, body }, email, HttpError) {
@@ -178,6 +186,7 @@ async function upcoming(db, today, daysBefore) {
   const seen = new Set();
   for (const m of months) {
     for (const b of domain.monthBills(state, m)) {
+      if (b.tx.surpriseUntil && today < b.tx.surpriseUntil) continue;
       if (b.paid || !b.due || b.due > limit || (b.due < today && !b.late)) continue;
       const k = `${b.tx.id}|${b.due}`;
       if (seen.has(k)) continue;
@@ -188,7 +197,7 @@ async function upcoming(db, today, daysBefore) {
   for (const key of Object.keys(db.cards || {})) {
     for (const inv of domain.cardInvoices(state, key, ym, 2)) {
       if (inv.paid || inv.remaining <= 0 || inv.due > limit || inv.due < today) continue;
-      out.push({ key: `fatura|${key}|${inv.ym}`, name: `Fatura ${CARD_NAMES[key] || key}`, cents: inv.remaining, due: inv.due, late: false });
+      out.push({ key: `fatura|${key}|${inv.ym}`, name: `Fatura ${db.cards?.[key]?.label || CARD_NAMES[key] || key}`, cents: inv.remaining, due: inv.due, late: false });
     }
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
@@ -267,7 +276,7 @@ async function notifyPartner(authorEmail, txs) {
   if (!author || !partner || !ps.subs.some((s) => s.email === partner)) return;
   const pref = prefsFor(partner);
   if (!pref.partnerTx) return;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   const list = txs.filter((t) => (t.kind === 'income' ? pref.income : true) && (t.surpriseUntil > today || t.amountCents >= pref.minCents));
   if (!list.length) return;
   const PAY = { pix: 'Pix', debito: 'débito', credito: 'crédito', dinheiro: 'dinheiro', boleto: 'boleto', transferencia: 'transferência', vale: 'vale', pix_auto: 'Pix automático', debito_auto: 'débito automático' };
@@ -295,4 +304,4 @@ module.exports = {
   notifyEvent,
   nameOf,
   short,
-  EVENT_TYPES, pushRoutes, runReminders, sendTo, subscribedEmails, upcoming, encrypt, vapid, b64u, unb64u };
+  EVENT_TYPES, validEndpoint, pushRoutes, runReminders, sendTo, subscribedEmails, upcoming, encrypt, vapid, b64u, unb64u };

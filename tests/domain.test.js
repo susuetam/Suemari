@@ -189,3 +189,12 @@ test('adiantamento abate do cartão nas Despesas, sem mudar o total do mês', as
   card.paidInvoices['2026-12'] = { at: '2026-12-10' };
   assert.equal(cardSplit(state, '2026-11').pending, 0, 'fatura paga: nada falta');
 });
+
+test('parseMoney: ponto de milhar sem vírgula', async () => {
+  const { parseMoney } = await import(pathToFileURL(path.join(__dirname, '../public/assets/js/fmt.js')).href);
+  assert.equal(parseMoney('1.234'), 123400);
+  assert.equal(parseMoney('1.234.567'), 123456700);
+  assert.equal(parseMoney('1234.56'), 123456);
+  assert.equal(parseMoney('12'), 1200);
+  assert.equal(parseMoney('1.234,5'), 123450);
+});

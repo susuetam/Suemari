@@ -16,7 +16,7 @@ export const pct = (x, digits = 0) => `${(x * 100).toLocaleString('pt-BR', { max
 export function parseMoney(s) {
   const t = String(s ?? '').trim().replace(/[R$\s]/g, '');
   if (!t) return NaN;
-  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
   const n = Number(norm);
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }
@@ -61,10 +61,29 @@ export function addDays(d, n) {
   const dt = new Date(Date.UTC(y, m - 1, day + n));
   return dt.toISOString().slice(0, 10);
 }
-/** Data local (navegador) de um ISO completo. */
+const TZ = 'America/Sao_Paulo'; // o servidor também conta o dia em São Paulo
+const partsFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+function spParts(d) {
+  const p = {};
+  for (const x of partsFmt.formatToParts(d)) p[x.type] = x.value;
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour === '24' ? '00' : p.hour}:${p.minute}` };
+}
+/** Data (AAAA-MM-DD) no fuso de São Paulo de um ISO completo. */
 export function localDate(iso) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return spParts(new Date(iso)).date;
+}
+/** Hora (HH:MM) no fuso de São Paulo de um ISO completo (ou de agora). */
+export function localTime(iso) {
+  return spParts(iso ? new Date(iso) : new Date()).time;
+}
+/** Linha de fatura sem ano: se a data caiu depois de hoje, ela é do ano anterior ("28/12" lida em janeiro). */
+export function pastDate(date, today) {
+  if (!date || date <= today) return date;
+  const y = Number(date.slice(0, 4));
+  if (y !== Number(today.slice(0, 4))) return date;
+  let prev = `${y - 1}${date.slice(4)}`;
+  if (prev.endsWith('-02-29')) prev = `${y - 1}-02-28`;
+  return prev;
 }
 
 /** Remove acentos e caixa para buscas ("Ifood" casa com "iFood"). */

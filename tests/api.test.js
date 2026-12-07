@@ -493,6 +493,11 @@ test('conta Solo existente aceita convite e leva os lançamentos', async () => {
   await signup('davi@gmail.com', 'Davi');
   await call('/api/space/mode', { method: 'POST', body: { mode: 'solo' } });
   await call('/api/transactions', { method: 'POST', body: { kind: 'expense', name: 'Barbeiro', category: 'beleza', amount: 40, date: '2026-11-10', owner: 'davi@gmail.com', paymentMethod: 'pix' } });
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/davi', keys: { p256dh: 'p'.repeat(87), auth: 'a'.repeat(22) } };
+  assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: sub } })).status, 200);
+  assert.equal((await call('/api/push/subscribe', { method: 'POST', body: { subscription: { ...sub, endpoint: 'https://push.example.com/x' } } })).status, 400, 'endpoint fora da lista');
+  const daviSpace = await directory((_, d) => d.accounts['davi@gmail.com'].spaceId);
+  await directory((_, d) => { d.invites.pendente = { email: 'zé@gmail.com', spaceId: daviSpace, exp: Date.now() + 1e6, by: 'davi@gmail.com' }; });
   await signup('eva@gmail.com', 'Eva');
   const inv = await call('/api/space/invite', { method: 'POST', body: { email: 'davi@gmail.com' } });
   const token = inv.data.invite.link.split('#')[1];
@@ -508,6 +513,13 @@ test('conta Solo existente aceita convite e leva os lançamentos', async () => {
   const boot = (await call('/api/bootstrap')).data;
   assert.equal(boot.users.length, 2);
   assert.ok(boot.transactions.some((t) => t.name === 'Barbeiro' && t.owner === 'davi@gmail.com'));
+  assert.equal(boot.transactions.filter((t) => t.name === 'Barbeiro').length, 1, 'não duplica');
+  const after = await directory((_, d) => ({ pend: !!d.invites.pendente, sp: d.accounts['davi@gmail.com'].spaceId }));
+  assert.equal(after.pend, false, 'convites pendentes do espaço antigo somem');
+  const subs = await store.withSpace(after.sp, () => store.get().push.subs.filter((x) => x.email === 'davi@gmail.com').length);
+  const oldSubs = await store.withSpace(daviSpace, () => (store.get().push?.subs || []).filter((x) => x.email === 'davi@gmail.com').length);
+  assert.equal(subs, 1, 'aparelho de notificação foi para o casal');
+  assert.equal(oldSubs, 0);
 });
 
 test('desvincular: cada pessoa fica com uma cópia', async () => {

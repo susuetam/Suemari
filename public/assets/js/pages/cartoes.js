@@ -31,7 +31,7 @@ function cardFace(key, role) {
         <span class="cc-glare"></span>
         ${role === 'active' ? `<span class="cc-hint">${flipped ? '' : 'toque para virar'}</span>` : ''}
       </div>
-      <div class="cc-face cc-back" style="background:${look.grad}">
+      <div class="cc-face cc-back" style="background:${look.grad};--cc-ink:${look.ink}">
         <div class="cc-stripe"></div>
         <div class="cc-back-body">
           <div class="cc-row"><span>Disponível</span><b class="cc-big">${c.limitCents ? money(u.available) : '—'}</b></div>

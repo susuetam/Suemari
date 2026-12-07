@@ -141,8 +141,7 @@ Na Vercel os arquivos não são permanentes, então os dados ficam numa tabela d
    | `SUPABASE_URL` | `https://SEU-PROJETO.supabase.co` |
    | `SUPABASE_KEY` | a chave publishable (`sb_publishable_…`) |
    | `SUEMARI_DB_SECRET` | o mesmo segredo do passo 1 |
-   | `SUEMARI_ALLOWED_EMAILS` | os dois e-mails, separados por vírgula |
-   | `SUEMARI_SETUP_CODE` | o código de primeiro acesso |
+      | `SUEMARI_SETUP_CODE` | o código de primeiro acesso |
 
 3. Faça o deploy. O `vercel.json` cuida do resto: arquivos estáticos em `public/`, uma função em `api/index.js` e os cabeçalhos de segurança.
 
@@ -171,13 +170,15 @@ O app não lê `.env` sozinho. Defina as variáveis no ambiente (veja `.env.exam
 |---|---|---|
 | `PORT` | `3000` | Porta do servidor |
 | `HOST` | `127.0.0.1` | `0.0.0.0` para acessar pelo celular na mesma rede |
-| `SUEMARI_ALLOWED_EMAILS` | e-mails de exemplo | Os dois e-mails que podem entrar (`a@x.com,b@y.com`) |
+| `SUEMARI_ALLOWED_EMAILS` | e-mails de exemplo | Só vale para migrar uma instalação antiga e para a demonstração. Qualquer e-mail cria conta com o código de acesso |
 | `SUEMARI_SETUP_CODE` | aleatório | Código fixo de primeiro acesso |
 | `SUEMARI_DATA_DIR` | `./data` | Pasta do `db.json` e dos backups (modo arquivo) |
 | `SUEMARI_SECURE_COOKIE` | `0` | `1` atrás de HTTPS (ligado sozinho na Vercel) |
 | `SUPABASE_URL`, `SUPABASE_KEY` | — | Liga o armazenamento no Supabase |
 | `SUEMARI_DB_SECRET` | — | Segredo da tabela no Supabase |
 | `SUEMARI_DEMO` | — | `1` liga a demonstração pública |
+| `PUBLIC_URL` | `https://suemari.vercel.app` | Endereço público usado nos links de convite e de redefinição de senha (sem barra no final) |
+| `SUEMARI_ADMINS` | quem estava no espaço original | E-mails de administradores, separados por vírgula |
 | `AI_GATEWAY_API_KEY` | — | Chave do Vercel AI Gateway para o chat. Na Vercel, o token OIDC da própria função já serve |
 | `CRON_SECRET` | — | Protege o lembrete diário (a Vercel envia no cabeçalho do Cron) |
 | `SUEMARI_CRON_SECRET` | — | Só para o modo arquivo/local: protege `POST /api/cron/reminders-tick` (cabeçalho `x-cron-secret`). Com Supabase não é necessária (o segredo fica no Vault). Sem segredo, a rota responde 401 |
@@ -289,7 +290,7 @@ JSON com sessão por cookie. Toda rota fora de `/api/auth/*` exige login.
 - **Banco:** as tabelas do Suemari não são acessíveis pela API pública do Supabase; só por funções que exigem o `SUEMARI_DB_SECRET`, liberadas apenas para a chave publishable.
 - **Navegador:** Content Security Policy sem scripts inline, proteção contra path traversal e todo texto escapado antes de ir para a tela.
 - **Dados:** valores sempre em centavos inteiros. Lançamentos surpresa são mascarados no servidor para a outra pessoa.
-- **E-mails:** os e-mails reais não ficam no código, só na variável `SUEMARI_ALLOWED_EMAILS`.
+- **E-mails:** os e-mails reais não ficam no código. Qualquer e-mail cria conta com o código de acesso; `SUEMARI_ALLOWED_EMAILS` só vale para migrar instalação antiga e para a demonstração.
 
 ## Backup
 

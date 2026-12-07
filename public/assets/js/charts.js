@@ -17,15 +17,23 @@ export function hbars(items, { color = 'var(--ink)', total = null, empty = 'Sem 
     .join('')}</div>`;
 }
 
-// cor do texto que dá contraste com o fundo do segmento (fundos claros/"tinta" no escuro ficavam com texto branco sumido)
+// cor do texto que dá contraste com o fundo do segmento (WCAG: escolhe entre branco e #0a0a0a a razão maior, ≥4.5:1)
+const PERSON_HEX = { 'var(--sue)': '#257de0', 'var(--mari)': '#f47230', 'var(--casal)': '#00b894' };
+function lum(hex) {
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
 function onColor(c) {
   if (/var\(--ink\)/.test(c)) return 'var(--paper)';
   if (/var\(--(paper|bg|lime)/.test(c)) return '#141414';
-  const m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(c || '');
+  const m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(PERSON_HEX[c] || c || '');
   if (!m) return '#fff';
   const h = m[1].length === 3 ? m[1].replace(/./g, (x) => x + x) : m[1];
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#141414' : '#fff';
+  const l = lum(h);
+  const white = 1.05 / (l + 0.05);
+  const dark = (l + 0.05) / (lum('0a0a0a') + 0.05);
+  return dark >= white ? '#0a0a0a' : '#fff';
 }
 
 /** Barra 100% empilhada com rótulos: [{label, cents, color}] */
