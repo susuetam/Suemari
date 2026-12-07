@@ -869,9 +869,9 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .duck .foot-l { transform-origin: 89px 176px; }
 .duck .foot-r { transform-origin: 111px 176px; }
 .duck .duck-tail { transform-origin: 150px 134px; animation: tail-wag 2.6s ease-in-out infinite; }
-.duck .xmas-light { animation: xmas-twinkle 1.8s ease-in-out infinite; }
-@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .duck .xmas-light { animation: none; } }
+.duck .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
+@keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .duck .season-twinkle { animation: none; } }
 .duck .duck-eyes { transform-origin: 100px 79px; animation: duck-blink 5.2s infinite; }
 .duck .duck-pupils { transition: transform .18s ease-out; }
 .duck .ex, .duck .beak-open { display: none; }
