@@ -22,10 +22,16 @@ const SLOTS = ['sue', 'mari']; // cores de cada pessoa no app (classes CSS)
 const token = () => crypto.randomBytes(24).toString('base64url');
 const now = () => new Date().toISOString();
 
+/** Endereço público para links de convite/reset. Nunca confia em x-forwarded-host (dá para forjar). */
 function origin(req) {
-  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (/^(localhost|127\.)/.test(host) ? 'http' : 'https');
-  return `${proto}://${host}`;
+  const env = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (env) return env;
+  const host = String(req.headers.host || '').trim();
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) {
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? 'https' : 'http';
+    return `${proto}://${host}`;
+  }
+  return 'https://suemari.vercel.app';
 }
 
 // ---------------------------------------------------------------------------
@@ -34,6 +40,7 @@ function origin(req) {
 /** Cria a conta (e o espaço, ou entra no espaço do convite). Devolve o token da sessão. */
 async function createAccount({ email, name, pass, invite }) {
   const dir = store.dir();
+  auth.ensureAdmins(); // congela a lista de admins antes de qualquer mudança no espaço original
   const avatar = pickAvatar(email);
   let spaceId;
   const legacy = dir.accounts[email];
@@ -205,6 +212,7 @@ async function sendInvite(ctx, session, email) {
 async function routes(ctx, session, HttpError) {
   const { method, path, body } = ctx;
   const dir = store.dir();
+  auth.ensureAdmins(); // fica gravado no próximo save (antes de qualquer mudança de membros)
   const db = store.get();
   const meta = dir.spaces[session.spaceId];
   const wrap = (e) => { if (e.expose) throw new HttpError(e.status, e.message); throw e; };
@@ -262,18 +270,50 @@ async function routes(ctx, session, HttpError) {
       if (inv.email !== session.email) throw httpError(403, `Esse convite é para ${inv.email}. Entre com essa conta para aceitar.`);
       if (inv.spaceId === session.spaceId) throw httpError(409, 'Você já está nesse espaço.');
       if (meta.members.length >= 2) throw httpError(409, 'Você já está num casal. Desvincule antes de aceitar outro convite.');
-      // leva os lançamentos e cartões do Solo para o casal (o espaço Solo fica guardado, sem ninguém)
+      // leva lançamentos, cartões, metas e itens do Cofrinho/Mural do Solo para o casal (o espaço Solo fica guardado, sem ninguém).
+      // Idempotente: o que já existe no destino (mesmo id) é pulado, então repetir não duplica.
       const mine = structuredClone(db);
       const me = mine.users[session.email];
+      const oldSpaceId = session.spaceId;
       const target = await joinSpace(session.email, { name: me.name, avatar: me.avatar }, inv);
       const cardMap = {};
       for (const [k, c] of Object.entries(mine.cards || {})) {
+        if (target.cards[k]?.owner === session.email) { cardMap[k] = k; continue; } // já veio numa tentativa anterior
         const nk = target.cards[k] ? store.id('card') : k;
         cardMap[k] = nk;
         target.cards[nk] = { ...c, owner: session.email };
       }
+      const haveTx = new Set(target.transactions.map((t) => t.id));
       for (const t of mine.transactions) {
+        if (haveTx.has(t.id)) continue;
         target.transactions.push({ ...t, owner: t.owner === 'casal' ? session.email : t.owner, payer: null, card: t.card ? cardMap[t.card] || t.card : t.card });
+      }
+      target.goals ||= [];
+      const haveGoal = new Set(target.goals.map((g) => g.id));
+      for (const g of mine.goals || []) {
+        if (haveGoal.has(g.id)) continue;
+        target.goals.push({ ...g, owner: g.owner === 'casal' ? session.email : g.owner });
+      }
+      if (mine.fun) {
+        target.fun ||= {};
+        for (const k of ['jars', 'wishes', 'notes']) {
+          if (!Array.isArray(mine.fun[k]) || !mine.fun[k].length) continue;
+          target.fun[k] = Array.isArray(target.fun[k]) ? target.fun[k] : [];
+          const have = new Set(target.fun[k].map((x) => x?.id));
+          for (const x of mine.fun[k]) if (!x?.id || !have.has(x.id)) target.fun[k].push(x);
+        }
+      }
+      // convites pendentes do espaço antigo não servem mais
+      for (const [k, i] of Object.entries(dir.invites)) if (i.spaceId === oldSpaceId) delete dir.invites[k];
+      // aparelhos de notificação vão junto
+      const oldSubs = db.push?.subs || [];
+      const mineSubs = oldSubs.filter((x) => x.email === session.email);
+      if (mineSubs.length) {
+        db.push.subs = oldSubs.filter((x) => x.email !== session.email);
+        target.push ||= {};
+        const cur = Array.isArray(target.push.subs) ? target.push.subs : [];
+        const ends = new Set(mineSubs.map((x) => x.endpoint));
+        target.push.subs = [...cur.filter((x) => !ends.has(x.endpoint)), ...mineSubs].slice(-20);
       }
       meta.members = meta.members.filter((e) => e !== session.email);
       meta.archivedAt = now();
@@ -367,4 +407,4 @@ async function routes(ctx, session, HttpError) {
   return undefined;
 }
 
-module.exports = { deleteAccount, createAccount, findInvite, findReset, info, routes, copyFor };
+module.exports = { origin, deleteAccount, createAccount, findInvite, findReset, info, routes, copyFor };

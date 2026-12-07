@@ -108,8 +108,16 @@ async function sendTo(email, message) {
 // ---------------------------------------------------------------------------
 // Rotas
 // ---------------------------------------------------------------------------
+// Só serviços de push conhecidos (impede que o servidor seja usado para chamar endereços internos/aleatórios).
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com'];
+const PUSH_SUFFIXES = ['.push.apple.com', '.notify.windows.com'];
 const validEndpoint = (u) => {
-  try { const x = new URL(u); return x.protocol === 'https:' && u.length < 1000; } catch { return false; }
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'https:' || String(u).length >= 1000 || x.username || x.password) return false;
+    const h = x.hostname.toLowerCase();
+    return PUSH_HOSTS.includes(h) || PUSH_SUFFIXES.some((s) => h.endsWith(s) && h.length > s.length);
+  } catch { return false; }
 };
 
 async function pushRoutes({ method, path: p, body }, email, HttpError) {
@@ -296,4 +304,4 @@ module.exports = {
   notifyEvent,
   nameOf,
   short,
-  EVENT_TYPES, pushRoutes, runReminders, sendTo, subscribedEmails, upcoming, encrypt, vapid, b64u, unb64u };
+  EVENT_TYPES, validEndpoint, pushRoutes, runReminders, sendTo, subscribedEmails, upcoming, encrypt, vapid, b64u, unb64u };

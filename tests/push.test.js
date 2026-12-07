@@ -80,3 +80,10 @@ test('lembrete: ignora conta-surpresa e usa o nome do cartão', async () => {
   const items = await push.upcoming(fake, today, 2);
   assert.deepEqual(items.map((i) => i.name), ['Luz']);
 });
+
+test('push: só aceita endereços dos serviços de push conhecidos', () => {
+  const ok = ['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/x', 'https://api.push.apple.com/3/device/x', 'https://wns2-par02p.notify.windows.com/w/?token=x'];
+  const bad = ['http://fcm.googleapis.com/x', 'https://push.example.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://evil.com/fcm.googleapis.com', 'https://169.254.169.254/x', 'https://user:pw@fcm.googleapis.com/x', 'https://notify.windows.com/x', 'nada'];
+  for (const u of ok) assert.equal(push.validEndpoint(u), true, u);
+  for (const u of bad) assert.equal(push.validEndpoint(u), false, u);
+});

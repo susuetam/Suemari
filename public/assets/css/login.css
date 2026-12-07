@@ -63,8 +63,8 @@
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(90deg); } }
 
 .login-title { font-size: clamp(2.3rem, 8.5vw, 4.4rem); font-weight: 900; letter-spacing: -.05em; line-height: 1; animation: rise .8s var(--ease-pop) both .2s; }
-.login-title mark { background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 0 / 100% 100%; color: var(--on-lime, #0a0a0a); animation: highlight .7s cubic-bezier(.65,0,.35,1) .9s both; }
-@keyframes highlight { from { background-size: 0% 100%; color: #fff; } }
+.login-title mark { background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 0 / 100% 100%; color: #0a0a0a; animation: highlight .7s cubic-bezier(.65,0,.35,1) .45s both; }
+@keyframes highlight { from { background-size: 0% 100%; } }
 .login-sub { color: var(--text-soft); max-width: 30rem; font-size: 1.02rem; line-height: 1.55; animation: rise .8s var(--ease-pop) both .32s; }
 
 .ticker {

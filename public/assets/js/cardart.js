@@ -7,7 +7,7 @@ export const LOOK = {
   itau: {
     name: 'Itaú', tier: 'platinum',
     grad: 'linear-gradient(140deg,#ff8a2a 0%,#ff6a00 38%,#ec5300 70%,#c94400 100%)',
-    glow: 'rgba(255,110,20,.55)', ink: '#fff', accent: '#0a2f8f',
+    glow: 'rgba(255,110,20,.55)', ink: '#2a1100', accent: '#0a2f8f',
   },
   picpay: {
     name: 'PicPay', tier: 'platinum',
@@ -37,7 +37,12 @@ function shade(hex, f) {
   const ch = (v) => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)));
   return `#${[n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('')}`;
 }
-function lum(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+// Luminância relativa (WCAG): decide se o texto do cartão deve ser escuro ou branco.
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
 /** Visual do cartão: banco conhecido (LOOK) ou um degradê a partir da cor escolhida. */
 export function lookOf(key) {
   const c = state.cards?.[key] || {};
@@ -45,7 +50,7 @@ export function lookOf(key) {
   const base = LOOK[key] || (c.bank && LOOK[c.bank]);
   if (base && !c.color) return { ...base, name: c.label && !LOOK[key] ? c.label : base.name, short: LOOK[key] ? base.short : undefined, brand: LOOK[key] ? base.brand : undefined, sub: LOOK[key] ? base.sub : undefined };
   const color = c.color || meta.color || '#5b6472';
-  const light = lum(color) > 0.62;
+  const light = lum(color) > 0.18; // abaixo disso o branco não chega a 4,5:1
   return {
     name: c.label || meta.label || 'Cartão', tier: '',
     grad: `linear-gradient(140deg,${shade(color, 0.28)} 0%,${color} 42%,${shade(color, -0.18)} 74%,${shade(color, -0.34)} 100%)`,

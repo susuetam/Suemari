@@ -165,7 +165,8 @@ async function handleApi(req, res, url) {
   }
   const body = method === 'GET' ? {} : await readBody(req);
   // na Vercel, x-real-ip / x-vercel-forwarded-for são preenchidos pela própria plataforma (não dá para forjar)
-  const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress;
+  // (x-forwarded-for: vale o ÚLTIMO item, o que o proxy acrescentou; o primeiro vem do cliente e pode ser forjado)
+  const ip = (config.HOSTED && String(req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress;
 
   // Lembrete diário (Cron da Vercel). Só aceita o segredo CRON_SECRET que a própria Vercel envia.
   if (method === 'GET' && url.pathname === '/api/cron/reminders') {

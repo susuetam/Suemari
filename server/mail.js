@@ -16,6 +16,7 @@ async function send({ to, subject, html, text }) {
     method: 'POST',
     headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: FROM, to: [to], subject, html, text }),
+    signal: AbortSignal.timeout(10000), // não deixa o convite pendurado se o Resend não responder
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 160)}`);
   return true;

@@ -274,6 +274,8 @@ function bindShellEvents(root, onMonthMove) {
     const tt = e.target.closest('[data-theme-toggle]');
     if (tt) { toggleTheme(e); return; }
     if (e.target.closest('[data-logout]')) {
+      // tira o aparelho da lista de avisos antes de sair (precisa da sessão); se falhar, sai mesmo assim
+      try { await Promise.race([import('./reminders.js').then((m) => m.disablePush()), new Promise((r) => setTimeout(r, 4000))]); } catch { /* segue o logout */ }
       try { await api('/api/auth/logout', { method: 'POST' }); } catch (err) { return toastError(err); }
       clearCache();
       location.href = '/';

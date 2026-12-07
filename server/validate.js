@@ -229,10 +229,11 @@ function cardSettings(input) {
     return n;
   };
   const out = {
-    limitCents: b.limit === null || b.limit === '' || b.limit === undefined ? null : cents(b.limit, 'limite'),
     closingDay: day(b.closingDay, 'Fechamento'),
     dueDay: day(b.dueDay, 'Vencimento'),
   };
+  // limite: só muda se vier no corpo (omitido não zera); null ou '' tira o limite
+  if (b.limit !== undefined) out.limitCents = b.limit === null || b.limit === '' ? null : cents(b.limit, 'limite');
   // dono do cartão: e-mail de um dos dois, 'casal' ou vazio (sem dono)
   if (Object.prototype.hasOwnProperty.call(b, 'owner')) {
     const o = b.owner === null || b.owner === undefined ? '' : String(b.owner).trim().toLowerCase();
