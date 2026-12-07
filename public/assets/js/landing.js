@@ -205,6 +205,31 @@
       });
     });
   }
+
+  // bento: tilt 3D nos cards, só com mouse (rotate/scale individuais não brigam com o transform de entrada)
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const MAX = 7; // graus
+    document.querySelectorAll('.bento .bx').forEach((el) => {
+      let raf = 0, ev = null;
+      const apply = () => {
+        raf = 0;
+        const r = el.getBoundingClientRect();
+        const px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height; // 0..1
+        const ax = (0.5 - py) * 2 * MAX, ay = (px - 0.5) * 2 * MAX; // em torno de X e de Y
+        const ang = Math.hypot(ax, ay);
+        el.style.rotate = ang < 0.01 ? 'none' : `${(ax / ang).toFixed(3)} ${(ay / ang).toFixed(3)} 0 ${ang.toFixed(2)}deg`;
+        el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+        el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      };
+      el.addEventListener('pointerenter', () => el.classList.add('tilting'));
+      el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; ev = e; if (!raf) raf = requestAnimationFrame(apply); });
+      el.addEventListener('pointerleave', () => {
+        el.classList.remove('tilting');
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        el.style.rotate = ''; // volta ao repouso pela transition
+      });
+    });
+  }
 })();
 
 // Na demonstração pública, troca os nomes do casal pelos nomes fictícios.

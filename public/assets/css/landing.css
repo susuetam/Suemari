@@ -642,3 +642,13 @@ html:has(body.lp) { overflow-x: hidden; overscroll-behavior-x: none; touch-actio
 /* sem JS ou com movimento reduzido: já pronto, sem animar */
 html:not(.lp-js) .foot-base .dev-name, .lp-still .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; }
 @media (prefers-reduced-motion: reduce) { .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; } }
+
+/* bento: tilt 3D que segue o mouse (só mouse, nunca em toque nem com movimento reduzido) */
+@media (hover: hover) and (pointer: fine) {
+  html.lp-js:not(.lp-still) .bento { perspective: 1100px; }
+  html.lp-js:not(.lp-still) .bx { transition: rotate .2s var(--out), scale .2s var(--out), box-shadow .2s; }
+  html.lp-js:not(.lp-still) .bx.tilting { scale: 1.015; transition: rotate .08s linear, scale .2s var(--out), box-shadow .2s; }
+  html.lp-js:not(.lp-still) .bx::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(214, 255, 74, .10), transparent 60%); }
+  html.lp-js:not(.lp-still) .bx.tilting::after { opacity: 1; }
+}
