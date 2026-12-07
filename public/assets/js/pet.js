@@ -1,6 +1,8 @@
 // Patolino: pato de estimação do casal em SVG, com humor e guarda-roupa completo.
 // Camadas: cenário → capa → corpo (cor) → roupa → pés → pescoço → item na mão → cabeça (rosto + chapéu).
 
+import { seasonFor, seasonArt } from './seasons.js';
+
 let uid = 0;
 
 // ---------------------------------------------------------------------------
@@ -225,23 +227,6 @@ const ALT_EYES = `
 
 const WING_SLEEVE = new Set(['camiseta', 'listrada', 'moletom', 'camisa-time', 'smoking']);
 
-// Enfeites de Natal que ficam atrás do Patolino (por cima do cenário escolhido). Entram sozinhos durante dezembro.
-const SEASON_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
-/** true durante dezembro (data de São Paulo). Aceita "AAAA-MM-DD" ou Date; sem argumento usa hoje. */
-export function isChristmasSeason(when) {
-  const ymd = typeof when === 'string' ? when : SEASON_FMT.format(when instanceof Date ? when : new Date());
-  return ymd.slice(5, 7) === '12';
-}
-const XMAS = () => {
-  const lights = [[29, 14, '#e63946'], [59, 22.5, '#ffd60a'], [89, 26.7, '#4cc9f0'], [111, 26.7, '#ff6fae'], [141, 22.5, '#e63946'], [171, 14, '#ffd60a']]
-    .map(([x, y, c], i) => `<circle class="xmas-light" cx="${x}" cy="${y}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1" style="animation-delay:${(i * 0.3).toFixed(1)}s"/>`).join('');
-  const snow = [[16, 56], [36, 84], [186, 70], [168, 100], [12, 108], [190, 124], [48, 42], [154, 46]]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#fff" stroke="#bfe3ff" stroke-width=".8"/>`).join('');
-  const tree = `<path d="M22 124L34 146H10Z" fill="#2f9e44"/><path d="M22 138L38 164H6Z" fill="#2f9e44"/><path d="M22 154L42 184H2Z" fill="#237a35"/><rect x="18" y="184" width="8" height="8" rx="1.5" fill="#8d6e63"/>${star(22, 121, 0.9, '#ffd60a')}<circle cx="18" cy="150" r="2.6" fill="#e63946"/><circle cx="28" cy="168" r="2.6" fill="#ffd60a"/><circle cx="14" cy="176" r="2.6" fill="#4cc9f0"/>`;
-  const gifts = `<rect x="160" y="170" width="26" height="22" rx="3" fill="#e63946"/><rect x="171" y="170" width="4" height="22" fill="#ffd60a"/><rect x="160" y="179" width="26" height="4" fill="#ffd60a"/><rect x="166" y="156" width="18" height="14" rx="2.5" fill="#3a86ff"/><rect x="173" y="156" width="4" height="14" fill="#ffd60a"/><path d="M175 156q-7-9-11-4t11 4zM175 156q7-9 11-4t-11 4z" fill="#ffd60a"/>`;
-  return `<g class="duck-xmas"><path d="M6 4Q100 50 194 4" fill="none" stroke="#237a35" stroke-width="5" stroke-linecap="round"/><path d="M6 4Q100 50 194 4" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/>${lights}${snow}${tree}${gifts}</g>`;
-};
-
 /**
  * SVG do pato, montado como um boneco articulado (pés, asas, corpo e cabeça
  * em grupos separados) para as animações mexerem cada parte.
@@ -254,7 +239,7 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, r
   const id = `d${++uid}`;
   const col = DUCK_COLORS[o.color] || DUCK_COLORS.amarelo;
   const open = mood === 'radiante' || mood === 'festa';
-  const xmas = season === true || (season === 'auto' && size >= 100 && isChristmasSeason());
+  const seasonId = season === false ? null : season === 'auto' ? (size >= 100 ? seasonFor() : null) : season === true ? 'natal' : season;
   const c = o.clothes || DEFAULT_OUTFIT.clothes;
   const a = o.acc || DEFAULT_OUTFIT.acc;
   const bodyFill = col.gold ? `url(#gold${id})` : col.body;
@@ -269,7 +254,7 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, r
   return `<svg class="duck mood-${mood}${open ? ' beak-o' : ''}" viewBox="0 -14 200 216" width="${size}" height="${size}" aria-hidden="true">
     <defs>${BODY_CLIP(id)}<clipPath id="bg${id}"><circle cx="100" cy="104" r="96"/></clipPath>${col.gold ? `<linearGradient id="gold${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#d9a400"/></linearGradient>` : ''}</defs>
     ${o.bg !== 'nenhum' && BG[o.bg] ? `<g class="duck-bg" ${['praia', 'noite'].includes(o.bg) ? `clip-path="url(#bg${id})"` : ''}>${BG[o.bg](id)}</g>` : ''}
-    ${xmas ? XMAS() : ''}
+    ${seasonId ? `<g class="duck-season" data-season="${seasonId}">${seasonArt(seasonId)}</g>` : ''}
     <ellipse cx="100" cy="196" rx="50" ry="6" fill="rgba(0,0,0,.13)" class="duck-shadow"/>
     <g class="duck-rig">
       <g class="duck-foot foot-l">${footL}</g>
