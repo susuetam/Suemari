@@ -225,13 +225,12 @@ const ALT_EYES = `
 
 const WING_SLEEVE = new Set(['camiseta', 'listrada', 'moletom', 'camisa-time', 'smoking']);
 
-// Enfeites de Natal que ficam atrás do Patolino (por cima do cenário escolhido). Entram sozinhos de 1/12 a 6/1.
+// Enfeites de Natal que ficam atrás do Patolino (por cima do cenário escolhido). Entram sozinhos durante dezembro.
 const SEASON_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
-/** true de 1º de dezembro a 6 de janeiro. Aceita "AAAA-MM-DD" ou Date; sem argumento usa hoje em São Paulo. */
+/** true durante dezembro (data de São Paulo). Aceita "AAAA-MM-DD" ou Date; sem argumento usa hoje. */
 export function isChristmasSeason(when) {
   const ymd = typeof when === 'string' ? when : SEASON_FMT.format(when instanceof Date ? when : new Date());
-  const md = ymd.slice(5, 10);
-  return md >= '12-01' || md <= '01-06';
+  return ymd.slice(5, 7) === '12';
 }
 const XMAS = () => {
   const lights = [[29, 14, '#e63946'], [59, 22.5, '#ffd60a'], [89, 26.7, '#4cc9f0'], [111, 26.7, '#ff6fae'], [141, 22.5, '#e63946'], [171, 14, '#ffd60a']]
