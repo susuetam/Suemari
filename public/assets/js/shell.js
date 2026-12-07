@@ -61,6 +61,13 @@ const privacyBtn = () => `<button class="theme-btn privacy-btn" type="button" da
 // celular: 4 abas principais + "Mais" (as demais telas, Ajustes incluído)
 const MAIN_TABS = ['painel', 'historico', 'cartoes', 'metas'];
 const moreActive = (page) => !MAIN_TABS.includes(page);
+// "Mais": quando a página atual mora aqui, o botão mostra o ícone e o nome dela (em vez da grade)
+function moreButton(page) {
+  const cur = moreActive(page) ? NAV.find((n) => n.key === page) : null;
+  const label = cur ? navLabel(cur) : 'Mais';
+  const aria = cur ? `Mais telas, página atual: ${label}` : 'Mais telas';
+  return `<button type="button" class="${cur ? 'active' : ''}" data-more-menu aria-haspopup="dialog" aria-label="${esc(aria)}"><span class="b-ico">${cur ? cur.ico : NAV_ICON.mais}</span>${esc(label)}</button>`;
+}
 
 function openMore() {
   const items = NAV.filter((n) => !MAIN_TABS.includes(n.key));
@@ -137,7 +144,7 @@ function frame(page, title) {
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
       ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="b-ico">${n.ico}</span>${navLabel(n)}</a>`).join('')}
-      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span class="b-ico">${NAV_ICON.mais}</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
+      ${moreButton(page)}
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;
