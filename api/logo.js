@@ -4,8 +4,14 @@
 const { logoFor } = require('../server/logo');
 
 module.exports = async (req, res) => {
-  const url = new URL(req.url, 'http://x');
-  const key = url.searchParams.get('d') || decodeURIComponent(url.pathname.replace(/^\/api\/logo\/?/, ''));
+  let key;
+  try {
+    const url = new URL(req.url, 'http://x');
+    key = url.searchParams.get('d') || decodeURIComponent(url.pathname.replace(/^\/api\/logo\/?/, ''));
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('');
+  }
   let r = { status: 404 };
   try { r = await logoFor(key); } catch { /* sem ícone: o app usa o desenho */ }
   if (r.status !== 200) {

@@ -105,6 +105,8 @@ html.reduce-motion .btn .btn-ripple { display: none; }
   border: 0; background: transparent; cursor: pointer; font-size: 1rem; color: var(--muted);
   transition: background .15s, color .15s, transform .15s var(--ease-pop);
 }
+.icon-btn { position: relative; }
+.icon-btn::after { content: ""; position: absolute; inset: -4px; }
 .icon-btn:hover { background: var(--bg); color: var(--ink); }
 .icon-btn:active { transform: scale(.9); }
 

@@ -16,7 +16,7 @@ export const pct = (x, digits = 0) => `${(x * 100).toLocaleString('pt-BR', { max
 export function parseMoney(s) {
   const t = String(s ?? '').trim().replace(/[R$\s]/g, '');
   if (!t) return NaN;
-  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
   const n = Number(norm);
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }

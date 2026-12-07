@@ -45,7 +45,7 @@
 
 /* ---------- menu: pílula de vidro que encolhe ao rolar ---------- */
 .lp-nav {
-  position: fixed; z-index: 50; top: 14px; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 50; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   width: min(1100px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: .55rem .6rem .55rem 1.1rem; border-radius: 999px;
   background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
@@ -54,13 +54,15 @@
   animation: lp-drop .9s var(--out) both .1s;
 }
 .lp-nav.nav-hide { translate: 0 calc(-100% - 28px); }
-.lp-nav.scrolled { width: min(860px, calc(100% - 24px)); background: rgba(255, 255, 255, .78); top: 10px; }
+.lp-nav.scrolled { width: min(860px, calc(100% - 24px)); background: rgba(255, 255, 255, .78); top: max(10px, env(safe-area-inset-top)); }
 .lp-nav nav { display: flex; gap: .2rem; }
 .lp-nav nav a { color: var(--lp-muted); text-decoration: none; font-weight: 700; font-size: .9rem; padding: .45rem .8rem; border-radius: 999px; transition: color .2s, background-color .2s; }
 .lp-nav nav a:hover { color: var(--lp-ink); background: rgba(11,11,11,.06); }
 .lp-actions { display: flex; align-items: center; gap: .3rem; }
 @keyframes lp-drop { from { opacity: 0; transform: translate(-50%, -24px); } }
 @media (max-width: 760px) { .lp-nav nav { display: none; } .lp-nav { padding-left: .9rem; } .lp-nav .brand b { font-size: 1.15rem; } }
+/* telas estreitas (iPhone SE/mini): logo, Entrar e convite não cabem juntos; "Tenho convite" já leva ao login */
+@media (max-width: 360px) { .lp .lp-nav .lp-link { display: none; } .lp-nav { gap: .5rem; } }
 
 /* ---------- 1. topo ---------- */
 .lp-hero { position: relative; min-height: 100svh; padding: 8.5rem clamp(1rem, 4vw, 3rem) 0; display: grid; justify-items: center; align-content: start; text-align: center; overflow: clip; isolation: isolate; }

@@ -1092,7 +1092,7 @@ html[data-theme="dark"] { --jar-bg: rgba(255, 255, 255, .05); --jar-line: #4a4a4
 .l1 { background: #e6f7b5; color: #1a1a1a; }
 .l2 { background: #ffe08a; color: #1a1a1a; }
 .l3 { background: #ffb35c; color: #1a1a1a; }
-.l4 { background: #ff7a5c; color: #fff; }
+.l4 { background: #ff7a5c; color: #0a0a0a; }
 .l5 { background: #e0303e; color: #fff; }
 .heat-day.l0 { color: var(--muted); }
 .heat-side { display: grid; gap: .7rem; }
@@ -3148,6 +3148,19 @@ a.tag::after { content: ""; position: absolute; inset: -10px -4px; }
 .mobile-head .brand { min-height: 44px; display: inline-flex; align-items: center; }
 .pt-nav :is(a, button) { min-width: 44px; justify-content: center; }
 select { min-height: 44px !important; }
+
+/* Alvos de toque (cont. 3): visual igual, área de toque de 44px por pseudo-elemento. */
+:where(.check-row .box, .paybox, .rx-add) { position: relative; }
+.check-row .box::after { content: ""; position: absolute; inset: -7px; }
+.paybox::after { content: ""; position: absolute; inset: -4px; }
+.rx-add::after { content: ""; position: absolute; inset: -10px -2px; }
+/* editar/excluir lado a lado: a área estende só para fora, sem se sobrepor */
+.check-row .c-acts .icon-btn::after { inset: -4px 0; }
+.check-row .c-acts .icon-btn:first-child::after { inset: -4px 0 -4px -4px; }
+.check-row .c-acts .icon-btn:last-child::after { inset: -4px -4px -4px 0; }
+@media (max-width: 520px) {
+  .check-row .c-acts .icon-btn { width: 36px; height: 36px; }
+}
 
 /* ---------- vidro líquido: borda de vidro + distorção do que passa atrás (Chromium) ---------- */
 .sidebar { box-shadow: var(--glass-shadow), var(--lg-edge); }
