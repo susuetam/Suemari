@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-06-26","date":"2026-12-06","kind":"novo","text":"Ícones novos no menu: traço limpo, sem borda preta, com detalhe colorido e uma animaçãozinha na aba em que você está."},
   {"id":"2026-12-06-25","date":"2026-12-06","kind":"correcao","text":"Datas e horas dos lançamentos agora seguem o horário de Brasília, mesmo com o celular em outro fuso."},
   {"id":"2026-12-06-24","date":"2026-12-06","kind":"correcao","text":"Ao importar fatura com datas sem ano (como 28/12), o Suemari entende o ano certo em janeiro."},
   {"id":"2026-12-06-23","date":"2026-12-06","kind":"correcao","text":"Ao sair da conta, o aparelho deixa de receber lembretes dessa conta."},

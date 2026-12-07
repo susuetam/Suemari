@@ -12,20 +12,21 @@ import { toggleTheme, themeIcon } from './theme.js';
 import { initPrivacy } from './privacy.js';
 import { EYE_ICON, EYE_OFF_ICON } from './icons.js';
 import { autoIconize } from './glyphs.js';
+import { NAV_ICON } from './nav-icons.js';
 import { mountPullToRefresh } from './pull.js';
 import { mountMarquee } from './marquee.js';
 import { mountTxFocus } from './txfocus.js';
 
 const NAV = [
-  { key: 'painel', href: '/app/painel', ico: '🏠', label: 'Painel' },
-  { key: 'historico', href: '/app/historico', ico: '🧾', label: 'Histórico' },
-  { key: 'cartoes', href: '/app/cartoes', ico: '💳', label: 'Cartões' },
-  { key: 'relatorios', href: '/app/relatorios', ico: '📊', label: 'Relatórios' },
-  { key: 'metas', href: '/app/metas', ico: '🎯', label: 'Metas' },
-  { key: 'placar', href: '/app/placar', ico: '🏆', label: 'Placar' },
-  { key: 'patolino', href: '/app/patolino', ico: '🦆', label: 'Patolino' },
-  { key: 'novidades', href: '/app/novidades', ico: '✨', label: 'Novidades' },
-  { key: 'ajustes', href: '/app/ajustes', ico: '⚙️', label: 'Ajustes', desktopOnly: true },
+  { key: 'painel', href: '/app/painel', ico: NAV_ICON.painel, label: 'Painel' },
+  { key: 'historico', href: '/app/historico', ico: NAV_ICON.historico, label: 'Histórico' },
+  { key: 'cartoes', href: '/app/cartoes', ico: NAV_ICON.cartoes, label: 'Cartões' },
+  { key: 'relatorios', href: '/app/relatorios', ico: NAV_ICON.relatorios, label: 'Relatórios' },
+  { key: 'metas', href: '/app/metas', ico: NAV_ICON.metas, label: 'Metas' },
+  { key: 'placar', href: '/app/placar', ico: NAV_ICON.placar, label: 'Placar' },
+  { key: 'patolino', href: '/app/patolino', ico: NAV_ICON.patolino, label: 'Patolino' },
+  { key: 'novidades', href: '/app/novidades', ico: NAV_ICON.novidades, label: 'Novidades' },
+  { key: 'ajustes', href: '/app/ajustes', ico: NAV_ICON.ajustes, label: 'Ajustes', desktopOnly: true },
 ];
 
 // Selo "novo": aparece no menu enquanto a novidade mais recente não foi aberta
@@ -119,7 +120,7 @@ function frame(page, title) {
       </nav>
       <div class="side-foot">
         <div class="couple-chip"><div class="avatars">${avatars}</div><div class="who n-label">${isCouple() ? `<b>${state.users.map((u) => esc(u.name)).join(' & ')}</b>Você: ${esc(state.me.name)}` : `<b>${esc(state.me.name)}</b>${state.space?.invite ? 'Casal: convite pendente' : 'Modo Solo'}`}</div></div>
-        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">🚪</span><span class="n-label">Sair</span></button>${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema" title="Trocar tema">${themeIcon()}</button></div>
+        <div class="row-btns"><button class="btn btn-ghost btn-sm side-logout" data-logout title="Sair"><span class="n-ico">${NAV_ICON.sair}</span><span class="n-label">Sair</span></button>${privacyBtn()}<button class="theme-btn" type="button" data-theme-toggle aria-label="Trocar tema" title="Trocar tema">${themeIcon()}</button></div>
       </div>
     </aside>
     <main class="main" id="main">
@@ -135,8 +136,8 @@ function frame(page, title) {
       <div id="page"></div>
     </main>
     <nav class="bottom-nav" aria-label="Navegação">
-      ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span>${n.ico}</span>${navLabel(n)}</a>`).join('')}
-      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span>☰</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
+      ${NAV.filter((n) => MAIN_TABS.includes(n.key)).map((n) => `<a href="${n.href}" data-nav="${n.key}" class="${n.key === page ? 'active' : ''}" ${n.key === page ? 'aria-current="page"' : ''}><span class="b-ico">${n.ico}</span>${navLabel(n)}</a>`).join('')}
+      <button type="button" class="${moreActive(page) ? 'active' : ''}" data-more-menu aria-haspopup="dialog"><span class="b-ico">${NAV_ICON.mais}</span>${moreActive(page) ? esc(navLabel(NAV.find((n) => n.key === page) || { label: 'Mais' })) : 'Mais'}</button>
     </nav>
     <button class="fab" aria-label="Novo lançamento" aria-expanded="false" title="Novo lançamento (N)"><span class="fab-glass" aria-hidden="true"></span><span class="fab-plus" aria-hidden="true"><i></i><i></i></span></button>
   </div>`;

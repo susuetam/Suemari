@@ -1857,7 +1857,7 @@ html.reduce-motion .marquee > .mq { animation: none; }
    fica claro para não sumir no fundo; o que está sobre a cor continua escuro, como no claro.
    Um brilho bem fino ainda marca a borda das áreas coloridas. */
 html[data-theme="dark"] .gi:has(.a) { filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .7)); }
-html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .bottom-nav a.active, .fab, .tx-day.is-today .d-badge, .peek-ribbon, .pc-send) .gi:has(.a) { filter: none; }
+html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .fab, .tx-day.is-today .d-badge, .peek-ribbon, .pc-send) .gi:has(.a) { filter: none; }
 /* óculos: as lentes são da cor do traço; no escuro ficam claras */
 html[data-theme="dark"] .gi.gi-glasses:has(.a) { color: #ecece6; }
 
@@ -2445,7 +2445,6 @@ html.bulk-on .fab, html.bulk-on .fab-menu { opacity: 0; pointer-events: none; tr
   .bottom-nav :is(a, button):active { transform: scale(.92); }
   .bottom-nav :is(a, button) span { font-size: 1.25rem; line-height: 1; }
   .bottom-nav :is(a, button).active { background: var(--lime); color: #0a0a0a; box-shadow: 0 6px 18px -8px rgba(10, 10, 10, .3), 0 1px 0 rgba(255, 255, 255, .6) inset; }
-  html[data-theme="dark"] .bottom-nav :is(a, button).active .gi { --gi-out: currentColor; }
   .bottom-nav button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (max-width: 340px) { .bottom-nav :is(a, button) { font-size: 11px; } }
@@ -3289,3 +3288,155 @@ html[data-theme="dark"] .casa-room { --shelf: #8a6538; --shelf-edge: #5f4425; }
 @media (max-width: 420px) { .casa-duck, .casa-duck .duck { width: 92px; height: 92px; } .casa-duck { margin-top: -34px; } }
 @media (prefers-reduced-motion: reduce) { .casa-obj, .casa-spin { transition: none; animation-duration: 2s; } }
 @media (max-width: 480px) { .casa-floor.empty { flex-direction: column; align-items: center; gap: .3rem; } .casa-floor.empty .casa-say { justify-items: center; text-align: center; width: 100%; } .casa-floor.empty .casa-say .btn { white-space: normal; max-width: 100%; text-align: center; height: auto; min-height: 2.4rem; } }
+
+/* =====================================================================
+   Ícones do menu (barra inferior, tela "Mais", barra lateral)
+   SVG 24x24 no estilo do ícone de tema: traço currentColor de 2px + um detalhe `.acc` na cor de destaque.
+   Só transform / opacity / stroke-dashoffset animam (nada de layout).
+   - ao carregar a página, o ícone da aba ATIVA toca uma animação curta (uma vez, <= 600ms);
+   - no hover (só mouse) e no toque (:active) o ícone faz uma versão leve, por transição;
+   - prefers-reduced-motion desliga tudo.
+   ===================================================================== */
+:root { --nico-acc: var(--lime); --nico-acc-stroke: currentColor; }
+/* escuro: o detalhe vira um bloco inteiro de verde-limão (preenchimento + contorno), como o miolo do sol */
+html[data-theme="dark"] { --nico-acc: var(--lime); --nico-acc-stroke: var(--lime); }
+/* claro: verde-limão com o traço do ícone em volta, como marca-texto (lê bem sobre o fundo claro) */
+.nico { display: block; overflow: visible; flex: none; }
+.nico * { transform-box: fill-box; transform-origin: center; }
+.nico .acc { fill: var(--nico-acc); stroke: var(--nico-acc-stroke); }
+.nico .acc.star { stroke-width: 1; }
+.nico .acc.beak { stroke-width: 1.3; }
+/* sobre a pílula lime (aba ativa) o ícone todo fica quase preto: o detalhe vira traço sólido */
+:is(.nav a, .bottom-nav :is(a, button)).active .nico { --nico-acc: currentColor; --nico-acc-stroke: currentColor; }
+
+/* tamanhos */
+.nav a .n-ico, .side-logout .n-ico { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; font-size: 0; line-height: 0; }
+.nav a .n-ico .nico, .side-logout .n-ico .nico { width: 22px; height: 22px; }
+.bottom-nav :is(a, button) span.b-ico { display: grid; place-items: center; width: 26px; height: 26px; font-size: 0; line-height: 0; }
+.bottom-nav .nico { width: 24px; height: 24px; }
+html.side-collapsed .sidebar .side-logout .n-ico { display: inline-grid; }
+/* grade do "Mais": azulejo sutil atrás do ícone */
+.more-grid .mg-ico {
+  display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: .35rem; border-radius: 14px;
+  font-size: 0; line-height: 0; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: background .2s, transform .35s var(--ease-pop);
+}
+.more-grid .mg-ico .nico { width: 26px; height: 26px; }
+.more-grid a.on .mg-ico { background: var(--lime); --nico-acc: currentColor; --nico-acc-stroke: currentColor; color: #0a0a0a; }
+
+/* ---- hover / toque: versão leve, por transição ---- */
+.nico :is(.door, .stripe, .card, .bar, .ring, .dot, .cup, .star, .duck, .big, .spark, .knob, .sq, .arrow, .ln, .foot) {
+  transition: transform .4s var(--ease-pop), opacity .3s ease;
+}
+.nico .card, .nico .duck, .nico .cup { transition-duration: .5s; }
+.nico .door { transform-origin: left center; }
+.nico .bar { transform-origin: center bottom; }
+.nico .cup { transform-origin: 50% 100%; }
+.nico .duck { transform-origin: 50% 90%; }
+
+
+/* hover (só mouse) e toque (:active): o ícone faz uma versão leve da animação */
+@media (hover: hover) {
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-painel .door { transform: scaleX(.3); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-painel .roof { transform: translateY(-1.2px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-historico .ln1, :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-historico .ln3 { transform: translateX(1.5px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-historico .ln2 { transform: scaleX(1.6); transform-origin: left center; }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-cartoes .card { transform: rotate(-7deg); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-cartoes .chip { transform: translateX(2px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-relatorios .b1 { transform: scaleY(1.3); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-relatorios .b2 { transform: scaleY(.82); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-relatorios .b3 { transform: scaleY(1.25); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-metas .r2 { transform: scale(.78); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-metas .dot { transform: scale(2); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-placar .cup { transform: rotate(-9deg); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-placar .star { transform: scale(1.45) rotate(24deg); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-patolino .duck { transform: rotate(-8deg) translateY(-1px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-novidades .big { transform: scale(1.1) rotate(8deg); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-novidades .sp1 { transform: rotate(90deg) scale(1.25); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-novidades .sp2 { transform: rotate(-90deg) scale(1.35); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-ajustes .k1 { transform: translateX(-5.5px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-ajustes .k2 { transform: translateX(6px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-ajustes .k3 { transform: translateX(-6px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-mais .sq { transform: scale(.82); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-mais .s2 { transition-delay: .05s; }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-mais .s3 { transition-delay: .1s; }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-mais .s4 { transition-delay: .15s; }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-sair .arrow { transform: translateX(2.5px); }
+  :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):hover .nico-sair .frame { transform: translateX(-1px); }
+}
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-painel .door { transform: scaleX(.3); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-painel .roof { transform: translateY(-1.2px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-historico .ln1, :is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-historico .ln3 { transform: translateX(1.5px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-historico .ln2 { transform: scaleX(1.6); transform-origin: left center; }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-cartoes .card { transform: rotate(-7deg); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-cartoes .chip { transform: translateX(2px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-relatorios .b1 { transform: scaleY(1.3); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-relatorios .b2 { transform: scaleY(.82); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-relatorios .b3 { transform: scaleY(1.25); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-metas .r2 { transform: scale(.78); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-metas .dot { transform: scale(2); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-placar .cup { transform: rotate(-9deg); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-placar .star { transform: scale(1.45) rotate(24deg); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-patolino .duck { transform: rotate(-8deg) translateY(-1px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-novidades .big { transform: scale(1.1) rotate(8deg); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-novidades .sp1 { transform: rotate(90deg) scale(1.25); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-novidades .sp2 { transform: rotate(-90deg) scale(1.35); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-ajustes .k1 { transform: translateX(-5.5px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-ajustes .k2 { transform: translateX(6px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-ajustes .k3 { transform: translateX(-6px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-mais .sq { transform: scale(.82); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-mais .s2 { transition-delay: .05s; }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-mais .s3 { transition-delay: .1s; }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-mais .s4 { transition-delay: .15s; }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-sair .arrow { transform: translateX(2.5px); }
+:is(.nav a, .bottom-nav :is(a, button), .more-grid a, .side-logout):active .nico-sair .frame { transform: translateX(-1px); }
+
+/* ---- aba ativa: animação curta ao carregar a página (uma vez, até 600ms) ---- */
+@keyframes nico-hop { 35% { transform: translateY(-3px); } 70% { transform: translateY(.6px); } }
+@keyframes nico-door { 40%, 65% { transform: scaleX(.22); } }
+@keyframes nico-draw { 0% { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; } 12% { opacity: 1; } 100% { stroke-dasharray: 1 1; stroke-dashoffset: 0; } }
+@keyframes nico-slide { from { transform: scaleX(0); } }
+@keyframes nico-tilt { 0% { transform: rotate(-10deg) translateY(2px); } 55% { transform: rotate(3deg); } }
+@keyframes nico-grow { from { transform: scaleY(0); } }
+@keyframes nico-ripple { from { transform: scale(.6); opacity: 0; } }
+@keyframes nico-pulse { 50% { transform: scale(2); } }
+@keyframes nico-rock { 0% { transform: rotate(-13deg); } 35% { transform: rotate(10deg); } 65% { transform: rotate(-4deg); } }
+@keyframes nico-shine { 0% { transform: scale(0) rotate(-120deg); } 55% { transform: scale(1.6) rotate(10deg); } }
+@keyframes nico-float { 0% { transform: rotate(-8deg) translateY(1px); } 30% { transform: rotate(7deg) translateY(-1.6px); } 62% { transform: rotate(-4deg) translateY(.4px); } }
+@keyframes nico-twinkle { 0% { transform: scale(0) rotate(-140deg); opacity: 0; } 60% { transform: scale(1.35) rotate(15deg); opacity: 1; } }
+@keyframes nico-star { 0% { transform: scale(.6) rotate(-30deg); } 60% { transform: scale(1.14) rotate(4deg); } }
+@keyframes nico-knob-l { from { transform: translateX(-7px); } }
+@keyframes nico-knob-r { from { transform: translateX(7px); } }
+@keyframes nico-pop { 0% { transform: scale(0); } 60% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.nav a, .bottom-nav :is(a, button)).active {
+    --nd: .06s;
+  }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-painel { animation: nico-hop .5s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-painel .door { animation: nico-door .5s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-historico .ln { animation: nico-draw .34s ease-out backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-historico .ln1 { animation-delay: .06s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-historico .ln2 { animation-delay: .16s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-historico .ln3 { animation-delay: .26s; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-cartoes .card { animation: nico-tilt .52s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-cartoes .stripe { animation: nico-slide .4s var(--ease-pop) .14s backwards; transform-origin: left center; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-relatorios .bar { animation: nico-grow .4s var(--ease-pop) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-relatorios .b1 { animation-delay: .06s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-relatorios .b2 { animation-delay: .13s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-relatorios .b3 { animation-delay: .2s; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-metas .ring { animation: nico-ripple .42s var(--ease-pop) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-metas .r1 { animation-delay: .04s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-metas .r2 { animation-delay: .1s; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-metas .dot { animation: nico-pulse .4s var(--ease-pop) .2s backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-placar .cup { animation: nico-rock .55s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-placar .star { animation: nico-shine .45s var(--ease-pop) .15s backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-patolino .duck { animation: nico-float .58s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-novidades .big { animation: nico-star .45s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-novidades .spark { animation: nico-twinkle .4s var(--ease-pop) .14s backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-novidades .sp2 { animation-delay: .24s; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-ajustes .k1, :is(.nav a, .bottom-nav :is(a, button)).active .nico-ajustes .k3 { animation: nico-knob-l .5s var(--ease-pop) var(--nd) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-ajustes .k2 { animation: nico-knob-r .5s var(--ease-pop) .1s backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-ajustes .k3 { animation-delay: .14s; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .sq { animation: nico-pop .36s var(--ease-pop) backwards; }
+  :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s1 { animation-delay: .04s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s2 { animation-delay: .1s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s3 { animation-delay: .16s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s4 { animation-delay: .22s; }
+}
+/* movimento reduzido: tudo parado */
+@media (prefers-reduced-motion: reduce) {
+  .nico, .nico * { animation: none !important; transition: none !important; transform: none !important; }
+}
