@@ -1,9 +1,9 @@
 // Ícones do menu (barra inferior, tela "Mais" e barra lateral).
-// Mesma pegada do ícone de tema (THEME_ICON): SVG 24x24, traço currentColor de 1.6px com pontas redondas
+// Mesma pegada do ícone de tema (THEME_ICON): SVG 24x24, traço currentColor de 1.4px com pontas redondas
 // e UM detalhe preenchido na cor de destaque (classe `acc`). Sem contorno escuro.
 // A cor do detalhe vem do CSS (--nico-acc) e a animação também (bloco "Ícones do menu" em app.css):
 // cada parte que se mexe tem uma classe própria (door, bar, knob, spark…).
-const svg = (key, body) => `<svg class="nico nico-${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const svg = (key, body) => `<svg class="nico nico-${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const NAV_ICON = {
   // casinha: telhado + corpo, porta no destaque
