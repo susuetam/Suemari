@@ -2511,7 +2511,7 @@ html[data-theme="dark"] .bi.logo-ok::after { box-shadow: inset 0 0 0 1.2px rgba(
 
 /* caixinha de presente (lançamento surpresa): o quadro é claro nos dois temas,
    então o laço e a tampa ficam sempre escuros e a caixa num rosa mais forte */
-.surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; --ga: #ff4f9a; stroke-width: 2; }
+.surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; --ga: #ff4f9a; stroke-width: 1.6; }
 html[data-theme="dark"] .surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; }
 
 /* Ajustes: duas colunas que crescem cada uma no seu ritmo (sem cartão esticado) */
@@ -2744,7 +2744,7 @@ html.reduce-motion .ch-col i { animation: none; }
 .seg.scale-seg > label { border-radius: calc(22px - 5px); }
 .pc-row input[type="color"]::-webkit-color-swatch { border-radius: calc(12px - 3px); }
 /* 5. ícone no peso do texto: em botões, abas, títulos e selos (texto em negrito) o traço engrossa */
-:is(.btn, .bottom-nav, .nav, .seg label, .tag, h2, h3, .chips label, .qchip, .m-chip) .gi { stroke-width: 2.15; }
+:is(.btn, .bottom-nav, .nav, .seg label, .tag, h2, h3, .chips label, .qchip, .m-chip) .gi { stroke-width: 1.7; }
 /* 6. pontas com máscara nas faixas que rolam para o lado */
 .fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 26px); mask-image: linear-gradient(90deg, transparent, #000 26px); }
 .fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
