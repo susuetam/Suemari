@@ -301,13 +301,13 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 
 /* ===================== Movimento (área logada) ===================== */
 /* menu e botão "+" ficam parados na troca de página; a pílula ativa desliza até o novo item */
-.sidebar { view-transition-name: sidebar; }
+/* a barra lateral NÃO tem view-transition-name: a foto dela mostrava o vidro como um quadrado claro na troca de página */
 .bottom-nav { view-transition-name: bottom-nav; }
 .fab { view-transition-name: fab; }
 .nav a.active { view-transition-name: nav-active; }
 .bottom-nav a.active { view-transition-name: tab-active; }
 ::view-transition-group(nav-active), ::view-transition-group(tab-active) { animation-duration: .5s; animation-timing-function: cubic-bezier(.34,1,.64,1); }
-::view-transition-old(sidebar), ::view-transition-new(sidebar), ::view-transition-old(bottom-nav), ::view-transition-new(bottom-nav), ::view-transition-old(fab), ::view-transition-new(fab) { animation: none; }
+::view-transition-old(bottom-nav), ::view-transition-new(bottom-nav), ::view-transition-old(fab), ::view-transition-new(fab) { animation: none; }
 
 .nav a { transition: background .2s, color .2s, transform .2s var(--ease-pop); }
 .nav a:not(.active):hover { transform: translateX(3px); }
