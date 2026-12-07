@@ -91,7 +91,7 @@ const ART = {
     + heart(14, 100, 0.7, '#ffb3d1') + heart(190, 104, 0.7, '#ff86b6'),
   namorados: () => string('#b0304a')
     + T6.map((t, i) => { const [x, y] = onLine(t); return heart(x, f1(y - 6), 1.15, ['#e63946', '#ff6fae'][i % 2]); }).join('')
-    + heart(176, 138, 1.7, '#e63946') + '<path d="M154 168L198 128" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M198 128l-9 1 5 5z" fill="#6d4c41"/><path d="M154 168l-7 0 3-6zM159 163l-7 0 3-6z" fill="#ff6fae"/>'
+    + heart(182, 160, 1.5, '#e63946') + '<path d="M158 188L196 150" stroke="#8d6e63" stroke-width="3" stroke-linecap="round"/><path d="M198 148l-9 1 5 5z" fill="#6d4c41"/><path d="M158 188l-7 0 3-6zM163 183l-7 0 3-6z" fill="#ff6fae"/>'
     + '<path d="M20 194Q18 176 22 160" stroke="#2f9e44" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M20 184q-10-2-12-10q9-1 12 10z" fill="#4caf50"/>' + dot(22, 154, 9, '#e63946')
     + '<path d="M22 154m-5 0a5 5 0 0 1 10 0a3 3 0 0 1-6 0" fill="none" stroke="#a02838" stroke-width="1.8" stroke-linecap="round"/>'
     + heart(14, 74, 0.6, '#ff3d8b') + heart(190, 84, 0.7, '#ff86b6') + heart(14, 108, 0.8, '#ff86b6'),
