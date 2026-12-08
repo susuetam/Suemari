@@ -1519,11 +1519,11 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
 @media (max-width: 900px) {
   .pm-desk { display: none; }
   .pm-mob { display: grid; }
-  .pato-top { display: block; position: sticky; top: 0; z-index: 30; align-self: start; order: 1; background: var(--bg); padding: .4rem 0 .35rem; }
+  .pato-top { display: block; position: sticky; top: 0; z-index: 30; align-self: start; order: 1; background: transparent; padding: 0; }
   .pato-dock > .pato-panel { order: 2; }
   .pm-mob { order: 3; }
   .pato-app > .casa-card { order: 4; }
-  .pato-top > .pato-hero { padding: .5rem .8rem; gap: .2rem; margin-bottom: .4rem; }
+  .pato-top > .pato-hero { padding: .5rem .8rem; gap: .2rem; margin-bottom: .25rem; border-radius: 0 0 22px 22px; }
   .pato-stage { padding-top: 1rem; }
   .pato-duck { width: min(128px, 34vw, 20dvh); }
   .pato-info { gap: .3rem; }
@@ -1531,7 +1531,8 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
   .pato-name-wrap { min-width: 0; }
   .pato-app .pato-name { font-size: 1.35rem; min-width: 0; min-height: 36px; text-overflow: ellipsis; }
   .pato-mood { margin-left: 0; flex: none; }
-  .pato-top .pato-tabs { position: static; margin: 0; }
+  .pato-top .pato-tabs::before { content: ""; position: absolute; left: 22px; right: 22px; top: -.3rem; height: .5rem; background: var(--paper); z-index: -1; pointer-events: none; }
+  .pato-top .pato-tabs { position: relative; top: auto; isolation: isolate; margin: 0; background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .pw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
   .pp-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
   .pato-chat .pc-log { max-height: 30dvh; min-height: 120px; }
