@@ -104,6 +104,53 @@ function shade(hex, k = -0.22) {
   return `#${[n >> 16, (n >> 8) & 255, n & 255].map((c) => f(c).toString(16).padStart(2, '0')).join('')}`;
 }
 
+// Penugem: fiozinhos curtos e curvos, gerados uma única vez (determinístico) e reaproveitados.
+const rng = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+const f1 = (n) => n.toFixed(1);
+function hairs(cx, cy, rx, ry, n, seed, ox, oy) {
+  const r = rng(seed);
+  const out = ['', '', ''];
+  let i = 0, t = 0;
+  while (i < n && t < n * 6) {
+    t++;
+    const x = cx + (r() * 2 - 1) * rx, y = cy + (r() * 2 - 1) * ry;
+    const q = (x - cx) / rx, w = (y - cy) / ry;
+    if (q * q + w * w > 1.04) continue;
+    i++;
+    const ang = Math.atan2(y - (cy + oy), x - (cx + ox)) + (r() - 0.5) * 0.9;
+    const len = 3.2 + r() * 3.6, bend = (r() - 0.5) * 2.4;
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    const mx = (x + x2) / 2 - Math.sin(ang) * bend, my = (y + y2) / 2 + Math.cos(ang) * bend;
+    const k = r();
+    out[k < 0.4 ? 0 : k < 0.72 ? 1 : 2] += `M${f1(x)} ${f1(y)}Q${f1(mx)} ${f1(my)} ${f1(x2)} ${f1(y2)}`;
+  }
+  return out; // [claros, escuros, quentes]
+}
+function halo(cx, cy, rx, ry, n, seed) {
+  const r = rng(seed);
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
+    const l = 1.4 + r() * 2.4, b = (r() - 0.5) * 2;
+    const ex = px + Math.cos(a) * l, ey = py + Math.sin(a) * l;
+    d += `M${f1(px - Math.cos(a) * 1.5)} ${f1(py - Math.sin(a) * 1.5)}Q${f1((px + ex) / 2 - Math.sin(a) * b)} ${f1((py + ey) / 2 + Math.cos(a) * b)} ${f1(ex)} ${f1(ey)}`;
+  }
+  return d;
+}
+let FUR;
+const furGeo = () => FUR || (FUR = {
+  head: hairs(100, 80, 44, 44, 380, 3, 0, -6),
+  body: hairs(100, 140, 60, 44, 650, 7, 0, -30),
+  wl: hairs(48, 140, 22, 26, 110, 31, 10, -20),
+  wr: hairs(152, 140, 22, 26, 110, 32, -10, -20),
+  haloH: halo(100, 80, 44, 44, 110, 22),
+  haloB: halo(100, 140, 60, 44, 150, 21),
+});
+const furPaths = ([l, d, w], body, dark) => `<path d="${d}" fill="none" stroke="${dark}" stroke-width=".6" stroke-linecap="round" opacity=".22"/><path d="${w}" fill="none" stroke="${shade(body, 0.35)}" stroke-width=".7" stroke-linecap="round" opacity=".45"/><path d="${l}" fill="none" stroke="${shade(body, 0.62)}" stroke-width=".6" stroke-linecap="round" opacity=".4"/>`;
+const furHalo = (d, body) => `<path d="${d}" fill="none" stroke="${body}" stroke-width=".7" stroke-linecap="round" opacity=".6"/>`;
+const WL_D = 'M62 116C42 116 30 134 32 156c0 4 3 5 6 3 10-6 20-14 28-24z';
+const WR_D = 'M138 116c20 0 32 18 30 40 0 4-3 5-6 3-10-6-20-14-28-24z';
+
 const EYES = {
   feliz: '<circle cx="84" cy="78" r="6" fill="#1a1a1a"/><circle cx="116" cy="78" r="6" fill="#1a1a1a"/><circle cx="86" cy="76" r="2" fill="#fff"/><circle cx="118" cy="76" r="2" fill="#fff"/>',
   radiante: '<path d="M77 80q7-9 14 0M109 80q7-9 14 0" stroke="#1a1a1a" stroke-width="4.5" fill="none" stroke-linecap="round"/>',
@@ -233,8 +280,9 @@ const WING_SLEEVE = new Set(['camiseta', 'listrada', 'moletom', 'camisa-time', '
  * @param mood feliz | radiante | festa | preocupado | triste | sono
  * @param outfit objeto do guarda-roupa (ou string antiga de acessório)
  * @param opts.size tamanho em px; opts.rig inclui olhos extras para animação
+ * @param opts.fur true/false/'auto' (padrão: liga a penugem quando size >= 100)
  */
-export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, rig = false, season = 'auto' } = {}) {
+export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, rig = false, season = 'auto', fur = 'auto' } = {}) {
   const o = typeof outfit === 'string' ? normalizeOutfit({ accessory: outfit }) : { ...DEFAULT_OUTFIT, ...outfit };
   const id = `d${++uid}`;
   const col = DUCK_COLORS[o.color] || DUCK_COLORS.amarelo;
@@ -242,17 +290,45 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, r
   const seasonId = season === false ? null : season === 'auto' ? (size >= 100 ? seasonFor() : null) : season === true ? 'natal' : season;
   const c = o.clothes || DEFAULT_OUTFIT.clothes;
   const a = o.acc || DEFAULT_OUTFIT.acc;
+  const furOn = fur === 'auto' ? size >= 100 : !!fur;
+  const smooth = furOn && !col.gold;
+  const G = furOn ? furGeo() : null;
+  const dark = shade(col.shade, -0.18);
   const bodyFill = col.gold ? `url(#gold${id})` : col.body;
+  const headFill = smooth ? `url(#fh${id})` : bodyFill;
+  const torsoFill = smooth ? `url(#fb${id})` : bodyFill;
   const clothes = BODY[o.body] ? BODY[o.body](c) : '';
   const sleeve = WING_SLEEVE.has(o.body) ? (o.body === 'smoking' ? '#1d1d1f' : c) : null;
-  const wingFill = sleeve || bodyFill;
+  const furWing = furOn && !sleeve;
+  const wingFill = sleeve || (smooth ? `url(#fw${id})` : bodyFill);
   const wingLine = sleeve ? shade(sleeve) : col.shade;
-  const wingL = `<path d="M62 116C42 116 30 134 32 156c0 4 3 5 6 3 10-6 20-14 28-24z" fill="${wingFill}" stroke="${wingLine}" stroke-width="3" stroke-linejoin="round"/><path d="M40 146q8-4 14-12M38 136q6-3 10-9" stroke="${wingLine}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/>`;
-  const wingR = `<path d="M138 116c20 0 32 18 30 40 0 4-3 5-6 3-10-6-20-14-28-24z" fill="${wingFill}" stroke="${wingLine}" stroke-width="3" stroke-linejoin="round"/><path d="M160 146q-8-4-14-12M162 136q-6-3-10-9" stroke="${wingLine}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/>`;
-  const footL = '<path d="M89 172v15" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/><path d="M90 185c-6 0-15 3-17 9-.5 1.8.6 3 2.4 3 3 0 5-2 7-2s4 2 7 2 5-2 7-2c2 0 3.4-1 2.8-3-1-4-4-7-9.2-7z" fill="#ff9f1c" stroke="#e07a00" stroke-width="2" stroke-linejoin="round"/>';
-  const footR = '<path d="M111 172v15" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/><path d="M110 185c6 0 15 3 17 9 .5 1.8-.6 3-2.4 3-3 0-5-2-7-2s-4 2-7 2-5-2-7-2c-2 0-3.4-1-2.8-3 1-4 4-7 9.2-7z" fill="#ff9f1c" stroke="#e07a00" stroke-width="2" stroke-linejoin="round"/>';
+  const wingPart = (d, i, hair, lines, oldLines) => `<path d="${d}" fill="${wingFill}"${furWing ? '' : ` stroke="${wingLine}" stroke-width="3" stroke-linejoin="round"`}/>${furWing
+    ? `<g clip-path="url(#wc${i}${id})">${furPaths(hair, col.body, dark)}</g><path d="${lines}" fill="none" stroke="${shade(col.shade, -0.2)}" stroke-width="1.2" stroke-linecap="round" opacity=".35"/>`
+    : `<path d="${oldLines}" stroke="${wingLine}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/>`}`;
+  const wingL = wingPart(WL_D, 0, G?.wl, 'M58 120q-14 6-20 22M54 126q-12 8-16 26M60 132q-10 8-12 20', 'M40 146q8-4 14-12M38 136q6-3 10-9');
+  const wingR = wingPart(WR_D, 1, G?.wr, 'M142 120q14 6 20 22M146 126q12 8 16 26M140 132q10 8 12 20', 'M160 146q-8-4-14-12M162 136q-6-3-10-9');
+  const legC = furOn ? '#e8890a' : '#f08c00';
+  const footPaint = furOn ? `fill="url(#ff${id})"` : 'fill="#ff9f1c" stroke="#e07a00" stroke-width="2" stroke-linejoin="round"';
+  const footL = `<path d="M89 172v15" stroke="${legC}" stroke-width="5" stroke-linecap="round"/><path d="M90 185c-6 0-15 3-17 9-.5 1.8.6 3 2.4 3 3 0 5-2 7-2s4 2 7 2 5-2 7-2c2 0 3.4-1 2.8-3-1-4-4-7-9.2-7z" ${footPaint}/>${furOn ? '<path d="M80 189v6M89 189.5v6" stroke="#b85f00" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>' : ''}`;
+  const footR = `<path d="M111 172v15" stroke="${legC}" stroke-width="5" stroke-linecap="round"/><path d="M110 185c6 0 15 3 17 9 .5 1.8-.6 3-2.4 3-3 0-5-2-7-2s-4 2-7 2-5-2-7-2c-2 0-3.4-1-2.8-3 1-4 4-7 9.2-7z" ${footPaint}/>${furOn ? '<path d="M111 189v6M120 189.5v6" stroke="#b85f00" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>' : ''}`;
+  const beakFur = (s) => s.replace('fill="#ff9f1c" stroke="#e07a00" stroke-width="2"', `fill="url(#fk${id})"`);
+  const beakClosed = furOn ? `${beakFur(BEAK.closed)}<path d="M90 92.6q10-4.6 20 0" fill="none" stroke="#ffe0a0" stroke-width="1.4" stroke-linecap="round" opacity=".75"/><path d="M89 94.2q11 5 22 0" fill="none" stroke="#c46a00" stroke-width="1.2" stroke-linecap="round" opacity=".55"/><circle cx="96.5" cy="91" r=".9" fill="#a85500" opacity=".7"/><circle cx="103.5" cy="91" r=".9" fill="#a85500" opacity=".7"/>` : BEAK.closed;
+  const beakOpen = furOn ? beakFur(BEAK.open) : BEAK.open;
+  const eyesFur = '<circle cx="84" cy="78" r="6.5" fill="url(#fe' + id + ')"/><circle cx="116" cy="78" r="6.5" fill="url(#fe' + id + ')"/><circle cx="86.2" cy="75.4" r="2.1" fill="#fff"/><circle cx="118.2" cy="75.4" r="2.1" fill="#fff"/><circle cx="82.4" cy="80.6" r="1" fill="#fff" opacity=".55"/><circle cx="114.4" cy="80.6" r="1" fill="#fff" opacity=".55"/>';
+  const eyes = furOn && (mood === 'feliz' || !EYES[mood]) ? eyesFur : (EYES[mood] || EYES.feliz);
+  const cheek = (cx) => (furOn
+    ? `<ellipse cx="${cx}" cy="94" rx="11" ry="7.5" fill="url(#fc${id})" class="duck-cheek"/>`
+    : `<ellipse cx="${cx}" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75" class="duck-cheek"/>`);
+  const hiH = shade(col.body, 0.5), loH = shade(col.shade, -0.05), hiB = shade(col.body, 0.38), loB = shade(col.shade, -0.1), shC = shade(col.shade, -0.35);
+  const furDefs = !furOn ? '' : `${smooth ? `<radialGradient id="fh${id}" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="${hiH}"/><stop offset=".42" stop-color="${col.body}"/><stop offset="1" stop-color="${loH}"/></radialGradient><radialGradient id="fb${id}" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="${hiB}"/><stop offset=".5" stop-color="${col.body}"/><stop offset="1" stop-color="${loB}"/></radialGradient><linearGradient id="fw${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${col.body}"/><stop offset="1" stop-color="${loB}"/></linearGradient>` : ''}<linearGradient id="fs${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="${shC}" stop-opacity="0"/><stop offset="1" stop-color="${shC}" stop-opacity=".38"/></linearGradient><radialGradient id="fg${id}"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="fd${id}"><stop offset="0" stop-color="${shC}" stop-opacity=".32"/><stop offset="1" stop-color="${shC}" stop-opacity="0"/></radialGradient><linearGradient id="ff${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#dd7600"/></linearGradient><linearGradient id="fk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb93f"/><stop offset="1" stop-color="#e5820a"/></linearGradient><radialGradient id="fe${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#5a3d18"/><stop offset="1" stop-color="#1c1204"/></radialGradient><radialGradient id="fc${id}"><stop offset="0" stop-color="#ff8fa8"/><stop offset=".6" stop-color="#ff8fa8" stop-opacity=".85"/><stop offset="1" stop-color="#ff8fa8" stop-opacity="0"/></radialGradient><clipPath id="hc${id}"><circle cx="100" cy="80" r="44"/></clipPath><clipPath id="wc0${id}"><path d="${WL_D}"/></clipPath><clipPath id="wc1${id}"><path d="${WR_D}"/></clipPath>`;
+  const torso = furOn
+    ? `${furHalo(G.haloB, col.body)}<ellipse cx="100" cy="140" rx="60" ry="44" fill="${torsoFill}"/><g clip-path="url(#bc${id})"><ellipse cx="100" cy="156" rx="44" ry="28" fill="url(#fg${id})"/>${furPaths(G.body, col.body, dark)}<ellipse cx="100" cy="140" rx="60" ry="44" fill="url(#fs${id})"/><ellipse cx="100" cy="124" rx="46" ry="14" fill="url(#fd${id})"/></g>`
+    : `<ellipse cx="100" cy="140" rx="60" ry="44" fill="${bodyFill}"/><ellipse cx="100" cy="150" rx="36" ry="24" fill="#fff" opacity=".18"/>`;
+  const headFur = furOn
+    ? `<g clip-path="url(#hc${id})">${furPaths(G.head, col.body, dark)}<circle cx="100" cy="80" r="44" fill="url(#fs${id})"/></g><path d="M66.4 56.5A41 41 0 0 1 92.9 39.6" fill="none" stroke="#fffbe0" stroke-width="2.5" stroke-linecap="round" opacity=".4"/>`
+    : '';
   return `<svg class="duck mood-${mood}${open ? ' beak-o' : ''}" viewBox="0 -14 200 216" width="${size}" height="${size}" aria-hidden="true">
-    <defs>${BODY_CLIP(id)}<clipPath id="bg${id}"><circle cx="100" cy="104" r="96"/></clipPath>${col.gold ? `<linearGradient id="gold${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#d9a400"/></linearGradient>` : ''}</defs>
+    <defs>${BODY_CLIP(id)}<clipPath id="bg${id}"><circle cx="100" cy="104" r="96"/></clipPath>${col.gold ? `<linearGradient id="gold${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd34d"/><stop offset="1" stop-color="#d9a400"/></linearGradient>` : ''}${furDefs}</defs>
     ${o.bg !== 'nenhum' && BG[o.bg] ? `<g class="duck-bg" ${['praia', 'noite'].includes(o.bg) ? `clip-path="url(#bg${id})"` : ''}>${BG[o.bg](id)}</g>` : ''}
     ${seasonId ? `<g class="duck-season" data-season="${seasonId}">${seasonArt(seasonId)}</g>` : ''}
     <ellipse cx="100" cy="196" rx="50" ry="6" fill="rgba(0,0,0,.13)" class="duck-shadow"/>
@@ -262,8 +338,7 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, r
       <g class="duck-body">
         ${o.body === 'capa' ? CAPE(c) : ''}
         <path d="M150 128q26-14 22 8q-6 10-22 6z" fill="${col.tail}" class="duck-tail"/>
-        <ellipse cx="100" cy="140" rx="60" ry="44" fill="${bodyFill}"/>
-        <ellipse cx="100" cy="150" rx="36" ry="24" fill="#fff" opacity=".18"/>
+        ${torso}
         ${clothes ? `<g clip-path="url(#bc${id})">${clothes}</g>` : ''}
         ${o.body === 'tutu' ? TUTU(c) : ''}
         <g class="duck-wing wing-l">${wingL}<g class="prop prop-l"></g></g>
@@ -271,12 +346,14 @@ export function duckSvg(mood = 'feliz', outfit = DEFAULT_OUTFIT, { size = 160, r
         ${NECK[o.neck] ? NECK[o.neck](a) : ''}
         <g class="duck-wing wing-r">${wingR}${HAND[o.hand] ? `<g class="duck-hand">${HAND[o.hand](a)}</g>` : ''}<g class="prop prop-r"></g></g>
         <g class="duck-head">
-          <circle cx="100" cy="80" r="44" fill="${bodyFill}"/>
-          <path d="M70 52q-8-12 6-14q2 8 4 14" fill="${bodyFill}"/>
-          <ellipse cx="72" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75" class="duck-cheek"/>
-          <ellipse cx="128" cy="94" rx="9" ry="6" fill="#ff9fb2" opacity=".75" class="duck-cheek"/>
-          <g class="duck-eyes"><g class="eyes-mood"><g class="duck-pupils">${EYES[mood] || EYES.feliz}</g></g>${rig ? ALT_EYES : ''}</g>
-          <g class="duck-beak"><g class="beak-closed">${BEAK.closed}</g><g class="beak-open">${BEAK.open}</g></g>
+          ${furOn ? furHalo(G.haloH, col.body) : ''}
+          <circle cx="100" cy="80" r="44" fill="${headFill}"/>
+          <path d="M70 52q-8-12 6-14q2 8 4 14" fill="${headFill}"/>
+          ${headFur}
+          ${cheek(72)}
+          ${cheek(128)}
+          <g class="duck-eyes"><g class="eyes-mood"><g class="duck-pupils">${eyes}</g></g>${rig ? ALT_EYES : ''}</g>
+          <g class="duck-beak"><g class="beak-closed">${beakClosed}</g><g class="beak-open">${beakOpen}</g></g>
           ${FACE[o.face] ? FACE[o.face](a) : ''}
           ${HEAD[o.head] ? `<g class="duck-hat">${HEAD[o.head](a)}</g>` : ''}
           <g class="prop prop-head"></g>
