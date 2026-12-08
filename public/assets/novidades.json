@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-08-3","date":"2026-12-08","kind":"correcao","text":"Na página inicial, o coração do logo na barra do topo agora aparece bem, em vez de sumir no fundo claro."},
   {"id":"2026-12-08-2","date":"2026-12-08","kind":"correcao","text":"Na tela de entrada, os ícones já nascem como os desenhados do Suemari, sem piscar emoji antes."},
   {"id":"2026-12-08-1","date":"2026-12-08","kind":"novo","text":"A Vivo e o HBO Max agora aparecem com o logo oficial nos lançamentos e assinaturas."},
   {"id":"2026-12-07-6","date":"2026-12-07","kind":"correcao","text":"Corrigido o quadrado claro que aparecia em volta do menu lateral ao trocar de página."},
