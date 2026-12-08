@@ -99,6 +99,28 @@ function wardHtml(ctx, lv, cnt) {
       <div class="pn-list">${next.map((n) => `<div class="pn-item"><span class="pn-art">${duckSvg('feliz', { ...draft, [n.slot]: n.k }, { size: 56 })}</span><div><b>${esc(n.label)}</b><small>${n.need.lvl ? `Nível ${n.need.lvl}${lv.n < n.need.lvl ? ` · faltam ${n.need.lvl - lv.n} nível(is)` : ''}` : `Ganhe a ${esc(n.need.label)}`}</small></div></div>`).join('')}</div></div>` : ''}`;
 }
 
+function metaHtml(p, lv, cnt, ctx) {
+  return `<div class="pet-bubble">${esc(p.msg)}</div>
+        <div class="pato-level">
+          <div class="pato-level-top"><b>Nível ${lv.n}</b><span>${esc(lv.emoji)} ${esc(lv.name)}</span></div>
+          <div class="pet-xp"><i style="width:${Math.round(lv.ratio * 100)}%"></i></div>
+          <small class="muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo!'} · cresce com os pontos do casal</small>
+        </div>
+        <div class="pato-stats">
+          <div><b>${cnt.open}</b><span>de ${cnt.total} peças</span></div>
+          <div><b>${p.couplePts}</b><span>${we('pontos do casal', 'seus pontos')}</span></div>
+          <div><b>${ctx.achievements.size}</b><span>medalhas suas</span></div>
+        </div>`;
+}
+let dockRO = null;
+function watchDock(el) {
+  dockRO?.disconnect();
+  const dock = el.querySelector('#pato-dock'), app = el.querySelector('.pato-app');
+  if (!dock || !app || typeof ResizeObserver === 'undefined') return;
+  dockRO = new ResizeObserver(() => app.style.setProperty('--dock-h', `${dock.offsetHeight}px`));
+  dockRO.observe(dock);
+}
+
 function render(el) {
   const p = petState(state);
   if (!draft || (same(draft, saved) && !same(saved, p.outfit))) { draft = { ...p.outfit }; saved = { ...p.outfit }; }
@@ -106,6 +128,7 @@ function render(el) {
   const cnt = countUnlocked(ctx);
   const lv = p.level;
   const [mIco, mLab] = MOOD[p.mood] || MOOD.feliz;
+  const meta = metaHtml(p, lv, cnt, ctx);
   pato?.destroy();
   el.innerHTML = `
   <div class="pato-app">
@@ -119,22 +142,14 @@ function render(el) {
           <label class="pato-name-wrap"><input class="pato-name" id="pato-name" maxlength="20" value="${esc(p.name)}" aria-label="Nome do pato" spellcheck="false"><button type="button" class="pato-name-edit" data-rename aria-label="Editar nome">${gi('pencil')}</button></label>
           <span class="tag pato-mood">${gi(mIco)} ${mLab}</span>
         </div>
-        <div class="pet-bubble">${esc(p.msg)}</div>
-        <div class="pato-level">
-          <div class="pato-level-top"><b>Nível ${lv.n}</b><span>${esc(lv.emoji)} ${esc(lv.name)}</span></div>
-          <div class="pet-xp"><i style="width:${Math.round(lv.ratio * 100)}%"></i></div>
-          <small class="muted">${lv.next ? `${lv.toNext} pts para o nível ${lv.n + 1}` : 'Nível máximo!'} · cresce com os pontos do casal</small>
-        </div>
-        <div class="pato-stats">
-          <div><b>${cnt.open}</b><span>de ${cnt.total} peças</span></div>
-          <div><b>${p.couplePts}</b><span>${we('pontos do casal', 'seus pontos')}</span></div>
-          <div><b>${ctx.achievements.size}</b><span>medalhas suas</span></div>
-        </div>
+        <div class="pato-meta pm-desk">${meta}</div>
       </div>
     </section>
+    <div class="pato-meta pm-mob">${meta}</div>
 
     ${casinhaHtml()}
 
+    <div class="pato-dock" id="pato-dock">
     <div class="pato-tabs" role="tablist">
       <button type="button" role="tab" data-panel="brincar" class="${panel === 'brincar' ? 'on' : ''}">${gi('sparkles')}<span>Brincar</span></button>
       <button type="button" role="tab" data-panel="chat" class="${panel === 'chat' ? 'on' : ''}">${gi('chat')}<span>Conversar</span></button>
@@ -144,13 +159,16 @@ function render(el) {
     <section class="card pato-panel pato-play" data-p="brincar" ${panel === 'brincar' ? '' : 'hidden'}>${playHtml()}</section>
     <section class="card pato-panel pato-chat" data-p="chat" ${panel === 'chat' ? '' : 'hidden'}>${chatHtml()}</section>
     <section class="card pato-panel pato-ward" data-p="vestir" ${panel === 'vestir' ? '' : 'hidden'}>${wardHtml(ctx, lv, cnt)}</section>
-  </div>
-  <div class="pato-savebar ${!same(draft, saved) ? 'show' : ''}" role="region" aria-label="Salvar visual">
-    <span class="psb-text">${gi('sparkles')}<span>Visual não salvo</span></span>
-    <button class="btn btn-soft btn-sm" data-undo>Desfazer</button><button class="btn btn-lime btn-sm" data-save>Salvar</button>
+
+    <div class="pato-savebar ${!same(draft, saved) ? 'show' : ''}" role="region" aria-label="Salvar visual">
+      <span class="psb-text">${gi('sparkles')}<span>Visual não salvo</span></span>
+      <button class="btn btn-soft btn-sm" data-undo>Desfazer</button><button class="btn btn-lime btn-sm" data-save>Salvar</button>
+    </div>
+    </div>
   </div>`;
   pato = createPato({ holder: $('#pato-duck', el), fx: $('#pato-fx', el), bubble: $('#pato-say', el) });
   scrollChat(el);
+  watchDock(el);
 }
 
 function colorsHtml() {
@@ -184,6 +202,7 @@ function rerenderPanel(el, name) {
 }
 /** No celular, traz o pato para a tela antes de ele começar a brincar. */
 function showDuck(el) {
+  if (matchMedia('(max-width: 900px)').matches) return;
   const d = el.querySelector('#pato-duck');
   if (!d) return;
   const r = d.getBoundingClientRect();
