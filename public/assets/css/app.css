@@ -868,10 +868,11 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .duck .wing-r { transform-origin: 140px 120px; animation: wing-r 3.2s ease-in-out infinite; }
 .duck .foot-l { transform-origin: 89px 176px; }
 .duck .foot-r { transform-origin: 111px 176px; }
-.duck .duck-tail { transform-origin: 150px 134px; animation: tail-wag 2.6s ease-in-out infinite; }
+.duck .duck-tail { transform-origin: 150px 134px; animation: tail-wag 5s ease-in-out infinite; }
 .duck .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
 @keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .duck .season-twinkle { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .duck .duck-body, .duck .duck-head, .duck .duck-wing, .duck .duck-tail, .duck .duck-eyes { animation: none !important; } }
 .duck .duck-eyes { transform-origin: 100px 79px; animation: duck-blink 5.2s infinite; }
 .duck .duck-pupils { transition: transform .18s ease-out; }
 .duck .ex, .duck .beak-open { display: none; }
@@ -881,17 +882,18 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .duck[data-ex="happy"] .ex-happy, .duck[data-ex="closed"] .ex-closed, .duck[data-ex="sad"] .ex-sad, .duck[data-ex="dizzy"] .ex-dizzy, .duck[data-ex="love"] .ex-love, .duck[data-ex="star"] .ex-star, .duck[data-ex="wide"] .ex-wide, .duck[data-ex="wink"] .ex-wink, .duck[data-ex="cool"] .ex-cool { display: inline; }
 .duck[data-ex] .duck-eyes { animation: none; }
 .duck.acting .duck-body, .duck.acting .duck-head, .duck.acting .duck-wing, .duck.acting .duck-tail { animation: none; }
-.duck.mood-festa .duck-body, .duck.mood-radiante .duck-body { animation: duck-hop 1.1s var(--ease-pop) infinite; }
+.duck.mood-festa .duck-body, .duck.mood-radiante .duck-body { animation: duck-hop-rig 1.2s ease-in-out infinite; }
 .duck.mood-sono .duck-body { animation-duration: 5s; }
 .duck.mood-sono .duck-eyes { animation: none; }
 .duck.mood-triste .duck-head { animation: none; transform: rotate(-6deg) translateY(4px); }
-@keyframes duck-idle { 50% { transform: translateY(-3px) scaleY(1.02); } }
+@keyframes duck-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-2px) scale(1.012, 1.03); } }
 @keyframes duck-head { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-5deg); } 60% { transform: rotate(4deg); } }
 @keyframes wing-l { 50% { transform: rotate(6deg); } }
 @keyframes wing-r { 50% { transform: rotate(-6deg); } }
-@keyframes tail-wag { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-10deg); } }
-@keyframes duck-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes tail-wag { 0%, 68%, 100% { transform: rotate(0); } 74% { transform: rotate(-12deg); } 80% { transform: rotate(8deg); } 86% { transform: rotate(-8deg); } 93% { transform: rotate(0); } }
+@keyframes duck-blink { 0%, 90%, 100% { transform: scaleY(1); } 92% { transform: scaleY(.08); } 94.5% { transform: scaleY(1); } 96% { transform: scaleY(.08); } 98% { transform: scaleY(1); } }
 @keyframes duck-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px) scaleY(1.04); } 60% { transform: translateY(0) scaleY(.96); } }
+@keyframes duck-hop-rig { 0%, 100% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(0) scale(1.07, .92); } 40% { transform: translateY(-14px) scale(.96, 1.06); } 62% { transform: translateY(-14px) scale(.98, 1.02); } 80% { transform: translateY(0) scale(1.06, .93); } 92% { transform: translateY(0) scale(.99, 1.01); } }
 .pet-zzz text { animation: zzz 2.4s ease-in-out infinite; }
 .pet-zzz text + text { animation-delay: .6s; }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -10px); } }
@@ -900,8 +902,12 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .pet-sparkle path, .pet-confetti > * { animation: sparkle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pet-sparkle path + path, .pet-confetti > *:nth-child(even) { animation-delay: .5s; }
 @keyframes sparkle { 50% { transform: scale(.4) rotate(45deg); opacity: .4; } }
-.pet-stage.poke .duck { animation: poke .5s var(--ease-pop); }
-@keyframes poke { 30% { transform: scale(1.12, .9) rotate(-4deg); } 60% { transform: scale(.95, 1.06) rotate(3deg); } }
+.pet-stage.poke .duck { animation: poke .6s ease-out; }
+@keyframes poke { 0% { transform: scale(1, 1); } 20% { transform: scale(1.1, .88) rotate(-3deg); } 45% { transform: translateY(-8px) scale(.95, 1.07) rotate(2deg); } 70% { transform: scale(1.05, .95); } 100% { transform: none; } }
+.pet-stage.poke .duck:not(.acting) .wing-l { animation: wing-l 3.2s ease-in-out infinite, poke-wing-l .6s ease-out; }
+.pet-stage.poke .duck:not(.acting) .wing-r { animation: wing-r 3.2s ease-in-out infinite, poke-wing-r .6s ease-out; }
+@keyframes poke-wing-l { 25% { transform: rotate(28deg); } 50% { transform: rotate(4deg); } 70% { transform: rotate(18deg); } 100% { transform: rotate(0); } }
+@keyframes poke-wing-r { 25% { transform: rotate(-28deg); } 50% { transform: rotate(-4deg); } 70% { transform: rotate(-18deg); } 100% { transform: rotate(0); } }
 .pet-heart { position: absolute; top: 20%; font-size: 1.4rem; pointer-events: none; animation: heart-up 1.1s ease-out forwards; }
 @keyframes heart-up { from { opacity: 1; transform: translateY(0) scale(.6); } to { opacity: 0; transform: translateY(-70px) scale(1.3); } }
 .pet-info { display: grid; gap: .5rem; min-width: 0; position: relative; }
