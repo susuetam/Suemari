@@ -112,15 +112,6 @@ function metaHtml(p, lv, cnt, ctx) {
           <div><b>${ctx.achievements.size}</b><span>medalhas suas</span></div>
         </div>`;
 }
-let dockRO = null;
-function watchDock(el) {
-  dockRO?.disconnect();
-  const dock = el.querySelector('#pato-dock'), app = el.querySelector('.pato-app');
-  if (!dock || !app || typeof ResizeObserver === 'undefined') return;
-  dockRO = new ResizeObserver(() => app.style.setProperty('--dock-h', `${dock.offsetHeight}px`));
-  dockRO.observe(dock);
-}
-
 function render(el) {
   const p = petState(state);
   if (!draft || (same(draft, saved) && !same(saved, p.outfit))) { draft = { ...p.outfit }; saved = { ...p.outfit }; }
@@ -132,6 +123,7 @@ function render(el) {
   pato?.destroy();
   el.innerHTML = `
   <div class="pato-app">
+    <div class="pato-top">
     <section class="pato-hero mood-${p.mood}">
       <div class="pato-stage">
         <div class="pato-say" id="pato-say" role="status"></div>
@@ -145,16 +137,17 @@ function render(el) {
         <div class="pato-meta pm-desk">${meta}</div>
       </div>
     </section>
-    <div class="pato-meta pm-mob">${meta}</div>
-
-    ${casinhaHtml()}
-
-    <div class="pato-dock" id="pato-dock">
     <div class="pato-tabs" role="tablist">
       <button type="button" role="tab" data-panel="brincar" class="${panel === 'brincar' ? 'on' : ''}">${gi('sparkles')}<span>Brincar</span></button>
       <button type="button" role="tab" data-panel="chat" class="${panel === 'chat' ? 'on' : ''}">${gi('chat')}<span>Conversar</span></button>
       <button type="button" role="tab" data-panel="vestir" class="${panel === 'vestir' ? 'on' : ''}">${gi('dress')}<span>Vestir</span></button>
     </div>
+    </div>
+    <div class="pato-meta pm-mob">${meta}</div>
+
+    ${casinhaHtml()}
+
+    <div class="pato-dock" id="pato-dock">
 
     <section class="card pato-panel pato-play" data-p="brincar" ${panel === 'brincar' ? '' : 'hidden'}>${playHtml()}</section>
     <section class="card pato-panel pato-chat" data-p="chat" ${panel === 'chat' ? '' : 'hidden'}>${chatHtml()}</section>
@@ -168,7 +161,6 @@ function render(el) {
   </div>`;
   pato = createPato({ holder: $('#pato-duck', el), fx: $('#pato-fx', el), bubble: $('#pato-say', el) });
   scrollChat(el);
-  watchDock(el);
 }
 
 function colorsHtml() {
