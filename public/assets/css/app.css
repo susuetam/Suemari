@@ -857,24 +857,28 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .pet-card.mood-triste::before { background: radial-gradient(closest-side, rgba(90, 180, 255, .25), transparent); }
 .pet-card.mood-preocupado::before { background: radial-gradient(closest-side, rgba(255, 183, 3, .25), transparent); }
 .pet-card.mood-festa::before { background: radial-gradient(closest-side, rgba(255, 111, 174, .3), transparent); }
-.pet-stage { position: relative; cursor: pointer; outline: none; display: grid; place-items: center; }
+.pet-stage { position: relative; cursor: pointer; outline: none; display: grid; place-items: center; contain: layout style; }
 .pet-stage:focus-visible { outline: 3px solid var(--lime-deep); border-radius: 20px; }
 .duck .duck-rig, .duck .duck-body, .duck .duck-head, .duck .duck-wing, .duck .duck-foot, .duck .duck-eyes, .duck .duck-shadow, .duck .duck-tail, .duck .duck-pupils { transform-box: view-box; }
 .duck .duck-rig { transform-origin: 100px 196px; }
 .duck .duck-shadow { transform-origin: 100px 196px; }
+/* Só transform/opacity. Respiração do corpo (base fixa), cabeça e asas com atraso (overlap / follow-through). */
 .duck .duck-body { transform-origin: 100px 186px; animation: duck-idle 3.2s ease-in-out infinite; }
-.duck .duck-head { transform-origin: 100px 118px; animation: duck-head 4.5s ease-in-out infinite; }
-.duck .wing-l { transform-origin: 60px 120px; animation: wing-l 3.2s ease-in-out infinite; }
-.duck .wing-r { transform-origin: 140px 120px; animation: wing-r 3.2s ease-in-out infinite; }
+.duck .duck-head { transform-origin: 100px 118px; animation: duck-head 6.4s ease-in-out infinite; }
+.duck .wing-l { transform-origin: 60px 120px; animation: wing-l 3.2s ease-in-out .14s infinite; }
+.duck .wing-r { transform-origin: 140px 120px; animation: wing-r 3.2s ease-in-out .14s infinite; }
+.duck:not(.duck-sm) :is(.duck-body, .duck-head, .wing-l, .wing-r) { will-change: transform; }
+.duck-sm *, .duck.duck-off *, html.tab-hidden .duck * { animation-play-state: paused !important; }
+.duck-sm * { animation: none !important; }
+.duck.duck-off :is(.duck-body, .duck-head, .wing-l, .wing-r) { will-change: auto; }
 .duck .foot-l { transform-origin: 89px 176px; }
 .duck .foot-r { transform-origin: 111px 176px; }
 .duck .duck-tail { transform-origin: 150px 134px; animation: tail-wag 5s ease-in-out infinite; }
 .duck .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
 @keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .duck .season-twinkle { animation: none; } }
-@media (prefers-reduced-motion: reduce) { .duck .duck-body, .duck .duck-head, .duck .duck-wing, .duck .duck-tail, .duck .duck-eyes { animation: none !important; } }
-.duck .duck-eyes { transform-origin: 100px 79px; animation: duck-blink 5.2s infinite; }
-.duck .duck-pupils { transition: transform .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .duck .duck-body, .duck .duck-head, .duck .duck-wing, .duck .duck-tail, .duck .duck-eyes, .duck .pet-zzz text, .duck .pet-tear, .duck .pet-sparkle path, .duck .pet-confetti > * { animation: none !important; } }
+.duck .duck-eyes { transform-origin: 100px 79px; animation: duck-blink 7s infinite; }
 .duck .ex, .duck .beak-open { display: none; }
 .duck.beak-o .beak-open { display: inline; }
 .duck.beak-o .beak-closed { display: none; }
@@ -886,14 +890,14 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .duck.mood-sono .duck-body { animation-duration: 5s; }
 .duck.mood-sono .duck-eyes { animation: none; }
 .duck.mood-triste .duck-head { animation: none; transform: rotate(-6deg) translateY(4px); }
-@keyframes duck-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-2px) scale(1.012, 1.03); } }
-@keyframes duck-head { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-5deg); } 60% { transform: rotate(4deg); } }
-@keyframes wing-l { 50% { transform: rotate(6deg); } }
-@keyframes wing-r { 50% { transform: rotate(-6deg); } }
-@keyframes tail-wag { 0%, 68%, 100% { transform: rotate(0); } 74% { transform: rotate(-12deg); } 80% { transform: rotate(8deg); } 86% { transform: rotate(-8deg); } 93% { transform: rotate(0); } }
-@keyframes duck-blink { 0%, 90%, 100% { transform: scaleY(1); } 92% { transform: scaleY(.08); } 94.5% { transform: scaleY(1); } 96% { transform: scaleY(.08); } 98% { transform: scaleY(1); } }
+@keyframes duck-idle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.015); } }
+@keyframes duck-head { 0%, 100% { transform: translateY(0) rotate(0); } 14% { transform: translateY(0) rotate(-4deg); } 30% { transform: translateY(-1.6px) rotate(-3deg); } 46% { transform: translateY(0) rotate(3deg); } 62% { transform: translateY(0) rotate(4deg); } 80% { transform: translateY(-1.6px) rotate(0); } }
+@keyframes wing-l { 0%, 100% { transform: rotate(0); } 48% { transform: rotate(7deg); } 60% { transform: rotate(3deg); } 72% { transform: rotate(5deg); } }
+@keyframes wing-r { 0%, 100% { transform: rotate(0); } 48% { transform: rotate(-7deg); } 60% { transform: rotate(-3deg); } 72% { transform: rotate(-5deg); } }
+@keyframes tail-wag { 0%, 48%, 82%, 100% { transform: rotate(0); } 52% { transform: rotate(-14deg); } 57% { transform: rotate(10deg); } 62% { transform: rotate(-10deg); } 67% { transform: rotate(5deg); } 72% { transform: rotate(0); } 85% { transform: rotate(-9deg); } 89% { transform: rotate(6deg); } 93% { transform: rotate(0); } }
+@keyframes duck-blink { 0%, 100% { transform: scaleY(1); } 38% { transform: scaleY(1); } 40% { transform: scaleY(.08); } 42.5% { transform: scaleY(1); } 86% { transform: scaleY(1); } 88% { transform: scaleY(.08); } 90.5% { transform: scaleY(1); } 92% { transform: scaleY(.08); } 94.5% { transform: scaleY(1); } }
 @keyframes duck-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px) scaleY(1.04); } 60% { transform: translateY(0) scaleY(.96); } }
-@keyframes duck-hop-rig { 0%, 100% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(0) scale(1.07, .92); } 40% { transform: translateY(-14px) scale(.96, 1.06); } 62% { transform: translateY(-14px) scale(.98, 1.02); } 80% { transform: translateY(0) scale(1.06, .93); } 92% { transform: translateY(0) scale(.99, 1.01); } }
+@keyframes duck-hop-rig { 0%, 100% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(0) scale(1.07, .92); animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 40% { transform: translateY(-14px) scale(.96, 1.06); } 62% { transform: translateY(-14px) scale(.98, 1.02); animation-timing-function: ease-in; } 80% { transform: translateY(0) scale(1.06, .93); animation-timing-function: cubic-bezier(.22, 1, .36, 1); } 92% { transform: translateY(0) scale(.99, 1.01); } }
 .pet-zzz text { animation: zzz 2.4s ease-in-out infinite; }
 .pet-zzz text + text { animation-delay: .6s; }
 @keyframes zzz { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -10px); } }
@@ -902,7 +906,7 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .pet-sparkle path, .pet-confetti > * { animation: sparkle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .pet-sparkle path + path, .pet-confetti > *:nth-child(even) { animation-delay: .5s; }
 @keyframes sparkle { 50% { transform: scale(.4) rotate(45deg); opacity: .4; } }
-.pet-stage.poke .duck { animation: poke .6s ease-out; }
+.pet-stage.poke .duck { animation: poke .6s cubic-bezier(.22, 1, .36, 1); }
 @keyframes poke { 0% { transform: scale(1, 1); } 20% { transform: scale(1.1, .88) rotate(-3deg); } 45% { transform: translateY(-8px) scale(.95, 1.07) rotate(2deg); } 70% { transform: scale(1.05, .95); } 100% { transform: none; } }
 .pet-stage.poke .duck:not(.acting) .wing-l { animation: wing-l 3.2s ease-in-out infinite, poke-wing-l .6s ease-out; }
 .pet-stage.poke .duck:not(.acting) .wing-r { animation: wing-r 3.2s ease-in-out infinite, poke-wing-r .6s ease-out; }
@@ -1137,7 +1141,7 @@ html[data-theme="dark"] { --jar-bg: rgba(255, 255, 255, .05); --jar-line: #4a4a4
 .wr-pick { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
 .wr-pick select { max-width: 230px; background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .25); }
 .wr-pick select option, .wr-pick select optgroup { color: #111; }
-.wr-art { position: relative; cursor: pointer; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .35)); }
+.wr-art { position: relative; cursor: pointer; }
 .wr-play { position: absolute; right: 6px; bottom: 16px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #0a0a0a; font-weight: 900; font-size: 1.2rem; animation: duck-hop 1.4s infinite; }
 @media (max-width: 640px) { .wr-hero { grid-template-columns: 1fr; text-align: center; } .wr-pick { justify-content: center; } .wr-art { justify-self: center; } .wrapped-cta { grid-template-columns: 1fr; } }
 
@@ -1350,9 +1354,9 @@ html[data-theme="dark"] .tag.lime { background: #2b3a0b !important; color: #d7f7
 .pato-hero.mood-triste { background: radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, #5ab4ff 22%, var(--paper)), var(--paper) 60%); }
 .pato-hero.mood-festa { background: radial-gradient(120% 120% at 20% 10%, color-mix(in srgb, #ff6fae 22%, var(--paper)), var(--paper) 60%); }
 .pato-stage { position: relative; display: grid; place-items: center; padding-top: 2.2rem; min-width: 0; }
-.pato-duck { position: relative; width: min(280px, 100%); aspect-ratio: 200 / 216; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pato-duck { position: relative; contain: layout style; width: min(280px, 100%); aspect-ratio: 200 / 216; cursor: pointer; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pato-duck:focus-visible { outline: 3px solid var(--lime-deep); border-radius: 24px; }
-.pato-duck > svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .12)); }
+.pato-duck > svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
 .pato-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .pato-fx .sprite { position: absolute; pointer-events: none; will-change: transform, opacity; }
 .pato-fx .sprite > svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -1954,9 +1958,8 @@ html[data-theme="dark"] .gi.gi-glasses:has(.a) { color: #ecece6; }
    Patolino comemorando (substitui o confete): ao lançar, adiantar, quitar…
    ===================================================================== */
 .pp-party { position: fixed; inset: 0; z-index: 99; pointer-events: none; overflow: hidden; }
-.pp-actor { position: absolute; left: 0; top: 0; will-change: transform; transform: translate(-999px, -999px); filter: drop-shadow(0 14px 22px rgba(0, 0, 0, .35)); }
+.pp-actor { position: absolute; left: 0; top: 0; will-change: transform; transform: translate(-999px, -999px); }
 .pp-actor svg.duck { display: block; width: 100%; height: 100%; overflow: visible; }
-.pp-actor .duck-shadow { display: none; }
 .pp-glow { position: absolute; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; opacity: 0; transform: scale(.4);
   background: radial-gradient(circle, color-mix(in srgb, var(--lime) 55%, transparent) 0%, color-mix(in srgb, #ffd60a 22%, transparent) 38%, transparent 68%);
   transition: opacity .5s ease, transform .7s var(--ease-pop); }
