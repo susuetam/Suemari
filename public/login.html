@@ -109,7 +109,7 @@
 
       <div id="step-signup" class="step hidden">
         <button class="link-back" data-back type="button">← trocar e-mail</button>
-        <div class="who"><span class="who-av" aria-hidden="true">✨</span><div><h2>Bem-vindo(a)!</h2><small>Conta nova</small></div></div>
+        <div class="who"><span class="who-av" aria-hidden="true" data-gi="sparkles"></span><div><h2>Bem-vindo(a)!</h2><small>Conta nova</small></div></div>
         <p class="muted">O Suemari é liberado por convite. Informe o <b>código de acesso</b> que você recebeu para criar sua conta em <b id="signup-email"></b>.</p>
         <form id="f-signup" class="form" novalidate>
           <input type="email" name="email" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
@@ -124,15 +124,15 @@
           </div>
           <div class="field">
             <label for="new-password">Crie uma senha</label>
-            <div class="input-wrap"><span class="ico" aria-hidden="true">🔑</span>
+            <div class="input-wrap"><span class="ico" aria-hidden="true" data-gi="key"></span>
               <input class="input" id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
-              <button type="button" class="eye" data-eye aria-label="Mostrar senha">👁️</button>
+              <button type="button" class="eye" data-eye aria-label="Mostrar senha" data-gi="eye"></button>
             </div>
             <span class="hint">Mínimo de 8 caracteres.</span>
           </div>
           <div class="field">
             <label for="confirm">Confirme a senha</label>
-            <div class="input-wrap"><span class="ico" aria-hidden="true">✅</span>
+            <div class="input-wrap"><span class="ico" aria-hidden="true" data-gi="check"></span>
               <input class="input" id="confirm" name="confirm" type="password" autocomplete="new-password" required>
             </div>
           </div>
@@ -142,19 +142,19 @@
 
       <div id="step-forgot" class="step hidden">
         <button class="link-back" data-back type="button">← voltar</button>
-        <div class="who"><span class="who-av" aria-hidden="true">🔑</span><div><h2>Sem problema</h2><small>Esqueci a senha</small></div></div>
+        <div class="who"><span class="who-av" aria-hidden="true" data-gi="key"></span><div><h2>Sem problema</h2><small>Esqueci a senha</small></div></div>
         <p class="muted">Peça para quem administra o Suemari gerar um <b>link de nova senha</b> para o seu e-mail. O link vale por 24 horas e só pode ser usado uma vez.</p>
         <p class="muted small">Se você usa o modo Casal, a outra pessoa também pode pedir por você.</p>
       </div>
 
       <div id="step-reset" class="step hidden">
-        <div class="who"><span class="who-av" aria-hidden="true">🔑</span><div><h2>Crie sua nova senha</h2><small>Redefinir senha</small></div></div>
+        <div class="who"><span class="who-av" aria-hidden="true" data-gi="key"></span><div><h2>Crie sua nova senha</h2><small>Redefinir senha</small></div></div>
         <form id="f-reset" class="form" novalidate>
           <div class="field">
             <label for="reset-password">Nova senha</label>
-            <div class="input-wrap"><span class="ico" aria-hidden="true">🔑</span>
+            <div class="input-wrap"><span class="ico" aria-hidden="true" data-gi="key"></span>
               <input class="input" id="reset-password" type="password" autocomplete="new-password" minlength="8" required>
-              <button type="button" class="eye" data-eye aria-label="Mostrar senha">👁️</button>
+              <button type="button" class="eye" data-eye aria-label="Mostrar senha" data-gi="eye"></button>
             </div>
             <span class="hint">Mínimo de 8 caracteres.</span>
           </div>

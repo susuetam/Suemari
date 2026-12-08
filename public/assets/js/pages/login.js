@@ -1,7 +1,8 @@
 import { api } from '../api.js';
 import { confetti } from '../ui.js';
 import { clearCache } from '../store.js';
-import { autoIconize } from '../glyphs.js';
+import { autoIconize, gi } from '../glyphs.js';
+document.querySelectorAll('[data-gi]').forEach((el) => { el.innerHTML = gi(el.dataset.gi); });
 autoIconize();
 import { avatarHtml } from '../avatars.js';
 
@@ -115,7 +116,8 @@ document.addEventListener('click', (e) => {
   if (eye) {
     const input = eye.previousElementSibling;
     input.type = input.type === 'password' ? 'text' : 'password';
-    eye.textContent = input.type === 'password' ? '👁️' : '🙈';
+    eye.innerHTML = gi(input.type === 'password' ? 'eye' : 'eyes');
+    eye.setAttribute('aria-label', input.type === 'password' ? 'Mostrar senha' : 'Ocultar senha');
     input.focus();
   }
 });
