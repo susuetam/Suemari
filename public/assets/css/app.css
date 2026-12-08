@@ -1514,12 +1514,15 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
   .pato-app { padding-bottom: calc(var(--dock-h, 230px) + 12px); }
   .pm-desk { display: none; }
   .pm-mob { display: grid; }
-  .pato-app .pato-hero { position: sticky; top: .4rem; z-index: 15; background-color: var(--paper); padding: .7rem 1rem; gap: .2rem; border-radius: 24px; }
-  .pato-stage { padding-top: 1.4rem; }
-  .pato-duck { width: min(170px, 42vw, 24dvh); }
-  .pato-name-row { justify-content: center; }
-  .pato-name { font-size: 1.35rem; }
-  .pato-dock { display: flex; flex-direction: column-reverse; position: fixed; left: 10px; right: 10px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 38; max-height: 52dvh; padding: .4rem .5rem .1rem; border-radius: 22px; background: var(--glass-bg); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+  .pato-app .pato-hero { position: sticky; top: .4rem; z-index: 15; background-color: var(--paper); padding: .5rem .8rem; gap: .2rem; border-radius: 0 0 22px 22px; box-shadow: 0 -.5rem 0 .5rem var(--bg), 0 6px 0 4px var(--bg); }
+  .pato-stage { padding-top: 1rem; }
+  .pato-duck { width: min(128px, 34vw, 20dvh); }
+  .pato-info { gap: .3rem; }
+  .pato-name-row { flex-wrap: nowrap; justify-content: center; gap: .4rem; }
+  .pato-name-wrap { min-width: 0; }
+  .pato-app .pato-name { font-size: 1.35rem; min-width: 0; min-height: 36px; text-overflow: ellipsis; }
+  .pato-mood { margin-left: 0; flex: none; }
+  .pato-dock { display: flex; flex-direction: column-reverse; position: fixed; left: 10px; right: 10px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 38; max-height: 52dvh; padding: .4rem .5rem .1rem; border-radius: 22px; background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
   .pato-dock .pato-tabs { position: static; margin: 0; padding: .25rem 0 .35rem; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .pato-dock .pato-panel.card { background: transparent; box-shadow: none; border: 0; border-radius: 0; margin: 0; padding: .2rem .2rem .3rem; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain; }
   .pato-dock .pato-savebar { position: static; transform: none; opacity: 1; pointer-events: auto; display: none; width: auto; max-width: none; margin: 0 0 .3rem; box-shadow: none; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
@@ -1541,11 +1544,11 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
   .pato-dock .pw-item em { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pato-dock .pato-next { display: none; }
   /* brincar: ações em linha */
-  .pato-dock .pp-actions { display: flex; overflow-x: auto; gap: .4rem; scrollbar-width: none; }
+  .pato-dock .pp-actions { display: flex; justify-content: flex-start; overflow-x: auto; gap: .4rem; scrollbar-width: none; }
   .pato-dock .pp-act { flex: none; width: 72px; padding: .5rem .2rem; }
   .pato-dock .pp-act .pp-ico { width: 36px; height: 36px; font-size: 1.25rem; }
   .pato-dock .pp-styles { margin-top: .5rem; }
-  .pato-dock .pp-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .pato-dock .pp-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .pato-dock .pp-chip { flex: none; }
   .pato-dock .pp-hint { display: none; }
   /* conversar */
