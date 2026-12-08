@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-08-10","date":"2026-12-08","kind":"correcao","text":"No celular, o Patolino e as abas viraram um card só no topo, com as quinas arredondadas e sem as emendas que apareciam no modo escuro."},
   {"id":"2026-12-08-9","date":"2026-12-08","kind":"correcao","text":"No celular, no modo escuro, sumiu o retângulo que aparecia atrás do card do Patolino no topo da tela."},
   {"id":"2026-12-08-8","date":"2026-12-08","kind":"novo","text":"No celular, o Patolino e as abas Vestir, Conversar e Brincar ficam fixos no topo e só a lista rola embaixo, então você vê a roupa mudar sem subir a tela."},
   {"id":"2026-12-08-7","date":"2026-12-08","kind":"correcao","text":"No celular, a barra de baixo do Patolino ficou sólida, ele ficou menor para sobrar espaço e os estilos de brincar voltam a começar do primeiro."},
