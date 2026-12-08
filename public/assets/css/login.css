@@ -46,7 +46,8 @@
 /* ---------- herói: mascote, título, faixa ---------- */
 .login-hero { display: grid; justify-items: center; text-align: center; gap: 1rem; min-width: 0; }
 .mascot { position: relative; width: 150px; height: 150px; animation: rise .8s var(--ease-pop) both .1s; }
-.mascot .duck { position: absolute; width: 104px; left: 14px; bottom: 26px; transform-origin: 50% 90%; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(198, 244, 50, .25)); }
+.mascot .duck { position: absolute; width: 104px; left: 14px; bottom: 26px; transform-origin: 50% 90%; animation: bob 3.2s ease-in-out infinite; }
+.mascot::before { content: ""; position: absolute; left: 10px; bottom: 14px; width: 112px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(198, 244, 50, .28), transparent); pointer-events: none; }
 .mascot .heart { position: absolute; width: 46px; right: 8px; top: 2px; animation: heart-float 3.2s ease-in-out infinite, beat 1.3s ease-in-out infinite; transform-origin: center; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .35)); }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(4deg); } }
 @keyframes heart-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
