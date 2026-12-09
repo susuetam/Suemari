@@ -253,7 +253,7 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   const note = (a, b) => h('div', 'note', t('b', '', a), t('small', '', b));
 
   const svg = (s) => { const e = h('span', 'ic'); e.innerHTML = s; return e; };
-  const FLAME = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 1 1 2 2 2 1-2 1-5 1-8z" fill="#ffd60a" stroke="#0b0b0b" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const FLAME = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 1 1 2 2 2 1-2 1-5 1-8z" fill="#c6f432" stroke="#c6f432" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const HEART = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const UP = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V6m0 0-6 6m6-6 6 6" fill="none" stroke="#c6f432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // enfeites ao redor do celular (só em telas largas): s = lado, y = altura, o = quanto entra atrás do celular, r = giro
