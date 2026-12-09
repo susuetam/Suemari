@@ -15,6 +15,9 @@ document.querySelectorAll('[data-gi]').forEach((el) => {
 const slot = document.querySelector('[data-duck]');
 if (slot) slot.innerHTML = duckSvg('feliz', undefined, { size: 220, season: false });
 
+const chatDuck = document.querySelector('.dchat-duck');
+if (chatDuck) chatDuck.innerHTML = duckSvg('feliz', undefined, { size: 44, season: false });
+
 // Cenário sazonal: camada parada atrás do pato (só as luzinhas piscam, por CSS).
 const sid = slot ? seasonFor() : null;
 if (slot && sid) {

@@ -237,3 +237,109 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   if (!d || !d.demo) return;
   document.querySelectorAll('[data-n]').forEach((el) => { const u = d.users[Number(el.dataset.n)]; if (u) el.textContent = u.name; });
 }).catch(() => {});
+
+// Seção "Sozinho ou a dois": mini-chat com o Patolino (Solo/Casal).
+(function () {
+  const body = document.getElementById('dchat-body');
+  const chipsEl = document.getElementById('dchat-chips');
+  const modes = document.querySelector('.duo-modes');
+  if (!body || !chipsEl || !modes) return;
+  const DATA = {
+    casal: {
+      hi: 'Quack! No modo Casal vocês dividem as contas, deixam recado no mural e disputam o placar.',
+      qa: [
+        ['Quem está na frente?', 'A Mari, com 212 pontos contra 186 da Sue. Faltam 26 para a Sue virar.'],
+        ['Quanto cada um paga de aluguel?', 'R$ 1.100 para cada um, dividido ao meio.'],
+        ['O que vence esta semana?', 'A internet, amanhã, e o aluguel, no dia 10.'],
+      ],
+    },
+    solo: {
+      hi: 'Quack! No modo Solo tudo é seu: contas, metas e cofrinhos. Só você vê.',
+      qa: [
+        ['Quanto sobrou do mês?', 'Sobraram R$ 6.918. Você já guardou R$ 1.350 no cofrinho da viagem.'],
+        ['Quando fecha minha fatura?', 'Amanhã, com R$ 480 até agora.'],
+        ['Como está minha meta?', '72% de dezembro. Faltam R$ 380.'],
+      ],
+    },
+  };
+  const still = () => document.documentElement.classList.contains('reduce-motion');
+  let mode = 'casal', busy = false, interacted = false, gen = 0;
+
+  const bubble = (who, text) => {
+    const d = document.createElement('div');
+    d.className = 'dchat-msg ' + who;
+    if (text) d.textContent = text;
+    body.append(d);
+    body.scrollTop = body.scrollHeight;
+    return d;
+  };
+  const addChips = () => {
+    chipsEl.textContent = '';
+    DATA[mode].qa.forEach(([q, a]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = q;
+      b.addEventListener('click', () => ask(b, q, a));
+      chipsEl.append(b);
+    });
+  };
+  function setMode(m) {
+    mode = m; busy = false; gen++;
+    modes.querySelectorAll('button').forEach((b) => {
+      const on = b.dataset.mode === m;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    body.textContent = '';
+    bubble('bot', DATA[m].hi);
+    addChips();
+  }
+  function ask(chip, q, a) {
+    if (busy || chip.getAttribute('aria-disabled') === 'true') return;
+    busy = true;
+    chip.setAttribute('aria-disabled', 'true');
+    bubble('me', q);
+    const mine = gen;
+    const typing = bubble('bot');
+    const dots = document.createElement('span');
+    dots.className = 'dchat-dots';
+    dots.setAttribute('aria-label', 'digitando');
+    for (let i = 0; i < 3; i++) dots.append(document.createElement('i'));
+    typing.append(dots);
+    body.scrollTop = body.scrollHeight;
+    const done = () => {
+      if (mine !== gen) return;
+      typing.textContent = a;
+      busy = false;
+      body.scrollTop = body.scrollHeight;
+      if (DATA[mode].qa.every((x, i) => chipsEl.children[i] && chipsEl.children[i].getAttribute('aria-disabled') === 'true') && !chipsEl.querySelector('.again')) {
+        const r = document.createElement('button');
+        r.type = 'button'; r.className = 'again'; r.textContent = 'Recomeçar';
+        r.addEventListener('click', () => setMode(mode));
+        chipsEl.append(r);
+      }
+    };
+    if (still()) done(); else setTimeout(done, 700);
+  }
+  modes.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    interacted = true;
+    modes.classList.remove('hint');
+    if (b.dataset.mode !== mode || body.children.length > 1) setMode(b.dataset.mode);
+  }));
+  chipsEl.addEventListener('click', () => { interacted = true; });
+  setMode('casal');
+
+  const sec = document.querySelector('.lp-duo');
+  if (sec && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      setTimeout(() => {
+        if (interacted) return;
+        const first = chipsEl.querySelector('button');
+        if (first) first.click();
+      }, 1200);
+    }, { threshold: 0.5 });
+    io.observe(sec);
+  }
+})();

@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/assets/css/landing.css?v=20261206">
   <noscript><style>
     /* sem JavaScript nada anima: tudo aparece no estado final */
-    .hero-lead, .hero-cta, .hero-phone, .duo-copy p, .duo-modes, .pills li, .lp-game .phone, .dc, .pato-copy, .pato-bub, .split .w, [data-rise], .fc { opacity: 1 !important; transform: none !important; translate: none !important; filter: none !important; animation: none !important; }
+    .hero-lead, .hero-cta, .hero-phone, .duo-copy p, .duo-modes, .pills li, .lp-game .phone, .pato-copy, .pato-bub, .split .w, [data-rise], .fc { opacity: 1 !important; transform: none !important; translate: none !important; filter: none !important; animation: none !important; }
     .st { grid-area: auto; opacity: 1; transform: none; filter: none; pointer-events: auto; }
     .pato-card { clip-path: none !important; }
     .steps-line::before { transform: none !important; }
@@ -152,19 +152,12 @@
 
   <!-- 4. SOZINHO OU A DOIS (avatares chegando das bordas) -->
   <section class="lp-duo" data-scroll="duo" data-bg="#c6f432">
-    <div class="duo-cards" aria-hidden="true">
-      <div class="dc" style="--s:-1;--r:-2deg;--i:0;--k:0"><small>Cofrinho da viagem</small><b>R$ 1.350</b></div>
-      <div class="dc" style="--s:-1;--r:1.5deg;--i:1;--k:1"><small>Meta de dezembro</small><b>72%</b><span class="dc-bar"><i style="width:72%"></i></span></div>
-      <div class="dc" style="--s:-1;--r:-1deg;--i:2;--k:0"><small>Fatura do cartão</small><b>R$ 480</b></div>
-      <div class="dc" style="--s:1;--r:2deg;--i:0;--k:0"><small>Aluguel dividido</small><b>R$ 1.100 cada</b></div>
-      <div class="dc" style="--s:1;--r:-1.5deg;--i:1;--k:1"><small>Mural · Mari</small><b>Paguei a luz!</b></div>
-      <div class="dc" style="--s:1;--r:1deg;--i:2;--k:0"><small>Placar do mês</small><b>Sue 186 × 212 Mari</b></div>
-    </div>
     <div class="duo-copy" data-rise>
       <h2 class="split" data-split>Sozinho ou a dois</h2>
-      <p>No <b>Solo</b>, tudo é seu. No <b>Casal</b>, vocês dividem as contas, deixam recado no mural e disputam o placar. Cada espaço é separado do outro.</p>
-      <div class="duo-modes"><span><i data-gi="user"></i>Solo</span><span class="on"><i data-gi="couple"></i>Casal</span></div>
+      <p id="duo-text">Pergunte ao Patolino como funciona cada modo.</p>
+      <div class="duo-modes hint" role="group" aria-label="Escolha o modo"><button type="button" data-mode="solo" aria-pressed="false"><i data-gi="user"></i>Solo</button><button type="button" class="on" data-mode="casal" aria-pressed="true"><i data-gi="couple"></i>Casal</button></div>
     </div>
+    <div class="duo-chat" data-rise><div class="dchat-head"><span class="dchat-duck" aria-hidden="true"></span><b>Patolino</b><small>responde sobre o seu mês</small></div><div class="dchat-body" id="dchat-body" aria-live="polite"></div><div class="dchat-chips" id="dchat-chips"></div></div>
   </section>
 
   <!-- 5. JOGO (celular no meio, pílulas saindo dos lados) -->
