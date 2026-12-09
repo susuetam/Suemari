@@ -237,6 +237,7 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .badge .b-ico { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; background: var(--paper); box-shadow: inset 0 0 0 3px var(--border); }
 .badge.on { background: var(--carbon); color: #fff; }
 .badge.on .b-ico { background: radial-gradient(circle at 35% 30%, #e6ff9a, var(--lime) 60%); box-shadow: 0 0 0 3px var(--lime-deep); }
+.badge.on .b-ico { color: #0a0a0a; }
 .badge:not(.on) .b-ico { filter: grayscale(1); opacity: .55; }
 .badge b { font-size: .86rem; }
 .badge small { font-size: .75rem; color: var(--muted); line-height: 1.3; }
@@ -1142,6 +1143,7 @@ html[data-theme="dark"] { --jar-bg: rgba(255, 255, 255, .05); --jar-line: #4a4a4
 .wr-pick select { max-width: 230px; background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .25); }
 .wr-pick select option, .wr-pick select optgroup { color: #111; }
 .wr-art { position: relative; cursor: pointer; }
+.wr-play .gi { width: 1.5rem; height: 1.5rem; }
 .wr-play { position: absolute; right: 6px; bottom: 16px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #0a0a0a; font-weight: 900; font-size: 1.2rem; animation: duck-hop 1.4s infinite; }
 @media (max-width: 640px) { .wr-hero { grid-template-columns: 1fr; text-align: center; } .wr-pick { justify-content: center; } .wr-art { justify-self: center; } .wrapped-cta { grid-template-columns: 1fr; } }
 
@@ -1393,8 +1395,7 @@ html[data-theme="dark"] .tag.lime { background: #2b3a0b !important; color: #d7f7
 .pato-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pato-tabs button .gi { font-size: 1.1rem; }
 .pato-tabs button.on { background: var(--ink); color: var(--paper); }
-.pato-tabs button.on .gi:has(.a) { color: var(--paper); }
-html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
+.pato-tabs button.on .gi { --gi-acc: currentColor; --gi-acc-stroke: currentColor; }
 .pato-tabs button:active { transform: scale(.96); }
 .pato-panel[hidden] { display: none; }
 
@@ -1542,8 +1543,8 @@ html[data-theme="dark"] .pato-tabs button.on .gi:has(.a) { color: #141414; }
 .pet-links { display: inline-flex; gap: .35rem; flex-wrap: wrap; }
 .recent-tabs button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; white-space: nowrap; padding: .38rem .45rem; }
 .recent-tabs button span { margin-left: 0; }
-/* ícones dentro de avatares: sempre traço escuro (contraste em qualquer fundo) */
-.avatar .gi, .avatar-lg .gi { color: #141414; }
+/* ícones dentro de avatares: traço na cor do texto do tema (o fundo do avatar é um tom suave do tema, também sobre cartões escuros) */
+.avatar .gi, .avatar-lg .gi { color: var(--ink); }
 /* metas: título com espaço, etiqueta embaixo do título e ações à direita */
 .goal .g-top { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "ico title acts" "ico tag acts"; column-gap: .7rem; row-gap: .3rem; align-items: center; }
 .goal .g-top > .g-emoji { grid-area: ico; align-self: start; }
@@ -1617,8 +1618,7 @@ html[data-theme="dark"] .d-badge { background: color-mix(in srgb, #fff 6%, var(-
 .peek-text i { font-style: normal; letter-spacing: -.1em; }
 @keyframes peek-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .peek-knob { position: absolute; top: 4px; left: 4px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); font-size: 1.15rem; cursor: grab; touch-action: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); transform: translateX(0); }
-.peek-knob .gi:has(.a) { color: var(--paper); }
-html[data-theme="dark"] .peek-knob .gi:has(.a) { color: #141414; }
+.peek-knob .gi { --gi-acc: currentColor; --gi-acc-stroke: currentColor; }
 .peek-track.dragging .peek-knob { cursor: grabbing; transform-origin: center; }
 .peek-track.back .peek-knob, .peek-track.back .peek-fill { transition: transform .3s var(--ease-pop), width .3s var(--ease-pop); }
 .peek-ask { display: grid; gap: 1rem; }
@@ -1690,7 +1690,7 @@ html { overscroll-behavior-y: none; }
 .ptr-bubble { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; color: var(--ink); background: var(--paper); border: 1px solid var(--border); box-shadow: 0 8px 22px rgba(0, 0, 0, .14); transform: rotate(calc(var(--p) * 300deg)) scale(calc(.6 + var(--p) * .4)); transition: background .2s, color .2s; }
 .ptr.ready .ptr-bubble, .ptr.loading .ptr-bubble { background: var(--lime); border-color: transparent; color: #0a0a0a; }
 .ptr.loading .ptr-bubble { animation: ptr-spin .8s linear infinite; }
-.ptr-bubble .gi:has(.a) { color: inherit; }
+.ptr-bubble .gi { color: inherit; --gi-acc: currentColor; --gi-acc-stroke: currentColor; }
 @keyframes ptr-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 html.reduce-motion .ptr.loading .ptr-bubble { animation-duration: 2s; }
 
@@ -1739,8 +1739,7 @@ html[data-theme="dark"] .tag.prio-3 { color: #ffa27a; }
 .w-my { display: flex; flex-wrap: wrap; gap: .3rem; }
 .w-vbtn { border: 1.5px solid var(--border); background: var(--paper); color: var(--muted); border-radius: 999px; padding: .3rem .6rem; font: inherit; font-size: .78rem; font-weight: 800; cursor: pointer; transition: all .2s var(--ease-pop); display: inline-flex; align-items: center; gap: .25rem; }
 .w-vbtn.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.w-vbtn.on .gi:has(.a) { color: var(--paper); }
-html[data-theme="dark"] .w-vbtn.on .gi:has(.a) { color: #141414; }
+.w-vbtn.on .gi { --gi-acc: currentColor; --gi-acc-stroke: currentColor; }
 .w-actions { display: flex; flex-direction: column; gap: .15rem; }
 .w-actions .icon-btn { width: 34px; height: 34px; }
 .w-more { margin-top: .6rem; }
@@ -1754,8 +1753,7 @@ html[data-theme="dark"] .w-vbtn.on .gi:has(.a) { color: #141414; }
 .view-toggle { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
 .view-toggle button { width: 34px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: .95rem; cursor: pointer; display: grid; place-items: center; }
 .view-toggle button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
-.view-toggle button[aria-selected="true"] .gi:has(.a) { color: var(--paper); }
-html[data-theme="dark"] .view-toggle button[aria-selected="true"] .gi:has(.a) { color: #141414; }
+.view-toggle button[aria-selected="true"] .gi { --gi-acc: currentColor; --gi-acc-stroke: currentColor; }
 .bill-cal { display: grid; gap: .75rem; }
 .bc-legend { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; color: var(--muted); }
 .bc-legend span { display: inline-flex; align-items: center; gap: .3rem; }
@@ -1899,13 +1897,6 @@ html.reduce-motion .marquee > .mq { animation: none; }
 .acc-who { display: grid; min-width: 0; line-height: 1.3; }
 .acc-who .small { overflow-wrap: anywhere; }
 .acc-row > .tag { flex: none; white-space: nowrap; }
-/* ícones-figurinha no escuro: o traço que fica FORA da cor (raios, cabos, hastes, cabeças…)
-   fica claro para não sumir no fundo; o que está sobre a cor continua escuro, como no claro.
-   Um brilho bem fino ainda marca a borda das áreas coloridas. */
-html[data-theme="dark"] .gi:has(.a) { filter: drop-shadow(0 0 .5px rgba(255, 255, 255, .7)); }
-html[data-theme="dark"] :is(.btn-lime, .btn-primary, .avatar, .fab, .tx-day.is-today .d-badge, .peek-ribbon, .pc-send) .gi:has(.a) { filter: none; }
-/* óculos: as lentes são da cor do traço; no escuro ficam claras */
-html[data-theme="dark"] .gi.gi-glasses:has(.a) { color: #ecece6; }
 
 @media (max-width: 480px) {
   /* abas Tudo / Gastos / Receitas */
@@ -2556,8 +2547,7 @@ html[data-theme="dark"] .bi.logo-ok::after { box-shadow: inset 0 0 0 1.2px rgba(
 
 /* caixinha de presente (lançamento surpresa): o quadro é claro nos dois temas,
    então o laço e a tampa ficam sempre escuros e a caixa num rosa mais forte */
-.surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; --ga: #ff4f9a; stroke-width: 1.6; }
-html[data-theme="dark"] .surprise-row .t-ico > .gi { color: #2a1830; --gi-out: #2a1830; }
+.surprise-row .t-ico > .gi { color: #2a1830; --gi-acc: #ff4f9a; --gi-acc-stroke: #2a1830; }
 
 /* Ajustes: duas colunas que crescem cada uma no seu ritmo (sem cartão esticado) */
 .aj-cols { align-items: start; }
@@ -2602,7 +2592,6 @@ html[data-palette="custom"] .fab:not([aria-expanded="true"]) {
   animation: none; box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -6px 14px rgba(0, 0, 0, .12) inset, 0 14px 30px -8px rgba(0, 0, 0, .28), 0 4px 10px rgba(0, 0, 0, .12);
 }
 html[data-palette="custom"] .fab-item:not([data-new="income"]) .fi-ico { background: linear-gradient(145deg, color-mix(in srgb, var(--lime) 85%, #fff), var(--lime-deep)); }
-html[data-palette="custom"] .gi .a { fill: var(--ga, var(--lime)); }
 
 /* =====================================================================
    Tamanho da tela: só a porcentagem, uma opção embaixo da outra,
@@ -2748,7 +2737,7 @@ html[data-theme="dark"] .tag.brand-note { background: #0f3128; color: #5fe0b8; }
 /* Paleta personalizada: o texto sobre o destaque segue --on-lime (branco ou escuro, o que ler melhor)
    e o destaque usado como texto em fundo escuro usa --lime-text (sempre legível) */
 html[data-palette="custom"] :is(.btn-lime, .seg.lime input:checked + label, .toast .t-action, .nav a.active, .bottom-nav a.active, .bottom-nav :is(a, button).active, .sidebar .nav a.active, .side-toggle:hover, .versus .vs, .rules b.pts, .banner, .check-row.paid .box, .filter-toggle .count, .qchip.on, .pc-box.on, .recent-tabs button.on span, .wc-main i, .wr-play, .hl, .pato-name-edit:hover, .pp-chip.on i, .pp-chip.surprise, .pc-send, .m-chip.more[aria-expanded="true"], .tx-day.is-today .d-badge, .ptr.ready .ptr-bubble, .ptr.loading .ptr-bubble, .pay-fx, .fab:not([aria-expanded="true"]), .fab-item:not([data-new="income"]) .fi-ico, .chips input:checked + label, .emoji-pick button.on, .pp-act.on .pp-ico, .bulk-bar .btn-lime) {
-  color: var(--on-lime) !important; --gi-out: var(--on-lime); --ga: color-mix(in srgb, var(--on-lime) 28%, var(--lime));
+  color: var(--on-lime) !important; --gi-acc: var(--on-lime); --gi-acc-stroke: var(--on-lime);
 }
 html[data-palette="custom"] .fab:not([aria-expanded="true"]) .fab-plus i { background: var(--on-lime); box-shadow: none; }
 html[data-palette="custom"] :is(.tag.dark, .kpi.dark .k-value, .bill .cal small, .tooltip b, .arena .level) { color: var(--lime-text); }
@@ -2789,7 +2778,6 @@ html.reduce-motion .ch-col i { animation: none; }
 .seg.scale-seg > label { border-radius: calc(22px - 5px); }
 .pc-row input[type="color"]::-webkit-color-swatch { border-radius: calc(12px - 3px); }
 /* 5. ícone no peso do texto: em botões, abas, títulos e selos (texto em negrito) o traço engrossa */
-:is(.btn, .bottom-nav, .nav, .seg label, .tag, h2, h3, .chips label, .qchip, .m-chip) .gi { stroke-width: 1.7; }
 /* 6. pontas com máscara nas faixas que rolam para o lado */
 .fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 26px); mask-image: linear-gradient(90deg, transparent, #000 26px); }
 .fade-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
