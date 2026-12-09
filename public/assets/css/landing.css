@@ -278,8 +278,63 @@
 .pato-card { position: relative; width: min(1100px, 100%); min-height: 440px; border-radius: 36px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; background: #fff; box-shadow: 0 30px 60px -40px rgba(0,0,0,.35);
   clip-path: inset(0 calc((1 - var(--k, 0)) * 40%) round 36px); }
 .pato-art { position: relative; align-self: stretch; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, var(--lp-lime-2), var(--lp-lime) 70%); transform: scale(calc(1.25 - var(--k, 0) * .25)); }
-.pato-duck { animation: lp-dance 1.6s ease-in-out infinite; }
-@keyframes lp-dance { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-10px); } }
+/* Patolino: pulinho de comemoração (rig no elemento HTML = GPU; só cabeça e asas mexem dentro do SVG) */
+.pato-stage { position: relative; display: grid; place-items: center; }
+.pato-duck { display: grid; transform-origin: 50% 97%; will-change: transform; animation: pato-rig 1.6s infinite; }
+.pato-duck svg { display: block; }
+.pato-duck .duck-shadow { display: none; }
+.pato-shadow { position: absolute; left: 50%; bottom: 3%; width: 58%; height: 7%; transform-origin: 50% 50%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(26,18,48,.3), rgba(26,18,48,0)); will-change: transform, opacity; animation: pato-shadow 1.6s infinite; }
+.pato-duck .duck-head, .pato-duck .duck-wing { transform-box: view-box; }
+.pato-duck .duck-head { transform-origin: 100px 118px; animation: pato-head 1.6s .04s infinite; }
+.pato-duck .wing-l { transform-origin: 58px 118px; animation: pato-wing-l 1.6s infinite; }
+.pato-duck .wing-r { transform-origin: 142px 118px; animation: pato-wing-r 1.6s infinite; }
+.pato-bub { animation: pato-pop 1.6s infinite; }
+@keyframes pato-rig {
+  0% { transform: translateY(0) scale(1, 1); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  15% { transform: translateY(0) scale(1.07, .92); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  38% { transform: translateY(-22px) scale(.97, 1.04); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  50% { transform: translateY(-22px) scale(.99, 1.02); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  60% { transform: translateY(0) scale(1.08, .9); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  70% { transform: translateY(0) scale(.99, 1.015); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  78%, 100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes pato-head {
+  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  15% { transform: rotate(2deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  38% { transform: rotate(-4deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  52% { transform: rotate(-3deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  62% { transform: rotate(3deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  74% { transform: rotate(-1deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  86%, 100% { transform: rotate(0); }
+}
+@keyframes pato-wing-l {
+  0%, 15% { transform: rotate(0); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  38% { transform: rotate(28deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  50% { transform: rotate(24deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  62% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  74% { transform: rotate(2deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  86%, 100% { transform: rotate(0); }
+}
+@keyframes pato-wing-r {
+  0%, 15% { transform: rotate(0); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  38% { transform: rotate(-28deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  50% { transform: rotate(-24deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  62% { transform: rotate(5deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  74% { transform: rotate(-2deg); animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  86%, 100% { transform: rotate(0); }
+}
+@keyframes pato-shadow {
+  0% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  15% { transform: scale(1.04, 1); opacity: 1; animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  38% { transform: scale(.7); opacity: .6; animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  50% { transform: scale(.72); opacity: .6; animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  60% { transform: scale(1.06, 1); opacity: 1; animation-timing-function: cubic-bezier(.77,0,.175,1); }
+  72%, 100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pato-pop { 0%, 58% { scale: 1; } 60% { scale: .94; animation-timing-function: cubic-bezier(.23,1,.32,1); } 74%, 100% { scale: 1; } }
+.pato-art.is-off :is(.pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub { animation: none; } }
+.lp-still .pato-duck, .lp-still .pato-duck .duck-head, .lp-still .pato-duck .duck-wing, .lp-still .pato-shadow, .lp-still .pato-bub { animation: none; }
 .pato-bub { position: absolute; top: 12%; left: 50%; transform: translateX(-50%) scale(calc(.6 + var(--k, 0) * .4)); opacity: var(--k, 0); white-space: nowrap; background: #fff; border-radius: 18px; padding: .6rem .9rem; font-weight: 700; font-size: .92rem; box-shadow: 0 12px 30px -14px rgba(0,0,0,.4); }
 .pato-copy { padding: clamp(1.5rem, 4vw, 3.5rem); display: grid; gap: 1rem; opacity: calc(var(--k, 0) * 1.4 - .4); transform: translateX(calc((1 - var(--k, 0)) * 40px)); }
 .pato-copy h2 { font-size: clamp(2rem, 4.2vw, 3.3rem); font-weight: 900; }
