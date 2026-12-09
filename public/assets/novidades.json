@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-09-24","date":"2026-12-09","kind":"novo","text":"O cabeçalho da página inicial ficou mais compacto, em formato de pílula e sem espaço vazio entre o logo, o menu e os botões."},
   {"id":"2026-12-09-23","date":"2026-12-09","kind":"novo","text":"O menu da página inicial ganhou uma gota líquida lima que desliza entre os links e descansa na seção em que você está."},
   {"id":"2026-12-09-22","date":"2026-12-09","kind":"correcao","text":"Corrigi o travadinho ao fechar um lançamento: agora o card some mais leve e fluido."},
   {"id":"2026-12-09-21","date":"2026-12-09","kind":"novo","text":"Abrir e fechar um lançamento ganhou um efeito de foco de câmera: o card vem para a frente saindo do desfoque e some suave ao fechar."},

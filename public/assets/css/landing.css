@@ -43,19 +43,20 @@
 /* ---------- menu: pílula de vidro que encolhe ao rolar ---------- */
 .lp-nav {
   position: fixed; z-index: 50; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-  width: min(1100px, calc(100% - 24px)); display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  width: fit-content; max-width: calc(100% - 24px); display: flex; align-items: center; justify-content: center; gap: .4rem;
   padding: .55rem .6rem .55rem 1.1rem; border-radius: 999px;
   background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: 0 0 0 1px rgba(255,255,255,.6) inset, 0 10px 30px -18px rgba(0,0,0,.35);
-  transition: width .5s var(--out), background-color .3s, box-shadow .3s, top .4s var(--out), translate .45s cubic-bezier(.22,1,.36,1);
+  transition: background-color .3s, box-shadow .3s, top .4s var(--out), translate .45s cubic-bezier(.22,1,.36,1);
   animation: lp-drop .9s var(--out) both .1s;
 }
 .lp-nav.nav-hide { translate: 0 calc(-100% - 28px); }
-.lp-nav.scrolled { width: min(860px, calc(100% - 24px)); background: rgba(255, 255, 255, .78); top: max(10px, env(safe-area-inset-top)); }
+.lp-nav.scrolled { background: rgba(255, 255, 255, .78); top: max(10px, env(safe-area-inset-top)); }
 .lp-nav nav { display: flex; gap: .2rem; }
 .lp-nav nav a { color: var(--lp-muted); text-decoration: none; font-weight: 700; font-size: .9rem; padding: .45rem .8rem; border-radius: 999px; transition: color .2s, background-color .2s; }
 .lp-nav nav a:hover { color: var(--lp-ink); background: rgba(11,11,11,.06); }
-.lp-actions { display: flex; align-items: center; gap: .3rem; }
+.lp-nav .brand { margin-right: .6rem; }
+.lp-actions { display: flex; align-items: center; gap: .3rem; margin-left: .2rem; }
 @keyframes lp-drop { from { opacity: 0; transform: translate(-50%, -24px); } }
 @media (max-width: 760px) { .lp-nav nav { display: none; } .lp-nav { padding-left: .9rem; } .lp-nav .brand b { font-size: 1.15rem; } }
 /* telas estreitas (iPhone SE/mini): logo, Entrar e convite não cabem juntos; "Tenho convite" já leva ao login */
@@ -156,7 +157,7 @@ html.reduce-motion .ph-notch i, .lp-still .ph-notch i { animation: none; }
 .st h2 { font-size: clamp(2.3rem, 5.4vw, 4.4rem); font-weight: 900; }
 .st p { font-size: clamp(1.02rem, 1.5vw, 1.2rem); line-height: 1.55; color: rgba(11,11,11,.72); max-width: 30rem; margin: 0; }
 .st-dots { display: flex; gap: 6px; }
-.st-dots i { width: 26px; height: 5px; border-radius: 99px; background: rgba(11,11,11,.15); transition: width .5s var(--out), background-color .3s; }
+.st-dots i { width: 26px; height: 5px; border-radius: 99px; background: rgba(11,11,11,.15); transition: background-color .3s; }
 .st-dots i.on { width: 54px; background: var(--lp-ink); }
 .story-phone { position: relative; transform: rotate(calc(-3deg + var(--p, 0) * 6deg)); }
 .ph-strip { display: grid; grid-template-rows: repeat(3, 100%); height: 100%; transform: translateY(calc(var(--step, 0) * -100%)); transition: transform .9s var(--out); }
@@ -565,7 +566,7 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
    botões do topo proporcionais e ícones ancorados no celular (não em px fixos) */
 @media (max-width: 760px) {
   .lp { --lp-gut: 1rem; }
-  .lp-nav, .lp-nav.scrolled { width: calc(100% - 2 * var(--lp-gut)); }
+  .lp-nav, .lp-nav.scrolled { max-width: calc(100% - 2 * var(--lp-gut)); }
   .story-pin, .lp-duo { padding-inline: var(--lp-gut); }
   .hero-cta, .duo-copy { width: 100%; }
   .hero-cta .lp-btn { flex: 1 1 auto; justify-content: center; }
