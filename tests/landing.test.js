@@ -24,3 +24,11 @@ test('landing: seções Solo e Casal têm cada uma o chat com o Patolino', () =>
   assert.ok(!/duo-modes/.test(html), 'sem alternador Solo/Casal');
   assert.ok(!/class="dc"/.test(html), 'cartões antigos removidos');
 });
+
+test('landing: menu tem a gota líquida (nav-goo.js + estilos)', () => {
+  assert.match(html, /<script src="\/assets\/js\/nav-goo\.js" defer><\/script>/);
+  const js = fs.readFileSync(path.join(__dirname, '../public/assets/js/nav-goo.js'), 'utf8');
+  assert.match(js, /lp-goo/);
+  const css = fs.readFileSync(path.join(__dirname, '../public/assets/css/landing.css'), 'utf8');
+  assert.match(css, /\.goo-l\s*\{/);
+});

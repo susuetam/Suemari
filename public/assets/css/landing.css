@@ -910,3 +910,14 @@ html.reduce-motion .dchat-panel, html.reduce-motion .dchat-isl, html.reduce-moti
 .lp-still .dchat-panel, .lp-still .dchat-isl, .lp-still .dchat-isl i { animation: none; }
 html.reduce-motion .dchat-isl, .lp-still .dchat-isl { transition: none; }
 @media (max-width: 400px) { .dchat-panel { border-width: 7px; border-radius: 40px; } .dchat-body { padding-inline: .6rem; } .dchat-head, .dchat-strip { padding-inline: .8rem; } .dchat-chips { padding-inline: .6rem; } .dchat-input { margin-inline: .6rem; } }
+
+/* ---------- menu: gota líquida lima que desliza entre os links ---------- */
+.lp-nav nav { position: relative; }
+.lp-nav nav a { position: relative; z-index: 1; }
+.goo-l { position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: url(#lp-goo); opacity: 0; transition: opacity .25s; }
+.goo-l.on { opacity: 1; }
+.goo-l i { position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 999px; background: var(--lp-lime); }
+.goo-l i:first-child { transition: left .22s cubic-bezier(.23, 1, .32, 1), width .22s cubic-bezier(.23, 1, .32, 1); }
+.goo-l i:last-child { transition: left .6s cubic-bezier(.23, 1, .32, 1) .03s, width .6s cubic-bezier(.23, 1, .32, 1); }
+html.lp-goo .lp-nav nav a:hover { background: transparent; color: #0b0b0b; }
+html.reduce-motion .goo-l, html.reduce-motion .goo-l i, html.lp-still .goo-l, html.lp-still .goo-l i { transition: none !important; }
