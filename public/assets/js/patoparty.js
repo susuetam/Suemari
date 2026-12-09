@@ -53,7 +53,7 @@ export async function patoParty({ count = 80, say, style = 'auto' } = {}) {
     <div class="pp-fx"></div>
     <div class="pp-actor" style="width:${size}px;height:${size}px">
       <div class="pp-bubble">${(say || pick(LINES)).replace(/[<>&]/g, '')}</div>
-      ${duckSvg('festa', await outfit(), { size, rig: true })}
+      ${duckSvg('festa', await outfit(), { size, rig: true, season: false })}
     </div>`;
   document.body.append(layer);
 
