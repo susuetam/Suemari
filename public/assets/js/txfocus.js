@@ -212,12 +212,32 @@ function openFocus(row) {
     stage.style.transform = '';
     const dx = back.left - now.left, dy = back.top - (now.top - dragY), sc = back.width / now.width;
     // volta para a linha com um leve arco (sobe um pouco antes de descer) e assenta com mola
-    card.animate([
-      { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, offset: 0 },
-      { transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 18}px, 0) scale(${1 - (1 - sc) * 0.5}) rotate(-0.6deg)`, offset: 0.45 },
-      { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`, offset: 1 },
-    ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
-      .finished.then(done, done);
+    const grow = sc > 1;
+    if (!grow) {
+      card.animate([
+        { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, offset: 0 },
+        { transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 18}px, 0) scale(${1 - (1 - sc) * 0.5}) rotate(-0.6deg)`, offset: 0.45 },
+        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`, offset: 1 },
+      ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
+        .finished.then(done, done);
+    } else {
+      // a linha é mais larga que o card (desktop): nunca cresce, só centraliza e some suave na linha
+      const tx = (back.left + back.width / 2) - (now.left + now.width / 2);
+      const ty = (back.top + back.height / 2) - ((now.top - dragY) + now.height / 2);
+      card.animate([
+        { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1, offset: 0 },
+        { transform: `translate3d(${tx * 0.45}px, ${ty * 0.45 - 18}px, 0) scale(1)`, opacity: 1, offset: 0.45 },
+        { transform: `translate3d(${tx}px, ${ty}px, 0) scale(.96)`, opacity: 0, offset: 1 },
+      ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
+        .finished.then(done, done);
+      // revela a linha de verdade um pouco antes do card sumir (crossfade)
+      setTimeout(() => {
+        if (!src.isConnected) return;
+        src.classList.remove('tf-source');
+        src.classList.add('tf-land');
+        setTimeout(() => src.classList.remove('tf-land'), 520);
+      }, 300);
+    }
   }
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
