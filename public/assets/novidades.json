@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-09-10","date":"2026-12-09","kind":"correcao","text":"O Patolino agora sempre carrega o visual mais novo, também no celular, sem ficar com a aparência antiga."},
   {"id":"2026-12-09-9","date":"2026-12-09","kind":"novo","text":"Todos os ícones do app ganharam o mesmo traço fino do menu lateral, com um detalhe em destaque. Também há ícones novos para avatares e botões."},
   {"id":"2026-12-09-8","date":"2026-12-09","kind":"correcao","text":"Corrigimos o borrão do conteúdo dentro dos celulares da página inicial: textos e ícones ficam nítidos."},
   {"id":"2026-12-09-7","date":"2026-12-09","kind":"novo","text":"Os avatares da Sue e da Mari na página inicial ganharam um efeito de vidro líquido."},

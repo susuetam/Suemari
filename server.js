@@ -323,9 +323,20 @@ async function sendFile(req, res, file) {
   res.writeHead(200, {
     ...SECURITY_HEADERS,
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=300',
+    'Cache-Control': cacheControl(ext),
   });
   res.end(req.method === 'HEAD' ? undefined : data);
+}
+
+/**
+ * Cache por tipo de arquivo. Os módulos JS importam uns aos outros sem versão no
+ * endereço, então JS/CSS/JSON precisam revalidar sempre (no-cache) para o
+ * navegador não misturar arquivos de versões diferentes.
+ */
+function cacheControl(ext) {
+  if (ext === '.html') return 'no-store';
+  if (['.js', '.css', '.json', '.webmanifest'].includes(ext)) return 'no-cache';
+  return 'public, max-age=300';
 }
 
 /** Trata uma requisição (usado pelo servidor local e pela função da Vercel). */
