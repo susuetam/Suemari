@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-09-21","date":"2026-12-09","kind":"novo","text":"Abrir e fechar um lançamento ganhou um efeito de foco de câmera: o card vem para a frente saindo do desfoque e some suave ao fechar."},
   {"id":"2026-12-09-20","date":"2026-12-09","kind":"correcao","text":"Ao fechar um lançamento, o card não cresce mais por um instante antes de voltar ao tamanho normal: ele agora some suave direto na linha da lista."},
   {"id":"2026-12-09-19","date":"2026-12-09","kind":"novo","text":"Os celulares da página inicial (painel, história e jogo) também acompanham o mouse com reflexo de vidro, e a ilha dinâmica mostra avisos como Luz vence amanhã."},
   {"id":"2026-12-09-18","date":"2026-12-09","kind":"novo","text":"O celular do chat da página inicial agora acompanha o mouse com um reflexo de vidro, e a ilha dinâmica cresce com bolinhas quando o Patolino está respondendo."},

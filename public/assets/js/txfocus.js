@@ -1,4 +1,4 @@
-// Modo foco: tocar num lançamento dá um zoom no card, o fundo fica desfocado e aparecem os detalhes.
+// Modo foco: tocar num lançamento põe o card em foco, o fundo fica desfocado e aparecem os detalhes.
 import { state, category, method, onChange } from './store.js';
 import { esc, money, dateLabel, monthLabel, addMonths } from './fmt.js';
 import { isMonthly, entriesFor, occurrence, monthEntries } from './domain.js';
@@ -12,10 +12,6 @@ const reduce = () => document.documentElement.classList.contains('reduce-motion'
 const IGNORE = 'button, a, input, select, textarea, label, summary, .peek, .peek-track, [data-act], [contenteditable]';
 const CLOSE_ACTS = new Set(['edit', 'dup', 'del', 'end', 'resume', 'skip']);
 let open = null;
-// mola suave (com um leve "quique" no fim); navegadores antigos usam a curva de reserva
-const SPRING = CSS.supports?.('transition-timing-function', 'linear(0, 1)')
-  ? 'linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.102, 1.085 31.1%, 1.008 40.4%, 0.992 43.6%, 0.983 46.6%, 0.984 52.3%, 1.002 66.1%, 1.002 75.9%, 1)'
-  : 'cubic-bezier(.2,.9,.25,1)';
 const EASE_OUT = 'cubic-bezier(.22,1,.36,1)';
 
 const userName = (email) => state.users.find((u) => u.email === email)?.name || '';
@@ -126,7 +122,6 @@ function openFocus(row) {
   if (!tx || tx.masked || open) return;
   const ym = row.dataset.ym;
   let entry = entryFor(tx, ym);
-  const from = row.getBoundingClientRect();
 
   const box = document.createElement('div');
   box.className = 'tx-focus';
@@ -148,22 +143,20 @@ function openFocus(row) {
   focusRoot().append(box); // dentro de uma camada isolada: não recalcula o layout da página inteira
   bindTxActions(box.querySelector('.tf-card'));
 
-  // zoom: o card sai exatamente de onde estava e cresce até o centro (FLIP)
+  // foco de câmera: o card vem para a frente saindo do desfoque
   const card = box.querySelector('.tf-hero'); // card + botão de fechar se movem juntos
-  const to = card.getBoundingClientRect();
-  const dx = from.left - to.left;
-  const dy = from.top - to.top;
-  const s = from.width / to.width;
   if (!reduce()) {
-    // só transform/opacity (rodam na GPU, sem travar)
-    card.animate([{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(${s})` }, { transform: 'translate3d(0,0,0) scale(1)' }], { duration: 620, easing: SPRING });
+    card.style.transformOrigin = '50% 50%';
+    card.animate([
+      { transform: 'scale(1.25)', opacity: 0, filter: 'blur(8px)' },
+      { transform: 'none', opacity: 1, filter: 'blur(0)' },
+    ], { duration: 440, easing: EASE_OUT });
     box.querySelectorAll('.fi-head, .tf-insights .fi-tile, .tf-details, .tf-hint').forEach((el, i) => el.animate(
-      [{ opacity: 0, transform: 'translate3d(0, 28px, 0) scale(.94)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
-      { duration: 560, delay: 120 + i * 55, easing: SPRING, fill: 'backwards' },
+      [{ opacity: 0, transform: 'translate3d(0, 20px, 0)' }, { opacity: 1, transform: 'none' }],
+      { duration: 360, delay: 90 + i * 40, easing: EASE_OUT, fill: 'backwards' },
     ));
   }
-  // marcações que mexem na página toda ficam para o quadro seguinte (o zoom já começou na GPU)
-  row.classList.add('tf-source');
+  // marcações que mexem na página toda ficam para o quadro seguinte
   requestAnimationFrame(() => { box.classList.add('in'); document.documentElement.classList.add('tf-open'); });
 
   const off = onChange(() => {
@@ -182,17 +175,7 @@ function openFocus(row) {
     document.removeEventListener('keydown', onKey);
     box.classList.remove('in');
     box.classList.add('out');
-    const src = document.querySelector(`.tf-source[data-tx="${CSS.escape(tx.id)}"]`) || row;
-    const back = src.isConnected ? src.getBoundingClientRect() : null;
-    const now = card.getBoundingClientRect();
-    const done = () => {
-      box.remove();
-      document.documentElement.classList.remove('tf-open');
-      document.querySelectorAll('.tf-source').forEach((el) => el.classList.remove('tf-source'));
-      // o card "pousa" no lugar: um pulinho e um contorno verde que some
-      if (back && !reduce() && src.isConnected) { src.classList.add('tf-land'); setTimeout(() => src.classList.remove('tf-land'), 520); }
-      if (prevFocus?.isConnected) prevFocus.focus?.({ preventScroll: true });
-    };
+    const done = () => { box.remove(); document.documentElement.classList.remove('tf-open'); if (prevFocus?.isConnected) prevFocus.focus?.({ preventScroll: true }); };
     if (reduce()) { done(); return; }
     // o resto sai primeiro, de baixo para cima, descendo e desfocando
     const rest = [...box.querySelectorAll('.tf-hint, .tf-details, .tf-insights .fi-tile, .fi-head')];
@@ -203,41 +186,13 @@ function openFocus(row) {
     // de onde o card está agora (pode estar arrastado para baixo)
     const stage = box.querySelector('.tf-stage');
     const dragY = new DOMMatrixReadOnly(getComputedStyle(stage).transform).m42 || 0;
-    if (!back || !back.width || back.bottom < 0 || back.top > innerHeight) {
-      // a linha original não está na tela: o card encolhe e desce sumindo
-      card.animate([{ transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1 }, { transform: `translate3d(0, ${dragY + 70}px, 0) scale(.86)`, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' })
-        .finished.then(done, done);
-      return;
-    }
     stage.style.transform = '';
-    const dx = back.left - now.left, dy = back.top - (now.top - dragY), sc = back.width / now.width;
-    // volta para a linha com um leve arco (sobe um pouco antes de descer) e assenta com mola
-    const grow = sc > 1;
-    if (!grow) {
-      card.animate([
-        { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, offset: 0 },
-        { transform: `translate3d(${dx * 0.45}px, ${dy * 0.45 - 18}px, 0) scale(${1 - (1 - sc) * 0.5}) rotate(-0.6deg)`, offset: 0.45 },
-        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sc})`, offset: 1 },
-      ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
-        .finished.then(done, done);
-    } else {
-      // a linha é mais larga que o card (desktop): nunca cresce, só centraliza e some suave na linha
-      const tx = (back.left + back.width / 2) - (now.left + now.width / 2);
-      const ty = (back.top + back.height / 2) - ((now.top - dragY) + now.height / 2);
-      card.animate([
-        { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1, offset: 0 },
-        { transform: `translate3d(${tx * 0.45}px, ${ty * 0.45 - 18}px, 0) scale(1)`, opacity: 1, offset: 0.45 },
-        { transform: `translate3d(${tx}px, ${ty}px, 0) scale(.96)`, opacity: 0, offset: 1 },
-      ], { duration: 520, delay: 60, easing: EASE_OUT, fill: 'both' })
-        .finished.then(done, done);
-      // revela a linha de verdade um pouco antes do card sumir (crossfade)
-      setTimeout(() => {
-        if (!src.isConnected) return;
-        src.classList.remove('tf-source');
-        src.classList.add('tf-land');
-        setTimeout(() => src.classList.remove('tf-land'), 520);
-      }, 300);
-    }
+    // o card vai em direção à câmera e some suave
+    card.style.transformOrigin = '50% 50%';
+    card.animate([
+      { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1, filter: 'blur(0)' },
+      { transform: `translate3d(0, ${dragY}px, 0) scale(1.1)`, opacity: 0, filter: 'blur(6px)' },
+    ], { duration: 240, easing: EASE_OUT, fill: 'forwards' }).finished.then(done, done);
   }
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
