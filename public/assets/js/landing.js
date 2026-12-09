@@ -232,6 +232,36 @@
   }
 })();
 
+// Interruptor Solo/Casal da seção "Sozinho ou a dois" (o CSS cuida do movimento via html.reduce-motion).
+(function () {
+  const section = document.querySelector('.lp-duo');
+  const btns = [...document.querySelectorAll('.duo-modes button[data-mode]')];
+  const text = document.getElementById('duo-text');
+  const cards = document.querySelector('.duo-cards');
+  const modes = document.querySelector('.duo-modes');
+  if (!section || !btns.length || !text) return;
+  const TEXTS = {
+    solo: ['Tudo é seu', ': contas, metas e cofrinhos. Só você vê.'],
+    casal: ['Vocês dividem', ' as contas, deixam recado no mural e disputam o placar. Cada espaço é separado do outro.'],
+  };
+  modes?.classList.add('hint');
+  btns.forEach((btn) => btn.addEventListener('click', () => {
+    const mode = btn.dataset.mode;
+    if (section.dataset.mode === mode) return;
+    section.dataset.mode = mode;
+    btns.forEach((b) => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const [bold, rest] = TEXTS[mode];
+    const b = document.createElement('b');
+    b.textContent = bold;
+    text.replaceChildren(b, rest);
+    const s = section.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    section.style.setProperty('--ox', `${(r.left + r.width / 2 - s.left).toFixed(0)}px`);
+    section.style.setProperty('--oy', `${(r.top + r.height / 2 - s.top).toFixed(0)}px`);
+    if (cards) { cards.classList.remove('swap'); void cards.offsetWidth; cards.classList.add('swap'); }
+    modes?.classList.remove('hint');
+  }));
+})();
+
 // Na demonstração pública, troca os nomes do casal pelos nomes fictícios.
 fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   if (!d || !d.demo) return;

@@ -151,19 +151,26 @@
   </section>
 
   <!-- 4. SOZINHO OU A DOIS (avatares chegando das bordas) -->
-  <section class="lp-duo" data-scroll="duo" data-bg="#c6f432">
+  <section class="lp-duo" data-scroll="duo" data-bg="#c6f432" data-mode="solo">
+    <div class="duo-stage" aria-hidden="true"></div>
     <div class="duo-cards" aria-hidden="true">
-      <div class="dc" style="--s:-1;--r:-2deg;--i:0;--k:0"><small>Cofrinho da viagem</small><b>R$ 1.350</b></div>
-      <div class="dc" style="--s:-1;--r:1.5deg;--i:1;--k:1"><small>Meta de dezembro</small><b>72%</b><span class="dc-bar"><i style="width:72%"></i></span></div>
-      <div class="dc" style="--s:-1;--r:-1deg;--i:2;--k:0"><small>Fatura do cartão</small><b>R$ 480</b></div>
-      <div class="dc" style="--s:1;--r:2deg;--i:0;--k:0"><small>Aluguel dividido</small><b>R$ 1.100 cada</b></div>
-      <div class="dc" style="--s:1;--r:-1.5deg;--i:1;--k:1"><small>Mural · Mari</small><b>Paguei a luz!</b></div>
-      <div class="dc" style="--s:1;--r:1deg;--i:2;--k:0"><small>Placar do mês</small><b>Sue 186 × 212 Mari</b></div>
+      <div class="dc" data-m="solo" style="--s:-1;--r:-2deg;--i:0;--k:0"><small>Cofrinho da viagem</small><b>R$ 1.350</b></div>
+      <div class="dc" data-m="solo" style="--s:-1;--r:1.5deg;--i:1;--k:1"><small>Meta de dezembro</small><b>72%</b><span class="dc-bar"><i style="width:72%"></i></span></div>
+      <div class="dc" data-m="solo" style="--s:-1;--r:-1deg;--i:2;--k:0"><small>Fatura do cartão</small><b>R$ 480</b></div>
+      <div class="dc" data-m="solo" style="--s:1;--r:2deg;--i:0;--k:0"><small>Gastos do mês</small><b>R$ 2.140</b></div>
+      <div class="dc" data-m="solo" style="--s:1;--r:-1.5deg;--i:1;--k:1"><small>Reserva</small><b>R$ 8.900</b></div>
+      <div class="dc" data-m="solo" style="--s:1;--r:1deg;--i:2;--k:0"><small>Assinaturas</small><b>R$ 96</b></div>
+      <div class="dc" data-m="casal" style="--s:-1;--r:-2deg;--i:0;--k:0"><small>Aluguel dividido</small><b>R$ 1.100 cada</b></div>
+      <div class="dc" data-m="casal" style="--s:-1;--r:1.5deg;--i:1;--k:1"><small>Meta do casal</small><b>64%</b><span class="dc-bar"><i style="width:64%"></i></span></div>
+      <div class="dc" data-m="casal" style="--s:-1;--r:-1deg;--i:2;--k:0"><small>Mercado de sábado</small><b>R$ 210 dividido</b></div>
+      <div class="dc" data-m="casal" style="--s:1;--r:2deg;--i:0;--k:0"><small>Mural · Mari</small><b>Paguei a luz!</b></div>
+      <div class="dc" data-m="casal" style="--s:1;--r:-1.5deg;--i:1;--k:1"><small>Placar do mês</small><b>Sue 186 × 212 Mari</b></div>
+      <div class="dc" data-m="casal" style="--s:1;--r:1deg;--i:2;--k:0"><small>Conta de luz</small><b>Sue pagou</b></div>
     </div>
     <div class="duo-copy" data-rise>
       <h2 class="split" data-split>Sozinho ou a dois</h2>
-      <p>No <b>Solo</b>, tudo é seu. No <b>Casal</b>, vocês dividem as contas, deixam recado no mural e disputam o placar. Cada espaço é separado do outro.</p>
-      <div class="duo-modes"><span><i data-gi="user"></i>Solo</span><span class="on"><i data-gi="couple"></i>Casal</span></div>
+      <p id="duo-text" aria-live="polite"><b>Tudo é seu</b>: contas, metas e cofrinhos. Só você vê.</p>
+      <div class="duo-modes" role="group" aria-label="Escolha o modo"><button type="button" class="on" data-mode="solo" aria-pressed="true"><i data-gi="user"></i>Solo</button><button type="button" data-mode="casal" aria-pressed="false"><i data-gi="couple"></i>Casal</button></div>
     </div>
   </section>
 
