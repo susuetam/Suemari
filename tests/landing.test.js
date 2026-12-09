@@ -15,11 +15,3 @@ test('landing: rodapé credita Matheus Souza', () => {
   assert.ok(!/Sue|Mari/.test(trecho), 'o crédito não cita mais Sue nem Mari');
   assert.ok(!/class="nm"|data-n=/.test(trecho), 'landing.js não reescreve o nome');
 });
-
-test('landing: seção Sozinho ou a dois tem interruptor Solo/Casal', () => {
-  assert.match(html, /<section class="lp-duo"[^>]*data-mode="solo"/);
-  assert.match(html, /<button[^>]*data-mode="solo"/);
-  assert.match(html, /<button[^>]*data-mode="casal"/);
-  assert.equal((html.match(/class="dc" data-m="solo"/g) || []).length, 6);
-  assert.equal((html.match(/class="dc" data-m="casal"/g) || []).length, 6);
-});

@@ -1,5 +1,4 @@
 {"entries": [
-  {"id":"2026-12-09-12","date":"2026-12-09","kind":"novo","text":"Na página inicial, a seção Sozinho ou a dois ganhou um interruptor: toque em Solo ou Casal e ela muda de cor e mostra os cartões de cada modo."},
   {"id":"2026-12-09-11","date":"2026-12-09","kind":"correcao","text":"O Patolino e as animações agora seguem o ajuste Animações do app: com Ligadas, ele anima mesmo que o Chrome ou o Windows peçam menos movimento."},
   {"id":"2026-12-09-10","date":"2026-12-09","kind":"correcao","text":"O Patolino agora sempre carrega o visual mais novo, também no celular, sem ficar com a aparência antiga."},
   {"id":"2026-12-09-9","date":"2026-12-09","kind":"novo","text":"Todos os ícones do app ganharam o mesmo traço fino do menu lateral, com um detalhe em destaque. Também há ícones novos para avatares e botões."},
