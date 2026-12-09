@@ -290,11 +290,11 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
       hi: 'Quack! No modo Solo tudo é seu: contas, metas e cofrinhos. Só você vê.',
       deco: () => [
         dd('coin', [t('b', '', 'R$')], 'l', '6%', '-1.2rem', -12),
-        dd('pill', [svg(FLAME), t('b', '', '12 dias seguidos')], 'l', '44%', '.4rem', 4),
+        dd('pill streak', [svg(FLAME), t('b', '', '12 dias seguidos')], 'l', '44%', '.4rem', 4),
         dd('note', [t('b', '', 'Pagou em dia!'), t('small', '', '+5 pontos')], 'l', '74%', '-.4rem', -5),
         dd('card', [ring(72, 'Meta de dezembro')], 'r', '12%', '-.6rem', 5),
         dd('receipt', [t('small', '', 'Mercado'), t('b', '', 'R$ 84,90'), t('small', '', 'Pix · hoje')], 'r', '42%', '.2rem', -4),
-        dd('pill', [svg(UP), t('b', '', 'Cofrinho +R$ 50')], 'r', '76%', '-1rem', 3),
+        dd('pill save', [svg(UP), t('b', '', 'Cofrinho +R$ 50')], 'r', '76%', '-1rem', 3),
       ],
       strip: () => [
         h('div', 'sb grow', t('small', '', 'Cofrinho da viagem'), t('b', '', 'R$ 1.350'), bar(68)),
@@ -324,6 +324,20 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
     const pre = 'IntersectionObserver' in window && !still();
     if (pre) deco.classList.add('pre');
     sec.querySelector('.duo-chat').prepend(deco);
+    const ringI = deco.querySelector('.ringmini > i');
+    const ringLab = ringI && ringI.firstChild;
+    const ringTo = ringI ? Number(ringI.style.getPropertyValue('--pc')) : 0;
+    const fillRing = () => {
+      const t0 = performance.now();
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / 1400);
+        const v = Math.round(ringTo * (1 - Math.pow(1 - k, 3)));
+        ringI.style.setProperty('--pc', v);
+        ringLab.textContent = v + '%';
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
     let busy = false, interacted = false, gen = 0;
     const down = () => { body.scrollTop = body.scrollHeight; };
     const bubble = (who, text) => { const d = h('div', 'dchat-msg ' + who); if (text) d.textContent = text; body.append(d); down(); return d; };
@@ -368,9 +382,19 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();
         deco.classList.remove('pre');
+        if (ringI && !still()) setTimeout(fillRing, 700);
         setTimeout(() => { if (!interacted) chipsEl.querySelector('button')?.click(); }, 1200);
       }, { threshold: 0.5 });
       io.observe(sec);
+    }
+    // enfeites: pausam fora da tela; o anel da meta enche de novo a cada 8 s
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => {
+        deco.classList.toggle('off', !es.some((e) => e.isIntersecting));
+      }, { threshold: 0.1 }).observe(sec);
+      if (ringI && !still()) setInterval(() => {
+        if (!deco.classList.contains('pre') && !deco.classList.contains('off')) fillRing();
+      }, 8000);
     }
   }
   document.querySelectorAll('[data-chat]').forEach(initDuoChat);

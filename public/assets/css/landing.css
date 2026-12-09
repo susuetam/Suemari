@@ -845,8 +845,39 @@ html.reduce-motion .dchat-ducks > span, .lp-still .dchat-ducks > span { animatio
   .dchat-deco .dd:nth-child(2) { transition-delay: .08s; } .dchat-deco .dd:nth-child(3) { transition-delay: .16s; }
   .dchat-deco .dd:nth-child(4) { transition-delay: .24s; } .dchat-deco .dd:nth-child(5) { transition-delay: .32s; } .dchat-deco .dd:nth-child(6) { transition-delay: .4s; }
   html.reduce-motion .dd, .lp-still .dd { transition: none; }
+  /* animação própria de cada adesivo (rotate/scale/translate, para não brigar com o transform da posição) */
+  .dd.coin { overflow: hidden; }
+  .dd.coin::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent); transform: skewX(-18deg); opacity: 0; }
+  .dd.score b { display: inline-block; }
+  .dchat-deco:not(.pre) .dd.coin:not(.split) b { animation: dd-flip 5s .8s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.coin::after { animation: dd-shine 5s 1.2s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.coin.split { animation: dd-rock 4.5s .6s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.streak .ic svg { transform-origin: 50% 90%; animation: dd-flame 1.3s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.save .ic svg { animation: dd-up 1.6s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.heart svg { animation: dd-beat 1.7s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.typing .dchat-dots i { animation: dd-dot .9s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.receipt > * { animation: dd-print 7s ease-out infinite; }
+  .dchat-deco:not(.pre) .dd.receipt > :nth-child(2) { animation-delay: .3s; }
+  .dchat-deco:not(.pre) .dd.receipt > :nth-child(3) { animation-delay: .6s; }
+  .dchat-deco:not(.pre) .dd.note { animation: dd-wiggle 5s 1s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.score b:first-of-type { animation: dd-pop 3.2s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.score b:last-of-type { animation: dd-pop 3.2s 1.6s ease-in-out infinite; }
+  .dchat-deco:not(.pre) .dd.ticket { animation: dd-pulse 3s ease-in-out infinite; }
+  .dchat-deco.off .dd, .dchat-deco.off .dd *, .dchat-deco.off .dd::after { animation-play-state: paused !important; }
+  html.reduce-motion .dd, html.reduce-motion .dd *, html.reduce-motion .dd::after, .lp-still .dd, .lp-still .dd *, .lp-still .dd::after { animation: none !important; }
 }
 
+@keyframes dd-flip { 0%, 60%, 100% { transform: rotateY(0); } 75% { transform: rotateY(360deg); } }
+@keyframes dd-shine { 0%, 55% { left: -60%; opacity: 0; } 60% { opacity: 1; } 80%, 100% { left: 130%; opacity: 0; } }
+@keyframes dd-rock { 0%, 100% { rotate: 0deg; } 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+@keyframes dd-flame { 0%, 100% { scale: 1 1; rotate: 0deg; } 25% { scale: 1.08 .94; rotate: -4deg; } 50% { scale: .94 1.1; rotate: 3deg; } 75% { scale: 1.05 .97; rotate: -2deg; } }
+@keyframes dd-up { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
+@keyframes dd-beat { 0%, 40%, 100% { scale: 1; } 10% { scale: 1.2; } 20% { scale: 1; } 30% { scale: 1.14; } }
+@keyframes dd-dot { 0%, 100% { translate: 0 0; opacity: .45; } 40% { translate: 0 -4px; opacity: 1; } }
+@keyframes dd-print { 0% { opacity: 0; translate: 0 -8px; } 10%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+@keyframes dd-wiggle { 0%, 86%, 100% { rotate: 0deg; } 90% { rotate: -3deg; } 94% { rotate: 3deg; } 97% { rotate: -1.5deg; } }
+@keyframes dd-pop { 0%, 70%, 100% { scale: 1; } 80% { scale: 1.25; } 90% { scale: 1; } }
+@keyframes dd-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
 @keyframes dchat-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 @keyframes dchat-dot { 50% { opacity: .25; } }
 @keyframes dchat-grow { from { transform: scaleX(0); } }
