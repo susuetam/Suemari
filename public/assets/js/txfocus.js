@@ -8,7 +8,7 @@ import { txRow, bindTxActions, txTime } from './txrow.js';
 import { iconize } from './glyphs.js';
 import { merchantBrand, BRAND_NOTE } from './brands.js';
 
-const reduce = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = () => document.documentElement.classList.contains('reduce-motion');
 const IGNORE = 'button, a, input, select, textarea, label, summary, .peek, .peek-track, [data-act], [contenteditable]';
 const CLOSE_ACTS = new Set(['edit', 'dup', 'del', 'end', 'resume', 'skip']);
 let open = null;

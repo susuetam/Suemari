@@ -832,7 +832,7 @@ export function createPato({ holder, fx, bubble }) {
   const onMove = (e) => look(e);
   window.addEventListener('pointermove', onMove, { passive: true });
   // fora da tela (ou aba oculta): nada de manias nem de olhar; as animações CSS pausam via .duck-off
-  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = document.documentElement.classList.contains('reduce-motion');
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (!visible) { cancelAnimationFrame(gazeRaf); gazeRaf = 0; } }, { threshold: 0.01 }) : null;
   io?.observe(holder);
   scheduleIdle();

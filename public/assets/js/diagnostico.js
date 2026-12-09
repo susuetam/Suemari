@@ -30,10 +30,13 @@ report.push('== Patos ==', `Tamanhos: ${sizes.join(', ')} px`, '');
 let stored;
 try { stored = localStorage.getItem('suemari:motion'); } catch (e) { stored = 'erro: ' + e.name; }
 const reduceMq = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const appPref = stored === 'reduzidas' || stored === 'sistema' ? stored : 'ligadas';
+const siteReduce = appPref === 'reduzidas' || (appPref === 'sistema' && reduceMq);
 rows($('prefs'), 'Preferências de movimento', [
   ['prefers-reduced-motion: reduce', reduceMq ? 'sim' : 'não'],
   ['localStorage suemari:motion', stored === null ? '(vazio)' : String(stored)],
   ['classe reduce-motion no <html>', document.documentElement.classList.contains('reduce-motion') ? 'sim' : 'não'],
+  ['Ajuste do app → animações do site', `${appPref} → ${siteReduce ? 'reduzidas' : 'ligadas'}`],
 ]);
 
 // d) Recursos

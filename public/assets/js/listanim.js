@@ -1,6 +1,6 @@
 // Mostrar mais / menos sem pular a página: itens novos entram em cascata suave e,
 // ao recolher, os itens saem encolhendo enquanto o botão fica parado no mesmo lugar da tela.
-const reduce = () => document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = () => document.documentElement.classList.contains('reduce-motion');
 
 /** Troca o conteúdo de `list` mantendo a rolagem; devolve os filhos que não existiam antes. */
 export function swapKeepScroll(list, html) {

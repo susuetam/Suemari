@@ -356,7 +356,7 @@ html[data-lp-tone="dark"] .lp .duo-modes span.on { --ico-acc: #4a6b00; }
 }
 @keyframes pato-pop { 0%, 58% { scale: 1; } 60% { scale: .94; animation-timing-function: cubic-bezier(.23,1,.32,1); } 74%, 100% { scale: 1; } }
 .pato-art.is-off :is(.pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub, .pato-season .season-twinkle) { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub, .pato-season .season-twinkle { animation: none; } }
+html.reduce-motion .pato-duck, html.reduce-motion .pato-duck .duck-head, html.reduce-motion .pato-duck .duck-wing, html.reduce-motion .pato-shadow, html.reduce-motion .pato-bub, html.reduce-motion .pato-season .season-twinkle { animation: none; }
 .lp-still .pato-duck, .lp-still .pato-duck .duck-head, .lp-still .pato-duck .duck-wing, .lp-still .pato-shadow, .lp-still .pato-bub, .lp-still .pato-season .season-twinkle { animation: none; }
 .pato-bub { position: absolute; top: 12%; left: 50%; transform: translateX(-50%) scale(calc(.6 + var(--k, 0) * .4)); opacity: var(--k, 0); white-space: nowrap; background: #fff; border-radius: 18px; padding: .6rem .9rem; font-weight: 700; font-size: .92rem; box-shadow: 0 12px 30px -14px rgba(0,0,0,.4); }
 .pato-copy { padding: clamp(1.5rem, 4vw, 3.5rem); display: grid; gap: 1rem; opacity: calc(var(--k, 0) * 1.4 - .4); transform: translateX(calc((1 - var(--k, 0)) * 40px)); }
@@ -711,7 +711,7 @@ html.lp-still .lp-foot .fc[data-rise], .lp-still .fc { opacity: 1; translate: no
 html.lp-js .lp-duo .dc, html.lp-js .lp-duo.in .dc { transition: none; opacity: clamp(0, calc(var(--q, 0) * 1.8), 1); transform: translateX(calc(var(--s) * (1 - var(--q, 0)) * 40vw)) rotate(var(--r)); }
 @keyframes lp-dcfloat { 50% { translate: 0 -8px; } }
 .lp-still .dc { animation: none; transform: rotate(var(--r)); }
-@media (prefers-reduced-motion: reduce) { .dc { animation: none; } }
+html.reduce-motion .dc { animation: none; }
 /* telas estreitas: os cards viram duas colunas no alto e o texto fica embaixo */
 @media (max-width: 1100px) {
   .lp-duo { align-content: end; padding-bottom: 4rem; }
@@ -746,7 +746,7 @@ html:has(body.lp) { overflow-x: hidden; overscroll-behavior-x: none; touch-actio
 .foot-base .dev-name.on { background-size: 100% 100%; color: #0b0b0b; }
 /* sem JS ou com movimento reduzido: já pronto, sem animar */
 html:not(.lp-js) .foot-base .dev-name, .lp-still .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; }
-@media (prefers-reduced-motion: reduce) { .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; } }
+html.reduce-motion .foot-base .dev-name { background-size: 100% 100%; color: #0b0b0b; transition: none; }
 
 /* bento: tilt 3D que segue o mouse (só mouse, nunca em toque nem com movimento reduzido) */
 @media (hover: hover) and (pointer: fine) {

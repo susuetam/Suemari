@@ -525,7 +525,7 @@ html[data-theme="dark"] .theme-ico { stroke: var(--lime); }
 html[data-theme="dark"] .theme-ico .t-core { r: 4.5px; fill: var(--lime); }
 html[data-theme="dark"] .theme-ico .t-cut { transform: translate(0, 0); }
 html[data-theme="dark"] .theme-ico .t-rays { transform: rotate(0) scale(1); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .theme-ico .t-core, .theme-ico .t-cut, .theme-ico .t-rays { transition: none; } }
+html.reduce-motion .theme-ico .t-core, html.reduce-motion .theme-ico .t-cut, html.reduce-motion .theme-ico .t-rays { transition: none; }
 .theme-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2c2c2c; background: #161616; color: #fff; cursor: pointer; padding: 0; line-height: 0; display: grid; place-items: center; transition: transform .35s var(--ease-pop), border-color .2s; }
 .theme-btn:hover { transform: rotate(-25deg) scale(1.08); border-color: var(--lime); }
 .side-foot .row-btns { display: flex; gap: .5rem; align-items: center; }
@@ -877,8 +877,8 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .duck .duck-tail { transform-origin: 150px 134px; animation: tail-wag 5s ease-in-out infinite; }
 .duck .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
 @keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .duck .season-twinkle { animation: none; } }
-@media (prefers-reduced-motion: reduce) { .duck .duck-body, .duck .duck-head, .duck .duck-wing, .duck .duck-tail, .duck .duck-eyes, .duck .pet-zzz text, .duck .pet-tear, .duck .pet-sparkle path, .duck .pet-confetti > * { animation: none !important; } }
+html.reduce-motion .duck .season-twinkle { animation: none; }
+html.reduce-motion .duck .duck-body, html.reduce-motion .duck .duck-head, html.reduce-motion .duck .duck-wing, html.reduce-motion .duck .duck-tail, html.reduce-motion .duck .duck-eyes, html.reduce-motion .duck .pet-zzz text, html.reduce-motion .duck .pet-tear, html.reduce-motion .duck .pet-sparkle path, html.reduce-motion .duck .pet-confetti > * { animation: none !important; }
 .duck .duck-eyes { transform-origin: 100px 79px; animation: duck-blink 7s infinite; }
 .duck .ex, .duck .beak-open { display: none; }
 .duck.beak-o .beak-open { display: inline; }
@@ -2520,7 +2520,7 @@ html[data-theme="dark"] .btn-danger { color: #1a0503; }
 }
 @keyframes bet-pop { 0% { transform: scale(.97); } 60% { transform: scale(1.015); } 100% { transform: none; } }
 @keyframes bet-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
-@media (prefers-reduced-motion: reduce) { .bet-win, .bet-win::after { animation: none; } }
+html.reduce-motion .bet-win, html.reduce-motion .bet-win::after { animation: none; }
 
 /* Painel: botão de ver todas as contas; espaço para o + flutuante não cobrir o fim da página */
 .bills-more { width: 100%; justify-content: center; margin-top: .6rem; }
@@ -2903,7 +2903,6 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
   50% { box-shadow: 0 16px 40px -12px rgba(10, 10, 10, .45); }
 }
 html.reduce-motion :is(.wrapped-banner, .wc-main, .wr-hero) { animation: none; }
-@media (prefers-reduced-motion: reduce) { :is(.wrapped-banner, .wc-main, .wr-hero) { animation: none; } }
 html.tf-open :is(.wrapped-banner, .wc-main, .wr-hero) { animation-play-state: paused; }
 
 /* ===== Botões de salvar / confirmar: cor, brilho e resposta ao toque ===== */
@@ -3045,7 +3044,6 @@ html[data-theme="dark"] .tf-card .tx.is-income { background: color-mix(in srgb, 
 
 html.reduce-motion .tx.is-income::before, html.reduce-motion .tx.is-income::after, html.reduce-motion .tx.is-income .t-amount.income { animation: none; }
 html.reduce-motion .tx.is-income::after { display: none; }
-@media (prefers-reduced-motion: reduce) { .tx.is-income::before, .tx.is-income::after, .tx.is-income .t-amount.income { animation: none; } .tx.is-income::after { display: none; } }
 html.tf-open .tx.is-income::before, html.tf-open .tx.is-income::after { animation-play-state: paused; }
 
 /* lançamento aberto: a página de trás fica parada (roda do mouse e toque) */
@@ -3154,7 +3152,7 @@ html[data-theme="dark"] .btn-danger { background: color-mix(in srgb, var(--bad) 
 }
 .fab { transition: transform .25s var(--ease-out-soft), opacity .2s, border-radius .2s; }
 .fab.fab-away { transform: translateY(26px) scale(.8); opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .fab.fab-away { transform: none; } }
+html.reduce-motion .fab.fab-away { transform: none; }
 
 /* Textos auxiliares: piso de 12px (abaixo disso fica difícil de ler no celular). */
 :is(.bills-bulk .btn small, .recent-tabs button b, .recent-tabs button span, .pt-nav a, .pt-nav button, .hbar .hb-val small, .split-arrow span, .note-foot button, .wc-year small, .heat-legend span, .pato-stats div span, .adm-stats div small) { font-size: max(.75rem, 12px); }
@@ -3216,7 +3214,7 @@ html.lg-on .sidebar { -webkit-backdrop-filter: url(#lg-glass) blur(8px) saturate
 .cv-timer circle { fill: none; stroke-width: 3; }
 .cv-timer .cv-track { stroke: var(--border); }
 .cv-timer .cv-run { stroke: var(--muted); stroke-linecap: round; transition: stroke-dashoffset 30s linear; }
-@media (prefers-reduced-motion: reduce) { .cv-slot, .cv-lock, .cv-timer circle { transition: none; animation: none; } }
+html.reduce-motion .cv-slot, html.reduce-motion .cv-lock, html.reduce-motion .cv-timer circle { transition: none; animation: none; }
 
 /* ===== Mobile dos apps: tabelas inteiras, toque e nomes em até 2 linhas ===== */
 details.table-view summary, .sp-more > summary { min-height: 44px; }
@@ -3319,7 +3317,7 @@ html[data-theme="dark"] .casa-room { --shelf: #8a6538; --shelf-edge: #5f4425; }
 .casa-cap-txt > .casa-err { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 @media (max-width: 480px) { .casa-cap { flex-direction: column; align-items: stretch; justify-content: center; gap: .7rem; height: 9rem; padding: 1rem 1.1rem; } .casa-cap.idle { align-items: center; } .casa-cap .btn { width: 100%; justify-content: center; } }
 @media (max-width: 420px) { .casa-duck, .casa-duck .duck { width: 92px; height: 92px; } .casa-duck { margin-top: -34px; } }
-@media (prefers-reduced-motion: reduce) { .casa-obj, .casa-spin { transition: none; animation-duration: 2s; } }
+html.reduce-motion .casa-obj, html.reduce-motion .casa-spin { transition: none; animation-duration: 2s; }
 @media (max-width: 480px) { .casa-floor.empty { flex-direction: column; align-items: center; gap: .3rem; } .casa-floor.empty .casa-say { justify-items: center; text-align: center; width: 100%; } .casa-floor.empty .casa-say .btn { white-space: normal; max-width: 100%; text-align: center; height: auto; min-height: 2.4rem; } }
 
 /* =====================================================================
@@ -3328,7 +3326,7 @@ html[data-theme="dark"] .casa-room { --shelf: #8a6538; --shelf-edge: #5f4425; }
    Só transform / opacity / stroke-dashoffset animam (nada de layout).
    - ao carregar a página, o ícone da aba ATIVA toca uma animação curta (uma vez, <= 600ms);
    - no hover (só mouse) e no toque (:active) o ícone faz uma versão leve, por transição;
-   - prefers-reduced-motion desliga tudo.
+   - a classe html.reduce-motion (ajuste Animações) desliga tudo.
    ===================================================================== */
 :root { --nico-acc: var(--lime); --nico-acc-stroke: currentColor; }
 /* escuro: o detalhe vira um bloco inteiro de verde-limão (preenchimento + contorno), como o miolo do sol */
@@ -3442,7 +3440,6 @@ html.side-collapsed .sidebar .side-logout .n-ico { display: inline-grid; }
 @keyframes nico-knob-l { from { transform: translateX(-7px); } }
 @keyframes nico-knob-r { from { transform: translateX(7px); } }
 @keyframes nico-pop { 0% { transform: scale(0); } 60% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: no-preference) {
   :is(.nav a, .bottom-nav :is(a, button)).active {
     --nd: .06s;
   }
@@ -3468,8 +3465,5 @@ html.side-collapsed .sidebar .side-logout .n-ico { display: inline-grid; }
   :is(.nav a, .bottom-nav :is(a, button)).active .nico-ajustes .k3 { animation-delay: .14s; }
   :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .sq { animation: nico-pop .36s var(--ease-pop) backwards; }
   :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s1 { animation-delay: .04s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s2 { animation-delay: .1s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s3 { animation-delay: .16s; } :is(.nav a, .bottom-nav :is(a, button)).active .nico-mais .s4 { animation-delay: .22s; }
-}
 /* movimento reduzido: tudo parado */
-@media (prefers-reduced-motion: reduce) {
-  .nico, .nico * { animation: none !important; transition: none !important; transform: none !important; }
-}
+html.reduce-motion .nico, html.reduce-motion .nico * { animation: none !important; transition: none !important; transform: none !important; }

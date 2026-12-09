@@ -198,7 +198,7 @@ function showDuck(el) {
   const d = el.querySelector('#pato-duck');
   if (!d) return;
   const r = d.getBoundingClientRect();
-  if (r.top < 40 || r.bottom > innerHeight - 110) d.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (r.top < 40 || r.bottom > innerHeight - 110) d.scrollIntoView({ block: 'center', behavior: document.documentElement.classList.contains('reduce-motion') ? 'auto' : 'smooth' });
 }
 function scrollChat(el) { const log = el.querySelector('#pc-log'); if (log) log.scrollTop = log.scrollHeight; }
 
@@ -219,7 +219,7 @@ async function send(el, text) {
   // revela a resposta aos poucos
   const bubbles = el.querySelectorAll('.pc-msg.pato .pc-bubble');
   const last = bubbles[bubbles.length - 1];
-  if (last && !matchMedia('(prefers-reduced-motion: reduce)').matches) { last.classList.add('reveal'); }
+  if (last && !document.documentElement.classList.contains('reduce-motion')) { last.classList.add('reveal'); }
   pato?.say(res.text.split('\n')[0].slice(0, 70) + (res.text.length > 70 ? '…' : ''), 2600);
   sound('quack');
   el.querySelector('#pc-input')?.focus({ preventScroll: true });

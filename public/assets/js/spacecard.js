@@ -163,7 +163,7 @@ function revealVault(el, r) {
   const closedSub = sub.textContent;
   const closedActs = acts.innerHTML;
   const closedSlots = slots.innerHTML;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion');
+  const reduce = document.documentElement.classList.contains('reduce-motion');
   const timers = [];
   const chars = [...code];
 
