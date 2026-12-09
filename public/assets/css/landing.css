@@ -281,6 +281,10 @@
 /* Patolino: pulinho de comemoração (rig no elemento HTML = GPU; só cabeça e asas mexem dentro do SVG) */
 .pato-stage { position: relative; display: grid; place-items: center; }
 .pato-duck { display: grid; transform-origin: 50% 97%; will-change: transform; animation: pato-rig 1.6s infinite; }
+.pato-stage > .pato-season, .pato-stage > .pato-duck { grid-area: 1 / 1; }
+.pato-season { display: block; width: 220px; height: 220px; }
+.pato-season .season-twinkle { animation: pato-twinkle 2.4s cubic-bezier(.77,0,.175,1) infinite; }
+@keyframes pato-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .pato-duck svg { display: block; }
 .pato-duck .duck-shadow { display: none; }
 .pato-shadow { position: absolute; left: 50%; bottom: 3%; width: 58%; height: 7%; transform-origin: 50% 50%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(26,18,48,.3), rgba(26,18,48,0)); will-change: transform, opacity; animation: pato-shadow 1.6s infinite; }
@@ -332,9 +336,9 @@
   72%, 100% { transform: scale(1); opacity: 1; }
 }
 @keyframes pato-pop { 0%, 58% { scale: 1; } 60% { scale: .94; animation-timing-function: cubic-bezier(.23,1,.32,1); } 74%, 100% { scale: 1; } }
-.pato-art.is-off :is(.pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub) { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub { animation: none; } }
-.lp-still .pato-duck, .lp-still .pato-duck .duck-head, .lp-still .pato-duck .duck-wing, .lp-still .pato-shadow, .lp-still .pato-bub { animation: none; }
+.pato-art.is-off :is(.pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub, .pato-season .season-twinkle) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pato-duck, .pato-duck .duck-head, .pato-duck .duck-wing, .pato-shadow, .pato-bub, .pato-season .season-twinkle { animation: none; } }
+.lp-still .pato-duck, .lp-still .pato-duck .duck-head, .lp-still .pato-duck .duck-wing, .lp-still .pato-shadow, .lp-still .pato-bub, .lp-still .pato-season .season-twinkle { animation: none; }
 .pato-bub { position: absolute; top: 12%; left: 50%; transform: translateX(-50%) scale(calc(.6 + var(--k, 0) * .4)); opacity: var(--k, 0); white-space: nowrap; background: #fff; border-radius: 18px; padding: .6rem .9rem; font-weight: 700; font-size: .92rem; box-shadow: 0 12px 30px -14px rgba(0,0,0,.4); }
 .pato-copy { padding: clamp(1.5rem, 4vw, 3.5rem); display: grid; gap: 1rem; opacity: calc(var(--k, 0) * 1.4 - .4); transform: translateX(calc((1 - var(--k, 0)) * 40px)); }
 .pato-copy h2 { font-size: clamp(2rem, 4.2vw, 3.3rem); font-weight: 900; }
