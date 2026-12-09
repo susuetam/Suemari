@@ -1,9 +1,16 @@
 // Página inicial: desenha o Patolino e os ícones (os mesmos do app) nos lugares marcados.
 import { duckSvg } from './pet.js';
 import { gi } from './glyphs.js';
+import { NAV_ICON } from './nav-icons.js';
+import { LP_ICON } from './lp-icons.js';
 import { seasonFor, seasonArt } from './seasons.js';
 
-document.querySelectorAll('[data-gi]').forEach((el) => { el.innerHTML = gi(el.dataset.gi); });
+// Seção "Economizar dá ponto": ícones de traço do mesmo naipe do menu (alvo e troféu vêm de lá).
+const GAME_ICON = { ...LP_ICON, target: NAV_ICON.metas, trophy: NAV_ICON.placar };
+document.querySelectorAll('[data-gi]').forEach((el) => {
+  const name = el.dataset.gi;
+  el.innerHTML = (el.closest('.lp-game') && GAME_ICON[name]) || gi(name);
+});
 const slot = document.querySelector('[data-duck]');
 if (slot) slot.innerHTML = duckSvg('feliz', undefined, { size: 220, season: false });
 

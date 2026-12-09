@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-09-4","date":"2026-12-09","kind":"correcao","text":"Os ícones da seção 'Economizar dá ponto' da página inicial agora seguem o mesmo traço do menu lateral."},
   {"id":"2026-12-09-3","date":"2026-12-09","kind":"correcao","text":"O cenário de Natal do Patolino na página inicial agora fica parado atrás dele; só as luzinhas piscam."},
   {"id":"2026-12-09-2","date":"2026-12-09","kind":"novo","text":"O Patolino da página inicial ganhou um pulinho de comemoração bem mais fluido."},
   {"id":"2026-12-09-1","date":"2026-12-09","kind":"correcao","text":"O Patolino das comemorações não aparece mais com enfeites de Natal e outras datas comemorativas."},
