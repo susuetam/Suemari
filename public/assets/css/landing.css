@@ -732,7 +732,17 @@ html.reduce-motion .dchat-ducks > span, .lp-still .dchat-ducks > span { animatio
 .dchat-panel { position: relative; z-index: 1; display: flex; flex-direction: column; width: 100%; box-sizing: border-box; color: var(--lp-ink);
   background: var(--lp-paper); border: 9px solid var(--lp-carbon); border-radius: 46px; overflow: hidden;
   box-shadow: 0 0 0 2px #3a3b36, 0 34px 50px -26px rgba(11, 11, 11, .65), 0 10px 0 -4px rgba(11, 11, 11, .14); }
-.dchat-panel::before { content: ""; position: absolute; z-index: 4; left: 50%; top: 11px; width: 92px; height: 27px; margin-left: -46px; border-radius: 14px; background: var(--lp-carbon); box-shadow: inset 0 0 0 1px #2a2b27; }
+.dchat-isl { position: absolute; z-index: 4; left: 50%; top: 11px; width: 92px; height: 27px; margin-left: -46px; border-radius: 14px; background: var(--lp-carbon); box-shadow: inset 0 0 0 1px #2a2b27; display: flex; align-items: center; justify-content: center; gap: 6px; pointer-events: none; transition: width .35s cubic-bezier(.2, .9, .3, 1.2), margin-left .35s cubic-bezier(.2, .9, .3, 1.2); }
+.dchat-isl i { width: 5px; height: 5px; border-radius: 50%; background: var(--lp-lime); opacity: 0; transition: opacity .2s; }
+.dchat-panel.typing .dchat-isl { width: 150px; margin-left: -75px; }
+.dchat-panel.typing .dchat-isl i { opacity: 1; animation: dd-dot .9s ease-in-out infinite; }
+.dchat-panel.typing .dchat-isl i:nth-child(2) { animation-delay: .15s; }
+.dchat-panel.typing .dchat-isl i:nth-child(3) { animation-delay: .3s; }
+.dchat-panel { outline: 3px solid transparent; outline-offset: 3px; }
+.dchat-panel.typing { animation: dchat-ring 1s ease-in-out infinite; }
+@keyframes dchat-ring { 50% { outline-color: var(--lp-lime); } }
+.duo-chat { will-change: transform; }
+.dchat-glare { position: absolute; z-index: 5; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, .38) 50%, transparent 64%); transform: translateX(var(--gx, 0%)); }
 .dchat-panel::after { content: ""; position: absolute; z-index: 4; left: 50%; bottom: 7px; width: 34%; height: 5px; margin-left: -17%; border-radius: 3px; background: var(--lp-carbon); opacity: .85; }
 .dchat-head { order: 0; display: flex; align-items: center; gap: .65rem; padding: 3.4rem 1.1rem .8rem; background: #fff; border-bottom: 1px solid var(--lp-line); }
 .dchat-head > div { flex: 1; min-width: 0; }
@@ -883,4 +893,7 @@ html.reduce-motion .dchat-ducks > span, .lp-still .dchat-ducks > span { animatio
 @keyframes dchat-grow { from { transform: scaleX(0); } }
 html.reduce-motion .dchat-msg, html.reduce-motion .rc, html.reduce-motion .rc .br i, html.reduce-motion .dchat-dots i,
 .lp-still .dchat-msg, .lp-still .rc, .lp-still .rc .br i, .lp-still .dchat-dots i { animation: none; }
+html.reduce-motion .dchat-panel, html.reduce-motion .dchat-isl, html.reduce-motion .dchat-isl i,
+.lp-still .dchat-panel, .lp-still .dchat-isl, .lp-still .dchat-isl i { animation: none; }
+html.reduce-motion .dchat-isl, .lp-still .dchat-isl { transition: none; }
 @media (max-width: 400px) { .dchat-panel { border-width: 7px; border-radius: 40px; } .dchat-body { padding-inline: .6rem; } .dchat-head, .dchat-strip { padding-inline: .8rem; } .dchat-chips { padding-inline: .6rem; } .dchat-input { margin-inline: .6rem; } }

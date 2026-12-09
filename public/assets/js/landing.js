@@ -315,6 +315,15 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
     const D = DATA[mode];
     const body = sec.querySelector('.dchat-body');
     const chipsEl = sec.querySelector('.dchat-chips');
+    const wrap = sec.querySelector('.duo-chat');
+    const panel = sec.querySelector('.dchat-panel');
+    if (!wrap || !panel) return;
+    const isl = h('div', 'dchat-isl', h('i'), h('i'), h('i'));
+    isl.setAttribute('aria-hidden', 'true');
+    panel.prepend(isl);
+    const glare = h('div', 'dchat-glare');
+    glare.setAttribute('aria-hidden', 'true');
+    panel.append(glare);
     if (!D || !body || !chipsEl) return;
     sec.querySelector('.dchat-sub').textContent = D.sub;
     sec.querySelector('.dchat-avs').replaceChildren(...D.avs.map(([l, c]) => av(l, c)));
@@ -342,6 +351,7 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
     const down = () => { body.scrollTop = body.scrollHeight; };
     const bubble = (who, text) => { const d = h('div', 'dchat-msg ' + who); if (text) d.textContent = text; body.append(d); down(); return d; };
     const reset = () => {
+      panel.classList.remove('typing');
       gen++; busy = false;
       body.replaceChildren();
       bubble('bot', D.hi);
@@ -359,10 +369,12 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
       bubble('me', q);
       const mine = gen;
       const typing = bubble('bot');
+      panel.classList.add('typing');
       const dots = h('span', 'dchat-dots', h('i'), h('i'), h('i'));
       dots.setAttribute('aria-label', 'digitando');
       typing.append(dots);
       const done = () => {
+        panel.classList.remove('typing');
         if (mine !== gen) return;
         typing.remove();
         body.append(h('div', 'rc', ...make()));
@@ -387,10 +399,32 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
       }, { threshold: 0.5 });
       io.observe(sec);
     }
-    // enfeites: pausam fora da tela; o anel da meta enche de novo a cada 8 s
+    // enfeites: pausam fora da tela; o anel da meta enche de novo a cada 8 s; o aparelho acompanha o mouse
     if ('IntersectionObserver' in window) {
+      const tiltOn = window.matchMedia('(min-width: 980px) and (hover: hover)').matches && !still();
+      let tx = 0, ty = 0, cx = 0, cy = 0, live = false, idleT = 0, raf = 0, shown = false;
+      const clamp = (v) => Math.max(-1, Math.min(1, v));
+      const frame = (now) => {
+        if (!shown) { raf = 0; return; }
+        if (!live) { tx = Math.sin(now / 1800) * 5; ty = Math.cos(now / 2300) * 2.5; }
+        cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+        wrap.style.transform = 'perspective(1000px) rotateY(' + cx.toFixed(2) + 'deg) rotateX(' + cy.toFixed(2) + 'deg)';
+        panel.style.setProperty('--gx', (cx * 8).toFixed(1) + '%');
+        raf = requestAnimationFrame(frame);
+      };
+      if (tiltOn) {
+        sec.addEventListener('pointermove', (e) => {
+          const r = wrap.getBoundingClientRect();
+          tx = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)) * 9;
+          ty = -clamp((e.clientY - (r.top + r.height / 2)) / (innerHeight / 2)) * 6;
+          live = true; clearTimeout(idleT); idleT = setTimeout(() => { live = false; }, 2500);
+        });
+        sec.addEventListener('pointerleave', () => { live = false; });
+      }
       new IntersectionObserver((es) => {
-        deco.classList.toggle('off', !es.some((e) => e.isIntersecting));
+        shown = es.some((e) => e.isIntersecting);
+        deco.classList.toggle('off', !shown);
+        if (tiltOn && shown && !raf) raf = requestAnimationFrame(frame);
       }, { threshold: 0.1 }).observe(sec);
       if (ringI && !still()) setInterval(() => {
         if (!deco.classList.contains('pre') && !deco.classList.contains('off')) fillRing();
