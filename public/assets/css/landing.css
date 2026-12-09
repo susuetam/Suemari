@@ -719,7 +719,7 @@ html.reduce-motion .foot-base .dev-name { background-size: 100% 100%; color: #0b
 
 /* ---------- solo e casal: chat do Patolino num celular de verdade ---------- */
 .duo-chat { position: relative; z-index: 2; width: min(23.5rem, 100%); display: grid; text-align: left; }
-.dchat-ducks { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 0; margin-bottom: -2.4rem; pointer-events: none; }
+.dchat-ducks { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 0; margin-bottom: -1rem; pointer-events: none; }
 .dchat-ducks > span { display: block; width: 120px; height: 120px; animation: dchat-bob 2.6s ease-in-out infinite; }
 .dchat-ducks svg { width: 100%; height: 100%; display: block; }
 .lp-casal .dchat-ducks > span { margin-inline: -6px; }
@@ -732,8 +732,9 @@ html.reduce-motion .dchat-ducks > span, .lp-still .dchat-ducks > span { animatio
 .dchat-panel { position: relative; z-index: 1; display: flex; flex-direction: column; width: 100%; box-sizing: border-box; color: var(--lp-ink);
   background: var(--lp-paper); border: 9px solid var(--lp-carbon); border-radius: 46px; overflow: hidden;
   box-shadow: 0 0 0 2px #3a3b36, 0 34px 50px -26px rgba(11, 11, 11, .65), 0 10px 0 -4px rgba(11, 11, 11, .14); }
+.dchat-panel::before { content: ""; position: absolute; z-index: 4; left: 50%; top: 11px; width: 92px; height: 27px; margin-left: -46px; border-radius: 14px; background: var(--lp-carbon); box-shadow: inset 0 0 0 1px #2a2b27; }
 .dchat-panel::after { content: ""; position: absolute; z-index: 4; left: 50%; bottom: 7px; width: 34%; height: 5px; margin-left: -17%; border-radius: 3px; background: var(--lp-carbon); opacity: .85; }
-.dchat-head { order: 0; display: flex; align-items: center; gap: .65rem; padding: 2.9rem 1.1rem .8rem; background: #fff; border-bottom: 1px solid var(--lp-line); }
+.dchat-head { order: 0; display: flex; align-items: center; gap: .65rem; padding: 3.4rem 1.1rem .8rem; background: #fff; border-bottom: 1px solid var(--lp-line); }
 .dchat-head > div { flex: 1; min-width: 0; }
 .dchat-head b { display: block; font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; }
 .dchat-head small { display: flex; align-items: center; gap: .35rem; color: var(--lp-muted); font-weight: 600; font-size: .76rem; }
@@ -803,6 +804,48 @@ html.reduce-motion .dchat-ducks > span, .lp-still .dchat-ducks > span { animatio
 .dchat-input { order: 4; display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 .9rem 1.5rem; padding: .35rem .35rem .35rem 1rem; min-height: 44px; border-radius: 999px; background: #fff; border: 1px solid rgba(11, 11, 11, .16); color: var(--lp-muted); font-size: .9rem; user-select: none; }
 .dchat-input i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--lp-ink); display: grid; place-items: center; }
 .dchat-input i::before { content: ""; width: 9px; height: 9px; border: 2px solid var(--lp-lime); border-width: 2px 2px 0 0; transform: translateX(-1px) rotate(45deg); }
+
+/* enfeites fora do celular: adesivos soltos nos lados (só em telas largas) */
+.dchat-deco { display: none; }
+@media (min-width: 980px) {
+  .dchat-deco { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .dd { position: absolute; top: var(--y); display: flex; align-items: center; gap: .55rem; padding: .6rem .9rem; background: #fff; color: var(--lp-ink); border: 2px solid var(--lp-ink); border-radius: 16px; box-shadow: 3px 3px 0 var(--lp-ink);
+    font-size: .95rem; line-height: 1.15; white-space: nowrap; transform: rotate(var(--r)); transition: opacity .5s, transform .6s cubic-bezier(.2, .9, .3, 1.25); }
+  .dd[data-s="l"] { right: calc(100% - var(--o)); }
+  .dd[data-s="r"] { left: calc(100% - var(--o)); }
+  .dd small { display: block; font-size: 11.5px; font-weight: 600; color: var(--lp-muted); }
+  .dd b { font-weight: 800; }
+  .dd .ic { display: inline-flex; flex: none; }
+  .dd .ic svg { display: block; flex: none; }
+  .dd.pill { background: var(--lp-ink); color: var(--lp-lime); border-radius: 999px; box-shadow: 3px 3px 0 rgba(11, 11, 11, .25); }
+  .dd.note { display: grid; gap: 2px; background: #ffd60a; border-radius: 4px; }
+  .dd.note small { color: rgba(11, 11, 11, .7); }
+  .dd.coin { width: 92px; height: 92px; padding: 0; justify-content: center; border-radius: 50%; background: #ffd60a; border-width: 3px; font-size: 1.9rem; position: absolute; }
+  .dd.coin::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 2px dashed rgba(11, 11, 11, .55); }
+  .dd.coin.split { width: auto; height: auto; padding: .7rem 1.1rem; border-radius: 999px; display: grid; gap: 2px; font-size: 1.05rem; text-align: center; }
+  .dd.coin.split::before { inset: 4px; border-radius: 999px; }
+  .dd.heart { width: 64px; height: 64px; padding: 0; justify-content: center; border-radius: 50%; background: #fff; }
+  .dd.score { gap: .45rem; font-size: 1.15rem; }
+  .dd.score i { font-style: normal; font-weight: 800; opacity: .45; }
+  .dd.score .dchat-av { width: 30px; height: 30px; }
+  .dd.score .dchat-av + .dchat-av { margin-left: 0; }
+  .dd.ticket { display: grid; gap: 2px; background: var(--lp-ink); color: var(--lp-lime); border-radius: 12px; padding-inline: 1.3rem; border-style: dashed; border-color: var(--lp-lime); box-shadow: 3px 3px 0 rgba(11, 11, 11, .25); }
+  .dd.ticket small { color: rgba(198, 244, 50, .75); }
+  .dd.typing { border-radius: 18px 18px 18px 4px; font-weight: 600; box-shadow: 2px 2px 0 var(--lp-ink); }
+  .dd.typing small { color: var(--lp-ink); font-size: .85rem; display: inline; }
+  .dd.receipt { display: grid; gap: 2px; border-radius: 4px 4px 0 0; border-bottom: 0; padding-bottom: 1rem; text-align: center; min-width: 7.4rem; box-shadow: 3px 0 0 var(--lp-ink), -0px 0 0 var(--lp-ink);
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+  .dd.card { padding: .7rem .9rem; }
+  .ringmini { display: flex; align-items: center; gap: .6rem; }
+  .ringmini > i { flex: none; width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--lp-ink) calc(var(--pc) * 1%), rgba(11, 11, 11, .12) 0); display: grid; place-items: center; position: relative; }
+  .ringmini > i::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #fff; }
+  .ringmini > i b { position: relative; font-size: 13px; font-style: normal; }
+  .ringmini small { color: var(--lp-ink); font-weight: 700; font-size: .85rem; display: block; max-width: 5.5rem; white-space: normal; }
+  .dchat-deco.pre .dd { opacity: 0; transform: scale(.5) rotate(var(--r)); }
+  .dchat-deco .dd:nth-child(2) { transition-delay: .08s; } .dchat-deco .dd:nth-child(3) { transition-delay: .16s; }
+  .dchat-deco .dd:nth-child(4) { transition-delay: .24s; } .dchat-deco .dd:nth-child(5) { transition-delay: .32s; } .dchat-deco .dd:nth-child(6) { transition-delay: .4s; }
+  html.reduce-motion .dd, .lp-still .dd { transition: none; }
+}
 
 @keyframes dchat-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 @keyframes dchat-dot { 50% { opacity: .25; } }

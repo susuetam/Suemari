@@ -252,11 +252,27 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   const av = (letter, cls) => t('span', 'dchat-av ' + cls, letter);
   const note = (a, b) => h('div', 'note', t('b', '', a), t('small', '', b));
 
+  const svg = (s) => { const e = h('span', 'ic'); e.innerHTML = s; return e; };
+  const FLAME = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 1 1 2 2 2 1-2 1-5 1-8z" fill="#ffd60a" stroke="#0b0b0b" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const HEART = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z" fill="#0b0b0b" stroke="#0b0b0b" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const UP = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V6m0 0-6 6m6-6 6 6" fill="none" stroke="#c6f432" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // enfeites ao redor do celular (só em telas largas): s = lado, y = altura, o = quanto entra atrás do celular, r = giro
+  const dd = (cls, kids, s, y, o, r) => { const d = h('div', 'dd ' + cls, ...kids); d.dataset.s = s; d.style.setProperty('--y', y); d.style.setProperty('--o', o); d.style.setProperty('--r', r + 'deg'); return d; };
+  const ring = (pc, label) => { const i = h('i', '', t('b', '', pc + '%')); i.style.setProperty('--pc', pc); return h('div', 'ringmini', i, t('small', '', label)); };
+
   const DATA = {
     casal: {
       sub: 'online para vocês dois',
       avs: [['S', 'lime'], ['M', 'ink']],
       hi: 'Quack! No modo Casal vocês dividem as contas, deixam recado no mural e disputam o placar.',
+      deco: () => [
+        dd('heart', [svg(HEART)], 'l', '5%', '-.8rem', -10),
+        dd('score', [av('S', 'lime'), t('b', '', '186'), t('i', '', '×'), t('b', '', '212'), av('M', 'ink')], 'l', '40%', '.2rem', 3),
+        dd('note', [t('b', '', 'Eu lavo a louça'), t('small', '', 'Sue · ontem')], 'l', '73%', '-.4rem', -6),
+        dd('ticket', [t('small', '', 'Duelo do iFood'), t('b', '', 'vale 30 pontos')], 'r', '10%', '-.6rem', 5),
+        dd('typing', [t('small', '', 'Mari está digitando'), h('span', 'dchat-dots', h('i'), h('i'), h('i'))], 'r', '42%', '.2rem', -3),
+        dd('coin split', [t('small', '', 'aluguel ÷ 2'), t('b', '', 'R$ 1.100')], 'r', '72%', '-1rem', 6),
+      ],
       strip: () => [
         h('div', 'sb', note('Paguei a luz!', 'Mural · Mari')),
         h('div', 'sb', t('small', '', 'Placar'), t('b', '', '186 × 212')),
@@ -272,6 +288,14 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
       sub: 'só para você',
       avs: [['V', 'lime']],
       hi: 'Quack! No modo Solo tudo é seu: contas, metas e cofrinhos. Só você vê.',
+      deco: () => [
+        dd('coin', [t('b', '', 'R$')], 'l', '6%', '-1.2rem', -12),
+        dd('pill', [svg(FLAME), t('b', '', '12 dias seguidos')], 'l', '44%', '.4rem', 4),
+        dd('note', [t('b', '', 'Pagou em dia!'), t('small', '', '+5 pontos')], 'l', '74%', '-.4rem', -5),
+        dd('card', [ring(72, 'Meta de dezembro')], 'r', '12%', '-.6rem', 5),
+        dd('receipt', [t('small', '', 'Mercado'), t('b', '', 'R$ 84,90'), t('small', '', 'Pix · hoje')], 'r', '42%', '.2rem', -4),
+        dd('pill', [svg(UP), t('b', '', 'Cofrinho +R$ 50')], 'r', '76%', '-1rem', 3),
+      ],
       strip: () => [
         h('div', 'sb grow', t('small', '', 'Cofrinho da viagem'), t('b', '', 'R$ 1.350'), bar(68)),
         h('div', 'sb', t('small', '', 'Ofensiva'), t('b', '', '12 dias')),
@@ -295,6 +319,11 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
     sec.querySelector('.dchat-sub').textContent = D.sub;
     sec.querySelector('.dchat-avs').replaceChildren(...D.avs.map(([l, c]) => av(l, c)));
     sec.querySelector('.dchat-strip').replaceChildren(...D.strip());
+    const deco = h('div', 'dchat-deco', ...D.deco());
+    deco.setAttribute('aria-hidden', 'true');
+    const pre = 'IntersectionObserver' in window && !still();
+    if (pre) deco.classList.add('pre');
+    sec.querySelector('.duo-chat').prepend(deco);
     let busy = false, interacted = false, gen = 0;
     const down = () => { body.scrollTop = body.scrollHeight; };
     const bubble = (who, text) => { const d = h('div', 'dchat-msg ' + who); if (text) d.textContent = text; body.append(d); down(); return d; };
@@ -338,6 +367,7 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
       const io = new IntersectionObserver((es) => {
         if (!es.some((e) => e.isIntersecting)) return;
         io.disconnect();
+        deco.classList.remove('pre');
         setTimeout(() => { if (!interacted) chipsEl.querySelector('button')?.click(); }, 1200);
       }, { threshold: 0.5 });
       io.observe(sec);
