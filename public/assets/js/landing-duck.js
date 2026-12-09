@@ -5,11 +5,12 @@ import { NAV_ICON } from './nav-icons.js';
 import { LP_ICON } from './lp-icons.js';
 import { seasonFor, seasonArt } from './seasons.js';
 
-// Seção "Economizar dá ponto": ícones de traço do mesmo naipe do menu (alvo e troféu vêm de lá).
-const GAME_ICON = { ...LP_ICON, target: NAV_ICON.metas, trophy: NAV_ICON.placar };
+// Toda a página: ícones de traço do mesmo naipe do menu (alvo, troféu e cartão vêm de lá).
+// O que não tiver versão de traço continua com o glifo colorido (gi).
+const LP_ICONS = { ...LP_ICON, target: NAV_ICON.metas, trophy: NAV_ICON.placar, card: NAV_ICON.cartoes };
 document.querySelectorAll('[data-gi]').forEach((el) => {
   const name = el.dataset.gi;
-  el.innerHTML = (el.closest('.lp-game') && GAME_ICON[name]) || gi(name);
+  el.innerHTML = LP_ICONS[name] || gi(name);
 });
 const slot = document.querySelector('[data-duck]');
 if (slot) slot.innerHTML = duckSvg('feliz', undefined, { size: 220, season: false });

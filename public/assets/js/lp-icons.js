@@ -74,4 +74,42 @@ export const LP_ICON = {
   crown: svg('crown',
     '<path d="M4.5 17.5 3.5 7.5l5 4 3.5-6 3.5 6 5-4-1 10z"/><path d="M5.5 20.5h13"/>'
     + '<circle class="acc" cx="12" cy="13.5" r="1.7"/>'),
+
+  // sino: corpo e topo em contorno, badalo no destaque
+  bell: svg('bell',
+    '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M12 3.5V5"/>'
+    + '<path class="acc" d="M9.8 20.5a2.2 2.2 0 0 0 4.4 0z"/>'),
+
+  // cadeado: corpo e argola em contorno, buraco da chave no destaque
+  lock: svg('lock',
+    '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
+    + '<circle class="acc" cx="12" cy="15.5" r="1.7"/>'),
+
+  // pessoa: ombros em contorno, cabeça no destaque
+  user: svg('user',
+    '<path d="M5 20.5a7 7 0 0 1 14 0"/><circle class="acc" cx="12" cy="8.5" r="3.6"/>'),
+
+  // casal: uma pessoa em contorno, a outra (atrás) com a cabeça no destaque
+  couple: svg('couple',
+    '<circle cx="8.5" cy="8.5" r="3"/><path d="M3.5 20.5a5 5 0 0 1 10 0"/>'
+    + '<path d="M15.3 14.2a5 5 0 0 1 5.2 4.8v1.5"/><circle class="acc" cx="16.2" cy="8.8" r="2.6"/>'),
+
+  // scooter de entrega: rodas, quadro e guidão; bag de entrega no destaque
+  scooter: svg('scooter',
+    '<circle cx="5.8" cy="17.5" r="2.8"/><circle cx="18.2" cy="17.5" r="2.8"/>'
+    + '<path d="M8.6 17.5H14l2.2-5M16.6 12.5l1.6 2.2M18.2 14.7 16.4 5.5h-2.4"/>'
+    + '<rect class="acc" x="3" y="7.5" width="8" height="6.5" rx="1.5"/>'),
+
+  // raposa: cabeça com orelhas pontudas, olhos; focinho no destaque
+  fox: svg('fox',
+    '<path d="M4 4.5 8.5 7.5h7L20 4.5l-1 8L12 20.5 5 12.5z"/>'
+    + '<circle cx="9" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r=".9" fill="currentColor" stroke="none"/>'
+    + '<path class="acc" d="M9.9 15h4.2L12 17.8z"/>'),
+
+  // panda: orelhas redondas, manchas dos olhos; focinho no destaque
+  panda: svg('panda',
+    '<circle cx="6.2" cy="6.2" r="2.6"/><circle cx="17.8" cy="6.2" r="2.6"/><circle cx="12" cy="13.2" r="7.3"/>'
+    + '<ellipse cx="8.8" cy="12" rx="1.8" ry="2.4" transform="rotate(-20 8.8 12)" fill="currentColor"/>'
+    + '<ellipse cx="15.2" cy="12" rx="1.8" ry="2.4" transform="rotate(20 15.2 12)" fill="currentColor"/>'
+    + '<path class="acc" d="M10.6 15.6h2.8L12 17.2z"/>'),
 };
