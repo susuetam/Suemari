@@ -111,8 +111,8 @@
 .ph-top b { font-weight: 900; letter-spacing: -.03em; }
 .ph-top em, .ph-top .ph-x { margin-left: auto; font-style: normal; font-weight: 700; font-size: 11px; color: var(--lp-muted); }
 .ph-screen .lime { color: var(--lp-lime) !important; }
-.ph-av { width: 28px; height: 28px; margin-left: auto; border-radius: 50%; padding: 4px; background: var(--lp-sue); box-shadow: 0 0 0 2px var(--lp-sue-ring); }
-.ph-av.mari { background: var(--lp-mari); box-shadow: 0 0 0 2px var(--lp-mari-ring); }
+.ph-av { width: 28px; height: 28px; margin-left: auto; border-radius: 50%; padding: 4px; background: var(--lp-sue); }
+.ph-av.mari { background: var(--lp-mari); }
 .ph-av.big { width: 52px; height: 52px; padding: 8px; margin: 0 auto; }
 .ph-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ph-kpi { background: #fff; border-radius: 16px; padding: 10px; display: grid; gap: 2px; }
@@ -645,8 +645,33 @@ html.lp-js .lp-foot.in .fc.fc-back[data-rise] { transition-delay: 0s, 0s, .12s, 
 .fc > .fc-score { position: absolute; top: 1.4rem; right: 1.4rem; display: flex; align-items: center; gap: .45rem; padding: .4rem .55rem; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); font-weight: 900; }
 .fc-av { width: 30px; height: 30px; padding: 5px; border-radius: 50%; display: block; }
 .fc-av svg { width: 100%; height: 100%; display: block; }
-.fc-av.sue { background: var(--lp-sue); box-shadow: 0 0 0 2px var(--lp-sue-ring); }
-.fc-av.mari { background: var(--lp-mari); box-shadow: 0 0 0 2px var(--lp-mari-ring); }
+/* Avatares da Sue e da Mari: gota de vidro (estático, só CSS). O disco mantém o tamanho; o aro em degradê fica por fora, com os mesmos 2px de antes. */
+:is(.ph-av, .fc-av):is(.sue, .mari) { position: relative; --gl-a: .82; --gl-s: calc(var(--gl-d, 28px) * .2); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+:is(.ph-av, .fc-av).sue { --gl-rgb: 198, 244, 50; --gl-rt: rgba(255,255,255,.95); --gl-rb: rgba(11,11,11,.8); --gl-ca: rgba(255,255,255,.75); }
+:is(.ph-av, .fc-av).mari { --gl-rgb: 17, 17, 16; --gl-rt: rgba(217,251,107,.95); --gl-rb: rgba(74,107,0,.95); --gl-ca: rgba(217,251,107,.6); --gl-a: .9; }
+.ph-av.big { --gl-d: 52px; }
+.fc-av { --gl-d: 30px; }
+:is(.ph-av, .fc-av):is(.sue, .mari) {
+  background:
+    radial-gradient(ellipse 22% 11% at 72% 82%, var(--gl-ca), rgba(255,255,255,0) 100%),
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.32), rgba(255,255,255,0) 48%),
+    rgba(var(--gl-rgb), var(--gl-a));
+  box-shadow: inset 0 0 var(--gl-s) rgba(0,0,0,.5), inset 0 calc(var(--gl-d, 28px) * .04) calc(var(--gl-d, 28px) * .05) rgba(255,255,255,.55);
+}
+/* aro em degradê (claro em cima, escuro embaixo), por fora do disco, feito com máscara */
+:is(.ph-av, .fc-av):is(.sue, .mari)::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; padding: 2px; pointer-events: none;
+  background: linear-gradient(180deg, var(--gl-rt), var(--gl-rb));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* brilho especular em meia-lua no canto superior esquerdo */
+:is(.ph-av, .fc-av):is(.sue, .mari)::after { content: ""; position: absolute; inset: 6%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(255,255,255,0) 46%);
+  -webkit-mask: radial-gradient(circle at 56% 56%, transparent 62%, #000 63.5%); mask: radial-gradient(circle at 56% 56%, transparent 62%, #000 63.5%); }
+/* refração: ícone levemente maior, estático */
+:is(.ph-av, .fc-av):is(.sue, .mari) .nico { transform: scale(1.06); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.ph-av, .fc-av):is(.sue, .mari) { --gl-a: .95; }
+}
 .fc-score em { font-style: normal; color: #c6f432; font-size: .8rem; }
 .fc-note { margin: .2rem 0 .6rem; display: flex; align-items: center; gap: .45rem; color: rgba(255,255,255,.72); font-weight: 600; font-size: .95rem; }
 .fc-fl { width: 20px; height: 20px; display: inline-block; flex: none; }
