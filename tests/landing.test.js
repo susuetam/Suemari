@@ -16,11 +16,11 @@ test('landing: rodapé credita Matheus Souza', () => {
   assert.ok(!/class="nm"|data-n=/.test(trecho), 'landing.js não reescreve o nome');
 });
 
-test('landing: seção Sozinho ou a dois é um chat com o Patolino', () => {
-  assert.match(html, /class="duo-chat"/);
-  assert.match(html, /id="dchat-body"/);
-  const modes = html.slice(html.indexOf('class="duo-modes'), html.indexOf('class="duo-chat"'));
-  assert.match(modes, /<button[^>]*data-mode="solo"/);
-  assert.match(modes, /<button[^>]*data-mode="casal"/);
+test('landing: seções Solo e Casal têm cada uma o chat com o Patolino', () => {
+  assert.match(html, /<section[^>]*data-chat="solo"/);
+  assert.match(html, /<section[^>]*data-chat="casal"/);
+  assert.equal((html.match(/class="duo-chat"/g) || []).length, 2);
+  assert.equal((html.match(/class="dchat-body"/g) || []).length, 2);
+  assert.ok(!/duo-modes/.test(html), 'sem alternador Solo/Casal');
   assert.ok(!/class="dc"/.test(html), 'cartões antigos removidos');
 });

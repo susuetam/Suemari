@@ -15,8 +15,15 @@ document.querySelectorAll('[data-gi]').forEach((el) => {
 const slot = document.querySelector('[data-duck]');
 if (slot) slot.innerHTML = duckSvg('feliz', undefined, { size: 220, season: false });
 
-const chatDuck = document.querySelector('.dchat-duck');
-if (chatDuck) chatDuck.innerHTML = duckSvg('feliz', undefined, { size: 44, season: false });
+// Chat de Solo/Casal: Patolino grande sobre o painel (Casal tem dois, o segundo espelhado e menor).
+document.querySelectorAll('[data-chat] .dchat-ducks').forEach((box) => {
+  const casal = box.closest('[data-chat]').dataset.chat === 'casal';
+  (casal ? [120, 104] : [120]).forEach((size) => {
+    const d = document.createElement('span');
+    d.innerHTML = duckSvg('feliz', undefined, { size, season: false });
+    box.append(d);
+  });
+});
 
 // Cenário sazonal: camada parada atrás do pato (só as luzinhas piscam, por CSS).
 const sid = slot ? seasonFor() : null;

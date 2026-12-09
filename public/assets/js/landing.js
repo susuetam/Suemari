@@ -238,108 +238,110 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   document.querySelectorAll('[data-n]').forEach((el) => { const u = d.users[Number(el.dataset.n)]; if (u) el.textContent = u.name; });
 }).catch(() => {});
 
-// Seção "Sozinho ou a dois": mini-chat com o Patolino (Solo/Casal).
+// Seções Solo e Casal: chat do Patolino com respostas em mini-telas do app.
 (function () {
-  const body = document.getElementById('dchat-body');
-  const chipsEl = document.getElementById('dchat-chips');
-  const modes = document.querySelector('.duo-modes');
-  if (!body || !chipsEl || !modes) return;
+  const h = (tag, cls, ...kids) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    kids.forEach((k) => { if (k != null) el.append(k); });
+    return el;
+  };
+  const t = (tag, cls, text) => h(tag, cls, text);
+  const bar = (w, cls) => { const i = h('i', cls); i.style.setProperty('--w', w + '%'); return h('span', 'br', i); };
+  const row = (l, v) => h('div', 'rl', h('span', '', l), t('b', '', v));
+  const av = (letter, cls) => t('span', 'dchat-av ' + cls, letter);
+  const note = (a, b) => h('div', 'note', t('b', '', a), t('small', '', b));
+
   const DATA = {
     casal: {
+      sub: 'online para vocês dois',
+      avs: [['S', 'lime'], ['M', 'ink']],
       hi: 'Quack! No modo Casal vocês dividem as contas, deixam recado no mural e disputam o placar.',
+      strip: () => [
+        h('div', 'sb', note('Paguei a luz!', 'Mural · Mari')),
+        h('div', 'sb', t('small', '', 'Placar'), t('b', '', '186 × 212')),
+      ],
       qa: [
-        ['Quem está na frente?', 'A Mari, com 212 pontos contra 186 da Sue. Faltam 26 para a Sue virar.'],
-        ['Quanto cada um paga de aluguel?', 'R$ 1.100 para cada um, dividido ao meio.'],
-        ['O que vence esta semana?', 'A internet, amanhã, e o aluguel, no dia 10.'],
+        ['Quem está na frente?', () => [t('small', '', 'Placar de dezembro'), h('div', '', row('Sue', '186'), bar(88, 'lime')), h('div', '', row('Mari', '212'), bar(100)), t('p', '', 'Faltam 26 pontos para a Sue virar. Um duelo do iFood resolve.')]],
+        ['Quanto cada um paga de aluguel?', () => [t('small', '', 'Aluguel dividido · R$ 2.200'), h('div', 'split2', av('S', 'lime'), t('b', '', 'R$ 1.100'), h('span', 'sp'), t('b', '', 'R$ 1.100'), av('M', 'ink')), bar(50), t('p', '', 'Cada um paga metade. Dá para mudar a divisão.')]],
+        ['O que vence esta semana?', () => [t('small', '', 'Vence esta semana'), row('Internet · amanhã', 'R$ 119'), row('Aluguel · dia 10', 'R$ 2.200'), t('p', '', 'Pagou em dia, ganhou +5 pts.')]],
+        ['Tem recado no mural?', () => [note('Paguei a luz!', 'Mari · agora'), t('p', '', 'É só deixar um recado que o outro vê na hora.')]],
       ],
     },
     solo: {
+      sub: 'só para você',
+      avs: [['V', 'lime']],
       hi: 'Quack! No modo Solo tudo é seu: contas, metas e cofrinhos. Só você vê.',
+      strip: () => [
+        h('div', 'sb grow', t('small', '', 'Cofrinho da viagem'), t('b', '', 'R$ 1.350'), bar(68)),
+        h('div', 'sb', t('small', '', 'Ofensiva'), t('b', '', '12 dias')),
+      ],
       qa: [
-        ['Quanto sobrou do mês?', 'Sobraram R$ 6.918. Você já guardou R$ 1.350 no cofrinho da viagem.'],
-        ['Quando fecha minha fatura?', 'Amanhã, com R$ 480 até agora.'],
-        ['Como está minha meta?', '72% de dezembro. Faltam R$ 380.'],
+        ['Quanto sobrou do mês?', () => [t('small', '', 'Dezembro'), h('div', '', row('Receitas', 'R$ 14.008'), bar(100)), h('div', '', row('Gastos', 'R$ 7.090'), bar(51, 'yel')), t('p', '', 'Sobraram R$ 6.918. Que tal mandar uma parte para o cofrinho?')]],
+        ['Quando fecha minha fatura?', () => [t('small', '', 'Fatura do cartão'), t('span', 'big', 'R$ 480'), h('div', '', row('Limite usado', '12%'), bar(12)), t('p', '', 'Fecha amanhã. Sobram R$ 3.520 de limite.')]],
+        ['Como está minha meta?', () => { const r = h('div', 'ring', h('i', '', t('b', '', '72%')), h('div', '', t('small', '', 'Meta de dezembro'), t('p', '', 'Faltam R$ 380 para fechar o mês no azul.'))); r.firstChild.style.setProperty('--pc', 72); return [r]; }],
+        ['Qual minha ofensiva?', () => [t('small', '', 'Ofensiva'), t('span', 'big', '12 dias'), t('p', '', 'Você lançou gastos 12 dias seguidos. Continue assim.')]],
       ],
     },
   };
   const still = () => document.documentElement.classList.contains('reduce-motion');
-  let mode = 'casal', busy = false, interacted = false, gen = 0;
 
-  const bubble = (who, text) => {
-    const d = document.createElement('div');
-    d.className = 'dchat-msg ' + who;
-    if (text) d.textContent = text;
-    body.append(d);
-    body.scrollTop = body.scrollHeight;
-    return d;
-  };
-  const addChips = () => {
-    chipsEl.textContent = '';
-    DATA[mode].qa.forEach(([q, a]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = q;
-      b.addEventListener('click', () => ask(b, q, a));
-      chipsEl.append(b);
-    });
-  };
-  function setMode(m) {
-    mode = m; busy = false; gen++;
-    modes.querySelectorAll('button').forEach((b) => {
-      const on = b.dataset.mode === m;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-    body.textContent = '';
-    bubble('bot', DATA[m].hi);
-    addChips();
-  }
-  function ask(chip, q, a) {
-    if (busy || chip.getAttribute('aria-disabled') === 'true') return;
-    busy = true;
-    chip.setAttribute('aria-disabled', 'true');
-    bubble('me', q);
-    const mine = gen;
-    const typing = bubble('bot');
-    const dots = document.createElement('span');
-    dots.className = 'dchat-dots';
-    dots.setAttribute('aria-label', 'digitando');
-    for (let i = 0; i < 3; i++) dots.append(document.createElement('i'));
-    typing.append(dots);
-    body.scrollTop = body.scrollHeight;
-    const done = () => {
-      if (mine !== gen) return;
-      typing.textContent = a;
-      busy = false;
-      body.scrollTop = body.scrollHeight;
-      if (DATA[mode].qa.every((x, i) => chipsEl.children[i] && chipsEl.children[i].getAttribute('aria-disabled') === 'true') && !chipsEl.querySelector('.again')) {
-        const r = document.createElement('button');
-        r.type = 'button'; r.className = 'again'; r.textContent = 'Recomeçar';
-        r.addEventListener('click', () => setMode(mode));
-        chipsEl.append(r);
-      }
+  function initDuoChat(sec) {
+    const mode = sec.dataset.chat;
+    const D = DATA[mode];
+    const body = sec.querySelector('.dchat-body');
+    const chipsEl = sec.querySelector('.dchat-chips');
+    if (!D || !body || !chipsEl) return;
+    sec.querySelector('.dchat-sub').textContent = D.sub;
+    sec.querySelector('.dchat-avs').replaceChildren(...D.avs.map(([l, c]) => av(l, c)));
+    sec.querySelector('.dchat-strip').replaceChildren(...D.strip());
+    let busy = false, interacted = false, gen = 0;
+    const down = () => { body.scrollTop = body.scrollHeight; };
+    const bubble = (who, text) => { const d = h('div', 'dchat-msg ' + who); if (text) d.textContent = text; body.append(d); down(); return d; };
+    const reset = () => {
+      gen++; busy = false;
+      body.replaceChildren();
+      bubble('bot', D.hi);
+      chipsEl.replaceChildren();
+      D.qa.forEach(([q, make]) => {
+        const b = h('button'); b.type = 'button'; b.textContent = q;
+        b.addEventListener('click', () => ask(b, q, make));
+        chipsEl.append(b);
+      });
     };
-    if (still()) done(); else setTimeout(done, 700);
+    function ask(chip, q, make) {
+      if (busy || chip.getAttribute('aria-disabled') === 'true') return;
+      busy = true; interacted = true;
+      chip.setAttribute('aria-disabled', 'true');
+      bubble('me', q);
+      const mine = gen;
+      const typing = bubble('bot');
+      const dots = h('span', 'dchat-dots', h('i'), h('i'), h('i'));
+      dots.setAttribute('aria-label', 'digitando');
+      typing.append(dots);
+      const done = () => {
+        if (mine !== gen) return;
+        typing.remove();
+        body.append(h('div', 'rc', ...make()));
+        down();
+        busy = false;
+        if ([...chipsEl.children].every((c) => c.getAttribute('aria-disabled') === 'true')) {
+          const r = h('button'); r.type = 'button'; r.textContent = 'Recomeçar';
+          r.addEventListener('click', reset);
+          chipsEl.append(r);
+        }
+      };
+      if (still()) done(); else setTimeout(done, 700);
+    }
+    reset();
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        setTimeout(() => { if (!interacted) chipsEl.querySelector('button')?.click(); }, 1200);
+      }, { threshold: 0.5 });
+      io.observe(sec);
+    }
   }
-  modes.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    interacted = true;
-    modes.classList.remove('hint');
-    if (b.dataset.mode !== mode || body.children.length > 1) setMode(b.dataset.mode);
-  }));
-  chipsEl.addEventListener('click', () => { interacted = true; });
-  setMode('casal');
-
-  const sec = document.querySelector('.lp-duo');
-  if (sec && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => {
-      if (!es.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      setTimeout(() => {
-        if (interacted) return;
-        const first = chipsEl.querySelector('button');
-        if (first) first.click();
-      }, 1200);
-    }, { threshold: 0.5 });
-    io.observe(sec);
-  }
+  document.querySelectorAll('[data-chat]').forEach(initDuoChat);
 })();

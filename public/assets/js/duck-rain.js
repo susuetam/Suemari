@@ -106,7 +106,7 @@
   }
 
   var alive = 0;
-  var SKIP = 'a, button, input, textarea, select, label, .phone, .bx, .pato-card, .fc, .lp-nav, .duo-modes, .pills';
+  var SKIP = 'a, button, input, textarea, select, label, .phone, .bx, .pato-card, .fc, .lp-nav, .pills';
   document.addEventListener('pointerdown', function (e) {
     if (e.target.closest && e.target.closest(SKIP)) return;
     var x = e.clientX, y = e.clientY;
