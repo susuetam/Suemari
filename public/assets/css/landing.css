@@ -104,6 +104,19 @@
 .phone { position: relative; width: 290px; aspect-ratio: 9 / 18.6; border-radius: 46px; padding: 10px; background: #0d0d0d; box-shadow: 0 0 0 2px #2a2a2a inset, 0 40px 80px -30px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.2); }
 .phone.small { width: 230px; border-radius: 40px; }
 .ph-notch { position: absolute; z-index: 3; top: 18px; left: 50%; transform: translateX(-50%); width: 84px; height: 24px; border-radius: 999px; background: #0d0d0d; }
+.ph-notch { display: flex; align-items: center; justify-content: center; gap: 6px; overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 800; color: var(--lp-lime); transition: width .35s cubic-bezier(.2, .9, .3, 1.2); }
+.ph-notch i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lp-lime); opacity: 0; transition: opacity .2s; }
+.ph-notch span { opacity: 0; max-width: 0; transition: opacity .2s .1s; }
+.ph-notch.live { width: var(--iw, 150px); }
+.ph-notch.live i { opacity: 1; animation: dd-dot .9s ease-in-out infinite; }
+.ph-notch.live span { opacity: 1; max-width: none; }
+.ph-glare { position: absolute; z-index: 6; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 46%, rgba(255, 255, 255, .26) 50%, transparent 54%) var(--gp, 50%) 0 / 300% 100% no-repeat; }
+@media (min-width: 980px) and (hover: hover) {
+  .hero-phone .phone, .story-phone .phone { transform: perspective(1000px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+}
+html.reduce-motion .ph-glare, .lp-still .ph-glare { display: none; }
+html.reduce-motion .ph-notch, .lp-still .ph-notch { transition: none; }
+html.reduce-motion .ph-notch i, .lp-still .ph-notch i { animation: none; }
 .ph-screen { position: relative; height: 100%; border-radius: 37px; overflow: hidden; background: var(--lp-paper); padding: 50px 14px 14px; display: grid; align-content: start; gap: 10px; font-size: 12px; text-align: left; }
 .phone.small .ph-screen { border-radius: 31px; }
 .ph-screen.dark, .scr.dark { background: #121211; color: #fff; }
@@ -486,7 +499,7 @@ html.lp-js .bx:nth-child(even)[data-rise] { transform: translate3d(calc((1 - var
 
 
 /* jogo: celular sobe, linhas se desenham e pílulas saem uma a uma, tudo pela rolagem */
-html.lp-js .lp-game .phone { transition: none; opacity: var(--q, 0); transform: translateY(calc((1 - var(--q, 0)) * 120px)) scale(calc(.85 + var(--q, 0) * .15)); }
+html.lp-js .lp-game .phone { transition: none; opacity: var(--q, 0); transform: translateY(calc((1 - var(--q, 0)) * 120px)) scale(calc(.85 + var(--q, 0) * .15)) perspective(1000px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
 html.lp-js .lp-game .links path { transition: none; stroke-dashoffset: calc(1 - clamp(0, calc(var(--q, 0) * 1.4 - .3), 1)); }
 html.lp-js .lp-game .pills li {
   --t: clamp(0, calc(var(--q, 0) * 2 - .7 - var(--i) * .15), 1);

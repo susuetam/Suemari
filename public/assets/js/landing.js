@@ -433,3 +433,72 @@ fetch('/api/auth/demo-info').then((r) => (r.ok ? r.json() : null)).then((d) => {
   }
   document.querySelectorAll('[data-chat]').forEach(initDuoChat);
 })();
+
+// Celulares da landing (hero, história, jogo): inclinam com o mouse com reflexo de vidro; a ilha dinâmica mostra avisos.
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  const still = () => document.documentElement.classList.contains('reduce-motion') || document.documentElement.classList.contains('lp-still');
+  const tiltOn = window.matchMedia('(min-width: 980px) and (hover: hover)').matches && !still();
+  const clamp = (v) => Math.max(-1, Math.min(1, v));
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const PHONES = [
+    { sel: '.hero-phone .phone', msgs: ['Luz vence amanhã'], every: true },
+    { sel: '.story-phone .phone', msgs: ['Lançando gasto…', 'Luz vence amanhã', 'Mari +5 pontos'], every: false },
+    { sel: '.lp-game .phone', msgs: ['+2 pontos'], every: true },
+  ];
+  PHONES.forEach(({ sel, msgs, every }) => {
+    const phone = document.querySelector(sel);
+    if (!phone) return;
+    const sec = phone.closest('section') || document.body;
+    const glare = mk('div', 'ph-glare');
+    glare.setAttribute('aria-hidden', 'true');
+    phone.append(glare);
+    const notch = phone.querySelector('.ph-notch');
+    let msg = null, hideT = 0, shown = false, raf = 0;
+    if (notch) { msg = mk('span'); notch.append(mk('i'), msg); }
+    const show = (i, ms) => {
+      if (!notch || !shown || still()) return;
+      msg.textContent = msgs[Math.min(i, msgs.length - 1)];
+      notch.style.setProperty('--iw', Math.min(190, Math.round(56 + msg.textContent.length * 7.2)) + 'px');
+      notch.classList.add('live');
+      clearTimeout(hideT);
+      hideT = setTimeout(() => notch.classList.remove('live'), ms);
+    };
+    let tx = 0, ty = 0, cx = 0, cy = 0, live = false, idleT = 0;
+    const frame = (now) => {
+      if (!shown) { raf = 0; return; }
+      if (!live) { tx = Math.sin(now / 1800) * 4; ty = Math.cos(now / 2300) * 2; }
+      cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+      phone.style.setProperty('--ry', cx.toFixed(2) + 'deg');
+      phone.style.setProperty('--rx', cy.toFixed(2) + 'deg');
+      phone.style.setProperty('--gp', (50 - cx * 3.3).toFixed(1) + '%');
+      raf = requestAnimationFrame(frame);
+    };
+    if (tiltOn) {
+      sec.addEventListener('pointermove', (e) => {
+        const r = phone.getBoundingClientRect();
+        tx = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)) * 9;
+        ty = -clamp((e.clientY - (r.top + r.height / 2)) / (innerHeight / 2)) * 6;
+        live = true; clearTimeout(idleT); idleT = setTimeout(() => { live = false; }, 2500);
+      });
+      sec.addEventListener('pointerleave', () => { live = false; });
+    }
+    let first = true;
+    new IntersectionObserver((es) => {
+      shown = es.some((e) => e.isIntersecting);
+      if (tiltOn && shown && !raf) raf = requestAnimationFrame(frame);
+      if (shown && first) { first = false; setTimeout(() => show(0, 2400), 1200); }
+    }, { threshold: 0.2 }).observe(phone);
+    if (every) setInterval(() => { if (shown && notch && !notch.classList.contains('live')) show(0, 2400); }, 7000);
+    else {
+      // história: a ilha acompanha o passo atual da rolagem
+      const slides = document.querySelector('.st-slides');
+      if (slides) {
+        let last = -1;
+        const idx = () => [...slides.querySelectorAll('.st')].findIndex((s) => s.classList.contains('on'));
+        new MutationObserver(() => { const i = idx(); if (i !== last && i >= 0) { last = i; show(i, 2400); } })
+          .observe(slides, { attributes: true, attributeFilter: ['class'], subtree: true });
+      }
+    }
+  });
+})();
