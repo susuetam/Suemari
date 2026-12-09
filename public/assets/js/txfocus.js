@@ -180,8 +180,8 @@ function openFocus(row) {
     // o resto sai primeiro, de baixo para cima, descendo e desfocando
     const rest = [...box.querySelectorAll('.tf-hint, .tf-details, .tf-insights .fi-tile, .fi-head')];
     rest.forEach((el, i) => el.animate(
-      [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translate3d(0, 36px, 0) scale(.94)', filter: 'blur(6px)' }],
-      { duration: 240, delay: i * 30, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' },
+      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 24px, 0) scale(.96)' }],
+      { duration: 180, delay: i * 20, easing: EASE_OUT, fill: 'forwards' },
     ));
     // de onde o card está agora (pode estar arrastado para baixo)
     const stage = box.querySelector('.tf-stage');
@@ -190,9 +190,9 @@ function openFocus(row) {
     // o card vai em direção à câmera e some suave
     card.style.transformOrigin = '50% 50%';
     card.animate([
-      { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1, filter: 'blur(0)' },
-      { transform: `translate3d(0, ${dragY}px, 0) scale(1.1)`, opacity: 0, filter: 'blur(6px)' },
-    ], { duration: 240, easing: EASE_OUT, fill: 'forwards' }).finished.then(done, done);
+      { transform: `translate3d(0, ${dragY}px, 0) scale(1)`, opacity: 1 },
+      { transform: `translate3d(0, ${dragY}px, 0) scale(1.06)`, opacity: 0 },
+    ], { duration: 200, easing: EASE_OUT, fill: 'forwards' }).finished.then(done, done);
   }
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
