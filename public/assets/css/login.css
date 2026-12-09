@@ -245,9 +245,6 @@
 .login-page .is-link .is-url { background: rgba(255, 255, 255, .07); color: #fff; border-color: var(--glass-line); }
 .login-page .is-copy { background: #fff; color: #111; }
 .login-page .btn-soft { background: rgba(255, 255, 255, .1); color: #fff; }
-/* páginas sempre escuras: traços fora da cor ficam claros */
-.login-page .gi:has(.a) { --gi-out: #ecece6; }
-.login-page .who-av .gi { --gi-out: currentColor; }
 html[data-theme="dark"] .login-page mark:not(.login-title mark) { color: #0a0a0a; }
 .login-page .input[aria-invalid="true"] { border-color: #ff7a6e; box-shadow: 0 0 0 3px rgba(255, 122, 110, .25); }
 .login-page .form-error { color: #ffb3aa; font-weight: 700; }
