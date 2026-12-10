@@ -40,6 +40,8 @@ const MOTIF = {
   dumbbell: '<path d="M8.2 12h7.6"/><rect class="fl" x="4.6" y="7.6" width="3.6" height="8.8" rx="1.3"/><rect class="fl" x="15.8" y="7.6" width="3.6" height="8.8" rx="1.3"/><path d="M2.8 10.2v3.6M21.2 10.2v3.6"/>',
   // telefonia: barras de sinal com ondas
   signal: '<rect class="fl" x="4.4" y="14.6" width="2.8" height="4.6" rx=".9"/><rect class="fl" x="8.8" y="11.6" width="2.8" height="7.6" rx=".9"/><rect class="fl" x="13.2" y="8.6" width="2.8" height="10.6" rx=".9"/><rect class="ac" x="17.6" y="5.6" width="2.8" height="13.6" rx=".9"/><rect x="17.6" y="5.6" width="2.8" height="13.6" rx=".9"/>',
+  // internet: três arcos e um ponto
+  wifi: '<path d="M3.6 9.4a12 12 0 0 1 16.8 0"/><path d="M6.6 12.6a7.6 7.6 0 0 1 10.8 0"/><path class="ac" d="M9.4 15.6a3.6 3.6 0 0 1 5.2 0"/><circle class="fl" cx="12" cy="18.6" r="1.4"/>',
   house: '<path class="ac" d="M6.4 10v8.8h11.2V10L12 5.4z"/><path d="M4.4 11.4L12 5l7.6 6.4"/><path d="M6.4 10v8.8h11.2V10"/><path class="fl" d="M10.2 18.8v-4a1.8 1.8 0 0 1 3.6 0v4z"/>',
   bed: '<path d="M3.6 18.2V8.4M3.6 14.6h16.8v3.6M20.4 14.6v-2.4a2.6 2.6 0 0 0-2.6-2.6h-7.4v5"/><circle class="fl" cx="7" cy="11.8" r="1.9"/><path class="sf" d="M15 4.6h3l-3 3h3"/>',
   pill: '<g transform="rotate(-40 12 12)"><rect class="ac" x="4.4" y="8.6" width="15.2" height="6.8" rx="3.4"/><rect x="4.4" y="8.6" width="15.2" height="6.8" rx="3.4"/><path class="fl" d="M12 8.6H7.8a3.4 3.4 0 0 0 0 6.8H12z"/><path class="sf" d="M14.2 10.4h2.6"/></g>',
@@ -132,7 +134,7 @@ const LIST = [
   ['Wellhub', ['wellhub', 'gympass'], '#ff5050', '#fff', 'dumbbell'],
   ['TotalPass', ['totalpass'], '#00c389', '#fff', 'dumbbell'],
   ['Vivo', ['vivo', 'vivofibra', 'vivocontrole', 'contavivo'], '#660099', '#fff', 'signal'],
-  ['Claro', ['claro', 'clarofibra', 'claronet', 'clarocontrole', 'contaclaro'], '#da291c', '#fff', 'signal'],
+  ['Claro', ['claro', 'clarofibra', 'claronet', 'clarocontrole', 'contaclaro', 'internet', 'wifi', 'contadeinternet'], '#da291c', '#fff', 'wifi'],
   ['TIM', ['tim', 'timcontrole', 'timlive', 'contatim'], '#004691', '#fff', 'signal'],
   ['Airbnb', ['airbnb'], '#ff385c', '#fff', 'house'],
   ['Booking', ['booking', 'bookingcom'], '#003580', '#fff', 'bed'],
@@ -260,14 +262,14 @@ const LIST = [
   ['Alura', ['alura'], '#051933', '#3ce0ff', 'cap'],
   // casa e serviços
   ['Enel', ['enel'], '#0555fa', '#fff', 'bolt'],
-  ['Light', ['light', 'lightrio'], '#f7b500', '#141414', 'bolt'],
+  ['Light', ['light', 'lightrio', 'luz', 'energia', 'contadeluz', 'contaluz'], '#f7b500', '#141414', 'bolt'],
   ['Cemig', ['cemig'], '#009a4e', '#fff', 'bolt'],
   ['CPFL', ['cpfl'], '#0072bc', '#fff', 'bolt'],
   ['Neoenergia', ['neoenergia', 'coelba', 'celpe', 'cosern'], '#00a859', '#fff', 'bolt'],
   ['Sabesp', ['sabesp'], '#0072bb', '#fff', 'drop'],
   ['Cedae', ['cedae', 'aguasdorio', 'iguasa', 'aegea'], '#0070b8', '#fff', 'drop'],
   ['Comgás', ['comgas'], '#00a3e0', '#fff', 'flame'],
-  ['Naturgy', ['naturgy', 'cegrio', 'ceg'], '#004571', '#ff8200', 'flame'],
+  ['Naturgy', ['naturgy', 'cegrio', 'ceg', 'gas', 'contadegas', 'contagas'], '#004571', '#ff8200', 'flame'],
   ['Sky', ['sky', 'skytv'], '#e10a0a', '#fff', 'tv'],
   ['Oi', ['oi', 'oifibra'], '#ffd200', '#141414', 'signal'],
   ['Localiza', ['localiza'], '#00a651', '#fff', 'car'],
@@ -284,7 +286,7 @@ const LIST = [
 // (o mesmo da aba do navegador / tela inicial do celular). Sem ícone, fica o desenho próprio.
 const DOMAIN = {"Claude":"claude.ai","ChatGPT":"chatgpt.com","Gemini":"gemini.google.com","Copilot":"copilot.microsoft.com","Spotify":"spotify.com","Deezer":"deezer.com","YouTube Music":"music.youtube.com","Apple Music":"music.apple.com","Amazon Music":"music.amazon.com.br","Netflix":"netflix.com","Disney+":"disneyplus.com","Prime Video":"primevideo.com","HBO Max":"max.com","Globoplay":"globoplay.globo.com","YouTube":"youtube.com","Paramount+":"paramountplus.com","Apple TV+":"tv.apple.com","Crunchyroll":"crunchyroll.com","Telecine":"telecine.com.br","Twitch":"twitch.tv","Audible":"audible.com.br","iCloud":"icloud.com","Google One":"google.com|one.google.com","Dropbox":"dropbox.com","Microsoft 365":"microsoft365.com","Canva":"canva.com","Adobe":"adobe.com","Duolingo":"duolingo.com","Kindle":"amazon.com.br","Xbox":"xbox.com","PlayStation":"playstation.com","Nintendo":"nintendo.com","Steam":"store.steampowered.com","Uber Eats":"ubereats.com","Uber":"uber.com","99Food":"99app.com","99":"99app.com","inDrive":"indrive.com","Jaé":"jae.com.br","iFood":"ifood.com.br","Rappi":"rappi.com.br","Zé Delivery":"ze.delivery","Keeta":"keeta.com","Mercado Livre":"mercadolivre.com.br","Amazon":"amazon.com.br","Shopee":"shopee.com.br","Shein":"shein.com","AliExpress":"aliexpress.com","Temu":"temu.com","Magalu":"magazineluiza.com.br","Smart Fit":"smartfit.com.br","Wellhub":"wellhub.com","TotalPass":"totalpass.com","Vivo":"vivo.com.br","Claro":"claro.com.br","TIM":"tim.com.br","Airbnb":"airbnb.com.br","Booking":"booking.com","Latam":"latamairlines.com","Gol":"voegol.com.br","Azul":"voeazul.com.br","Burger King":"burgerking.com.br","Starbucks":"starbucks.com.br","Drogasil":"drogasil.com.br","Droga Raia":"drogaraia.com.br","Pague Menos":"paguemenos.com.br","Petz":"petz.com.br","Cobasi":"cobasi.com.br","Shell":"shell.com.br","Ipiranga":"ipiranga.com.br","Nubank":"nubank.com.br","Sympla":"sympla.com.br","Cinemark":"cinemark.com.br","TikTok Shop":"tiktok.com","TikTok":"tiktok.com","Kwai":"kwai.com","Instagram":"instagram.com","WhatsApp":"whatsapp.com","Discord":"discord.com","Tinder":"tinder.com","Bumble":"bumble.com","LinkedIn":"linkedin.com","Notion":"notion.so","Strava":"strava.com","Headspace":"headspace.com","Americanas":"americanas.com.br","Casas Bahia":"casasbahia.com.br","KaBuM!":"kabum.com.br","Netshoes":"netshoes.com.br","Centauro":"centauro.com.br","Decathlon":"decathlon.com.br","Renner":"lojasrenner.com.br","C&A":"cea.com.br","Riachuelo":"riachuelo.com.br","Zara":"zara.com","Leroy Merlin":"leroymerlin.com.br","O Boticário":"boticario.com.br","Natura":"natura.com.br","Sephora":"sephora.com.br","Cacau Show":"cacaushow.com.br","Kopenhagen":"kopenhagen.com.br","Assaí":"assai.com.br","Atacadão":"atacadao.com.br","Carrefour":"carrefour.com.br","Pão de Açúcar":"paodeacucar.com","Supermarket":"supermarketrj.com.br|redesupermarket.com.br","City Farma":"cityfarma.com.br|cityfarmarj.com.br","Guanabara":"supermercadosguanabara.com.br","Prezunic":"prezunic.com.br","Mundial":"supermercadosmundial.com.br","Zona Sul":"zonasul.com.br","Hortifruti":"hortifruti.com.br","Subway":"subway.com","KFC":"kfcbrasil.com.br","Giraffas":"giraffas.com.br","Outback":"outback.com.br","Madero":"restaurantemadero.com.br","Pizza Hut":"pizzahut.com.br","Spoleto":"spoleto.com.br","China in Box":"chinainbox.com.br","Drogaria São Paulo":"drogariasaopaulo.com.br","Drogarias Pacheco":"drogariaspacheco.com.br","Panvel":"panvel.com","Ultrafarma":"ultrafarma.com.br","Venancio":"drogariavenancio.com.br","Petlove":"petlove.com.br","Mercado Pago":"mercadopago.com.br","PicPay":"picpay.com","Inter":"bancointer.com.br","C6 Bank":"c6bank.com.br","Itaú":"itau.com.br","Bradesco":"bradesco.com.br","Santander":"santander.com.br","Caixa":"caixa.gov.br","Banco do Brasil":"bb.com.br","PagBank":"pagbank.com.br","Livelo":"livelo.com.br","Smiles":"smiles.com.br","Hotmart":"hotmart.com","Udemy":"udemy.com","Alura":"alura.com.br","Enel":"enel.com.br","Light":"light.com.br","Cemig":"cemig.com.br","CPFL":"cpfl.com.br","Neoenergia":"neoenergia.com","Sabesp":"sabesp.com.br","Cedae":"cedae.com.br","Comgás":"comgas.com.br","Naturgy":"naturgy.com.br","Sky":"sky.com.br","Oi":"oi.com.br","Localiza":"localiza.com","Movida":"movida.com.br","Cabify":"cabify.com","Estapar":"estapar.com.br","Petrobras":"petrobras.com.br","Hurb":"hurb.com","Decolar":"decolar.com","Buser":"buser.com.br","McDonald's":"mcdonalds.com.br","Habib's":"habibs.com.br","Bob's":"bobs.com.br","Domino's":"dominos.com.br","Sam's Club":"samsclub.com.br","Google":"google.com","Banco BMG":"bancobmg.com.br","Facio":"facio.com.br","Banco Pan":"bancopan.com.br","Banco BV":"bv.com.br","Crefisa":"crefisa.com.br","Creditas":"creditas.com","Banco Mercantil":"mercantil.com.br","Daycoval":"daycoval.com.br","Sicredi":"sicredi.com.br","Sicoob":"sicoob.com.br","Banrisul":"banrisul.com.br","Safra":"safra.com.br","Agibank":"agibank.com.br","Banco Original":"original.com.br","Neon":"neon.com.br","Will Bank":"willbank.com.br","Next":"next.me","Cetelem":"cetelem.com.br","Paraná Banco":"paranabanco.com.br","BRB":"brb.com.br","Banco do Nordeste":"bnb.gov.br","SuperSim":"supersim.com.br","Simplic":"simplic.com.br","Ingresso.com":"ingresso.com"};
 // Logos guardados no próprio app (imagem enviada por vocês), para lojas sem site com ícone.
-const LOCAL_LOGO = { 'City Farma': '/assets/logos/cityfarma.png', 'H23 SteakHouse': '/assets/logos/h23-steakhouse.png', 'Rede Carioca': '/assets/logos/rede-carioca.png', 'Easy Market': '/assets/logos/easy-market.png', 'Amigão': '/assets/logos/amigao.png', 'Casa & Lazer': '/assets/logos/casa-e-lazer.png', 'Americanas': '/assets/logos/americanas.png', 'Jaé': '/assets/logos/jae.png', 'Mercado Livre': '/assets/logos/mercado-livre.png', 'HBO Max': '/assets/logos/hbo-max.png', 'Vivo': '/assets/logos/vivo.png' };
+const LOCAL_LOGO = { 'City Farma': '/assets/logos/cityfarma.png', 'H23 SteakHouse': '/assets/logos/h23-steakhouse.png', 'Rede Carioca': '/assets/logos/rede-carioca.png', 'Easy Market': '/assets/logos/easy-market.png', 'Amigão': '/assets/logos/amigao.png', 'Casa & Lazer': '/assets/logos/casa-e-lazer.png', 'Americanas': '/assets/logos/americanas.png', 'Jaé': '/assets/logos/jae.png', 'Mercado Livre': '/assets/logos/mercado-livre.png', 'HBO Max': '/assets/logos/hbo-max.png', 'Vivo': '/assets/logos/vivo.png', 'Claro': '/assets/logos/claro.png', 'Light': '/assets/logos/light.png', 'Naturgy': '/assets/logos/naturgy.png' };
 // Aviso curto que aparece junto do nome (para lembrar quem é quem).
 export const BRAND_NOTE = { 'Easy Market': '🏢 mercadinho do prédio' };
 const BRANDS = LIST.map(([name, alias, bg, fg, motif]) => ({ name, alias, bg, fg, motif, domain: (DOMAIN[name] || '').split('|')[0] || null, logo: LOCAL_LOGO[name] || null }));
@@ -295,6 +297,8 @@ BY_ALIAS.sort((x, y) => y[0].length - x[0].length);
 // apelidos curtos ou palavras comuns ("ao vivo", "blusa azul"): só valem como nome inteiro ou 1ª palavra
 const LEAD_SKIP = new Set(['emprestimo', 'emprestimos', 'consignado', 'financiamento', 'credito', 'banco', 'parcela', 'pix', 'pagamento', 'pgto']);
 const AMBIG = new Set(['vivo', 'azul', 'gol', 'max', 'tim', 'claro', 'prime', 'apple', 'google', 'raia', 'uci', 'bk', '99', 'shell', 'hbo', 'uber', 'steam', 'office', 'disney', 'amazon', 'inter', 'light', 'oi', 'sky', 'br', 'ca', 'cea', 'c6', 'bb', 'meta', 'natura', 'mundial', 'zona', 'zul', 'dsp', 'caixa', 'pacheco', 'gpa', 'ceg']);
+// palavras comuns demais: só valem quando o texto inteiro é exatamente o apelido
+const STRICT = new Set(['internet', 'wifi', 'luz', 'energia', 'gas']);
 const cache = new Map();
 /**
  * Marca reconhecida em um lançamento (pelo estabelecimento ou pelo nome).
@@ -317,7 +321,7 @@ export function brandOf(...texts) {
     const rest = words.length > 1 && LEAD_SKIP.has(words[0]) ? words.slice(1).join('') : '';
     if (rest) cands.push(rest);
     for (const [a, b] of BY_ALIAS) {
-      const hit = AMBIG.has(a) ? (whole === a || words[0] === a || lead === a || (a.length >= 5 && whole.startsWith(a))) : (cands.includes(a) || (a.length >= 5 && (whole.startsWith(a) || (rest && rest.startsWith(a)))));
+      const hit = STRICT.has(a) ? whole === a : AMBIG.has(a) ? (whole === a || words[0] === a || lead === a || (a.length >= 5 && whole.startsWith(a))) : (cands.includes(a) || (a.length >= 5 && (whole.startsWith(a) || (rest && rest.startsWith(a)))));
       if (hit) { found = b; break; }
     }
     if (found) break;
@@ -454,7 +458,7 @@ const AUTO_RULES = [
   [/energia|eletric|luz\b/, 'bolt'],
   [/agua\b|saneamento|esgoto/, 'drop'],
   [/gas\b|botijao/, 'flame'],
-  [/internet|telecom|celular|telefon|fibra|chip\b|operadora/, 'signal'],
+  [/internet|telecom|celular|telefon|fibra|chip\b|operadora/, 'wifi'],
   [/banco|bank|financ|credito|emprestimo|investim|corretora|pay\b|pagamento|cartao/, 'bank'],
   [/seguro|seguradora|protecao/, 'shield'],
   [/constru|material|ferrag|ferrament|eletrica|hidraul|madeir|tinta/, 'wrench'],
