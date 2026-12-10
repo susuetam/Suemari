@@ -1259,13 +1259,17 @@ html.reduce-motion .st-inner > *, html.reduce-motion .st-slide::before { animati
 .tx.is-income { background: linear-gradient(135deg, color-mix(in srgb, var(--income) 7%, var(--paper)), var(--paper) 55%); }
 .tx.no-actions { grid-template-areas: "ico head amt" "ico meta meta"; }
 /* Gasto fixo: fundo lima claro, borda lima e selo de pino */
-.tx.is-fixo, .tx.is-fixo:hover { position: relative; background: color-mix(in srgb, var(--lime) 18%, var(--paper)); border-color: color-mix(in srgb, var(--lime) 70%, var(--border)); }
+.tx.is-fixo, .tx.is-fixo:hover { position: relative; background: linear-gradient(115deg, color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 36%, var(--paper)), color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 28%, var(--paper))); background-size: 300% 300%; animation: fx-drift 8s ease-in-out infinite; border-color: color-mix(in srgb, var(--lime) 70%, var(--border)); }
 .tx.is-fixo .t-ico { background: var(--paper); }
 .fx-pin { position: absolute; top: -1px; right: 14px; width: 26px; height: 30px; background: var(--lime); color: #0b0b0b; border-radius: 0 0 8px 8px; display: grid; place-items: center; font-size: .85rem; line-height: 1; pointer-events: none; }
 .tx.is-fixo .t-amount { padding-top: 1rem; }
-html[data-theme="dark"] .tx.is-fixo, html[data-theme="dark"] .tx.is-fixo:hover { background: color-mix(in srgb, var(--lime) 10%, var(--paper)); border-color: color-mix(in srgb, var(--lime) 35%, var(--border)); }
+html[data-theme="dark"] .tx.is-fixo, html[data-theme="dark"] .tx.is-fixo:hover { background: linear-gradient(115deg, color-mix(in srgb, var(--lime) 9%, var(--paper)), color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 9%, var(--paper)), color-mix(in srgb, var(--lime) 14%, var(--paper))); background-size: 300% 300%; animation: fx-drift 8s ease-in-out infinite; border-color: color-mix(in srgb, var(--lime) 35%, var(--border)); }
 html[data-theme="dark"] .tx.is-fixo .t-ico { background: var(--bg); }
 html[data-theme="dark"] .fx-pin { background: var(--lime); color: #0b0b0b; }
+@keyframes fx-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+.fx-pin { transform-origin: 50% 0; animation: fx-sway 4s ease-in-out infinite; }
+@keyframes fx-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+html.reduce-motion .tx.is-fixo, html.reduce-motion .fx-pin { animation: none; }
 .tx.surprise-row { grid-template-areas: "ico head amt" "ico meta meta" "peek peek peek"; background: linear-gradient(135deg, color-mix(in srgb, #ff6fae 12%, var(--paper)), var(--paper) 60%); }
 .tx.surprise-row .t-main { grid-area: head; min-width: 0; }
 .tx.surprise-row .t-main .t-meta { margin-top: .4rem; }
@@ -3090,6 +3094,10 @@ html[data-theme="dark"] .tx.is-income::after { background: linear-gradient(105de
 /* detalhe aberto: mesma receita viva */
 .tf-card .tx.is-income { background: color-mix(in srgb, var(--lime) 62%, var(--paper)); }
 html[data-theme="dark"] .tf-card .tx.is-income { background: color-mix(in srgb, var(--lime) 28%, var(--paper)); }
+.tf-card .tx.is-fixo { background: linear-gradient(115deg, color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 36%, var(--paper)), color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 28%, var(--paper))); background-size: 300% 300%; animation: fx-drift 8s ease-in-out infinite; }
+html[data-theme="dark"] .tf-card .tx.is-fixo { background: linear-gradient(115deg, color-mix(in srgb, var(--lime) 9%, var(--paper)), color-mix(in srgb, var(--lime) 18%, var(--paper)), color-mix(in srgb, var(--lime) 9%, var(--paper)), color-mix(in srgb, var(--lime) 14%, var(--paper))); background-size: 300% 300%; animation: fx-drift 8s ease-in-out infinite; }
+.tf-card .tx.is-fixo .fx-pin { right: auto; left: 14px; }
+html.reduce-motion .tf-card .tx.is-fixo { animation: none; }
 
 html.reduce-motion .tx.is-income::before, html.reduce-motion .tx.is-income::after, html.reduce-motion .tx.is-income .t-amount.income { animation: none; }
 html.reduce-motion .tx.is-income::after { display: none; }
