@@ -47,6 +47,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   const c = category(tx.kind, tx.category);
   const o = ownerInfo(tx.owner);
   const isExp = tx.kind === 'expense';
+  const isFixoExp = isExp && tx.type === 'fixo';
   const tags = [];
   tags.push(`<span class="tag">${esc(c.label)}</span>`);
   const cardInfo = tx.card && state.catalog.CARDS.find((x) => x.key === tx.card);
@@ -55,7 +56,7 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
   if (isExp && tx.paymentMethod) tags.push(`<span class="tag ${tx.autoDay ? 'income' : ''}">${method(tx.paymentMethod).emoji} ${esc(mLabel)}</span>`);
   const monthlySub = isMonthly(tx);
   if (monthlySub) tags.push(tx.endMonth ? `<span class="tag">⏹️ encerrada · última em ${monthShort(tx.endMonth)}</span>` : `<span class="tag lime">🔁 ${tx.kind === 'income' && tx.payDay ? `todo dia ${tx.payDay}` : 'mensal'}</span>`);
-  if (tx.type === 'fixo' && !monthlySub) tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
+  if (tx.type === 'fixo' && !monthlySub && !isExp) tags.push(`<span class="tag dark">📌 ${isExp ? 'Fixo' : 'Fixa'}</span>`);
   if (tx.precision === 'estimado') tags.push('<span class="tag warn">≈ estimado</span>');
   if (monthlySub) { /* já marcada como mensal */ } else if (entry && entry.n > 1) tags.push(`<span class="tag lime">parcela ${entry.inst}/${entry.n}</span>`);
   else if (tx.installments > 1) tags.push(`<span class="tag lime">${tx.installments}x</span>`);
@@ -90,7 +91,8 @@ export function txRow(tx, entry = null, { actions = true } = {}) {
     </div>` : '';
   const rx = reactionsHtml(tx, actions);
   return `
-  <div class="tx${actions ? '' : ' no-actions'}${isExp ? '' : ' is-income'}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''} data-cents="${amount}" tabindex="0">
+  <div class="tx${actions ? '' : ' no-actions'}${isExp ? '' : ' is-income'}${isFixoExp ? ' is-fixo' : ''}" data-tx="${esc(tx.id)}"${entry?.ym ? ` data-ym="${esc(entry.ym)}"` : ''} data-cents="${amount}" tabindex="0">
+    ${isFixoExp ? '<span class="fx-pin" role="img" aria-label="Gasto fixo" title="Gasto fixo">📌</span>' : ''}
     <div class="t-ico${merchantBrand(tx.merchant, tx.name, tx.category) && !tx.masked ? ' has-brand' : ''}" aria-hidden="true">${txIconHtml(tx, c.emoji)}<span class="avatar ${o.color}" title="${esc(o.name)}">${avatarHtml(o.avatar)}</span></div>
     <div class="t-head">
       <div class="t-name" title="${esc(tx.description || tx.name)}">${esc(tx.name)}</div>

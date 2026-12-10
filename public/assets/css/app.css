@@ -1258,6 +1258,14 @@ html.reduce-motion .st-inner > *, html.reduce-motion .st-slide::before { animati
 .tx .paybox.on { border-color: var(--good); background: var(--good-soft); color: var(--good); }
 .tx.is-income { background: linear-gradient(135deg, color-mix(in srgb, var(--income) 7%, var(--paper)), var(--paper) 55%); }
 .tx.no-actions { grid-template-areas: "ico head amt" "ico meta meta"; }
+/* Gasto fixo: fundo lima claro, borda lima e selo de pino */
+.tx.is-fixo, .tx.is-fixo:hover { position: relative; background: color-mix(in srgb, var(--lime) 18%, var(--paper)); border-color: color-mix(in srgb, var(--lime) 70%, var(--border)); }
+.tx.is-fixo .t-ico { background: var(--paper); }
+.fx-pin { position: absolute; top: -1px; right: 14px; width: 26px; height: 30px; background: var(--lime); color: #0b0b0b; border-radius: 0 0 8px 8px; display: grid; place-items: center; font-size: .85rem; line-height: 1; pointer-events: none; }
+.tx.is-fixo .t-amount { padding-top: 1rem; }
+html[data-theme="dark"] .tx.is-fixo, html[data-theme="dark"] .tx.is-fixo:hover { background: color-mix(in srgb, var(--lime) 10%, var(--paper)); border-color: color-mix(in srgb, var(--lime) 35%, var(--border)); }
+html[data-theme="dark"] .tx.is-fixo .t-ico { background: var(--bg); }
+html[data-theme="dark"] .fx-pin { background: var(--lime); color: #0b0b0b; }
 .tx.surprise-row { grid-template-areas: "ico head amt" "ico meta meta" "peek peek peek"; background: linear-gradient(135deg, color-mix(in srgb, #ff6fae 12%, var(--paper)), var(--paper) 60%); }
 .tx.surprise-row .t-main { grid-area: head; min-width: 0; }
 .tx.surprise-row .t-main .t-meta { margin-top: .4rem; }
