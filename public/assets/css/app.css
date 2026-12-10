@@ -1269,7 +1269,11 @@ html[data-theme="dark"] .fx-pin { background: var(--lime); color: #0b0b0b; }
 @keyframes fx-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 .fx-pin { transform-origin: 50% 0; animation: fx-sway 4s ease-in-out infinite; }
 @keyframes fx-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+.tx.is-fixo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.6) 50%, transparent 60%) no-repeat; background-size: 250% 100%; background-position: 100% 0; animation: fx-sheen 5s ease-in-out infinite; }
+html[data-theme="dark"] .tx.is-fixo::after { background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.14) 50%, transparent 60%) no-repeat; background-size: 250% 100%; background-position: 100% 0; }
+@keyframes fx-sheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
 html.reduce-motion .tx.is-fixo, html.reduce-motion .fx-pin { animation: none; }
+html.reduce-motion .tx.is-fixo::after { animation: none; display: none; }
 .tx.surprise-row { grid-template-areas: "ico head amt" "ico meta meta" "peek peek peek"; background: linear-gradient(135deg, color-mix(in srgb, #ff6fae 12%, var(--paper)), var(--paper) 60%); }
 .tx.surprise-row .t-main { grid-area: head; min-width: 0; }
 .tx.surprise-row .t-main .t-meta { margin-top: .4rem; }
