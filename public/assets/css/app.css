@@ -2797,6 +2797,22 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 .cards-top > .cards-total { width: 100%; border-radius: var(--radius); padding: 1rem 1.3rem 1.05rem; }
 @media (max-width: 900px) { .cards-top { grid-template-columns: minmax(0, 1fr); } }
 
+/* Painel: busca e filtros dentro dos cards de Contas e Lançamentos (reaproveita .search, .adv, .achip do Histórico) */
+.pf { margin: -.1rem 0 .8rem; }
+.pf-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.pf-top .search { flex: 1 1 200px; min-width: 0; }
+.pf-top .input, .pf .adv .input { padding: .62rem .8rem; font-size: .9rem; }
+.pf-top .search .input { padding-left: 2.4rem; width: 100%; }
+.pf-top .filter-toggle { flex: none; white-space: nowrap; }
+.pf .adv select.input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.pf .money-range { grid-column: 1 / -1; }
+.pf .money-range .money-input { flex: 1 1 0; min-width: 0; }
+.pf .active-chips { margin-top: .6rem; }
+.pf-count { margin-top: .5rem; font-size: .8rem; color: var(--muted); }
+.pf-count:empty { display: none; }
+.pf-count b { color: var(--ink); }
+@media (max-width: 480px) { .pf-top .search { flex-basis: 100%; } .pf-top .filter-toggle { flex: 1 1 auto; } .pf .adv { grid-template-columns: minmax(0, 1fr); } }
+
 /* Painel: filtro + ordem dos lançamentos na mesma linha */
 .recent-bar { display: flex; align-items: center; gap: .5rem; margin: -.2rem 0 .5rem; flex-wrap: wrap; }
 .recent-bar .recent-tabs { margin: 0; flex: 1 1 auto; min-width: 0; }

@@ -1,8 +1,8 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
-import { state, partner, category, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
+import { state, partner, category, method, ownerInfo, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
 import { monthEntries, budgetDate, cardSplit, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
-import { esc, money, pct, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
+import { esc, money, pct, parseMoney, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
 import { mountBulkSelect, selectButtonHtml } from '../bulksel.js';
@@ -13,6 +13,7 @@ import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
 import { billCalendar, billsView, setBillsView, pickDay } from '../billcal.js';
 import { swapKeepScroll, revealIn, collapseFrom } from '../listanim.js';
+import { EMPTY_TX, EMPTY_BILL, txMatches, billMatches, countActive, isFiltering } from '../pfilter.js';
 import { petCard, forecastCard, splitCard, muralCard, betBanner, bindWidgets, celebrateBet } from '../widgets.js';
 
 const TIPS = [
@@ -66,12 +67,15 @@ function render(el, { month, quiet = false }) {
   const sb = scoreboard(state, month);
   const myS = sb[me.email], otS = couple ? sb[other.email] : { month: 0, total: 0 };
   const st = streak(state, me.email);
+  if (recentMonth !== month) { recentMonth = month; recentLimit = 5; billsOpen = false; Object.assign(txF, EMPTY_TX); Object.assign(billF, EMPTY_BILL); }
   const bills = monthBills(state, month);
+  const billsShown = bills.filter((b) => billMatches(b, billF, { today: state.today }));
+  const billsFiltering = isFiltering(billF);
   const paidCount = bills.filter((b) => b.paid).length;
   const lateCount = bills.filter((b) => b.late).length;
   const billsCents = bills.reduce((x, b) => x + b.cents, 0);
   const paidCents = bills.filter((b) => b.paid).reduce((x, b) => x + b.cents, 0);
-  lastBills = bills;
+  lastBills = billsShown;
   const goals = state.goals.filter((g) => g.month === month);
   const isCurrent = month === ymOf(state.today);
   const toCopy = fixedToCopy(state, addMonths(month, -1), month);
@@ -85,13 +89,8 @@ function render(el, { month, quiet = false }) {
   const totalPts = myS.month + otS.month;
   const lvl = level(myS.total);
 
-  if (recentMonth !== month) { recentMonth = month; recentLimit = 5; billsOpen = false; }
-  const sorted = sortEntries(entries);
-  const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
-  const nInc = sorted.length - nExp;
-  const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
-  const recent = shown.slice(0, recentLimit);
-  const rest = shown.length - recent.length;
+  const view = txView(month);
+  const { sorted, nExp, nInc, shown, recent } = view;
   const cats = sumBy(entries.filter((e) => e.tx.kind === 'expense'), (e) => e.tx.category).slice(0, 5)
     .map((c) => ({ ...category('expense', c.key), cents: c.cents }));
   const tip = TIPS[(Number(state.today.slice(8)) + state.transactions.length) % TIPS.length];
@@ -130,13 +129,15 @@ function render(el, { month, quiet = false }) {
       <div class="card" id="bills-card">
         <div class="card-head bills-head"><div class="bh-l"><h3>📌 Contas de ${esc(monthName(month))}</h3><span class="tag">${bills.length ? `${paidCount} de ${bills.length} pagas` : 'nenhuma'}</span></div>
           <div class="bills-head-r"><div class="view-toggle" role="tablist" aria-label="Ver contas como"><button type="button" role="tab" data-bview="lista" aria-selected="${billsView() === 'lista'}" title="Lista">☰</button><button type="button" role="tab" data-bview="calendario" aria-selected="${billsView() === 'calendario'}" title="Calendário">📅</button></div></div></div>
-        ${billsBulk(bills, month)}
-        ${billsView() === 'calendario' ? billCalendar(month, bills) : bills.length ? `
+        ${bills.length ? billBarHtml(month, bills, billsShown) : ''}
+        ${billsBulk(billsShown, month)}
+        ${billsView() === 'calendario' ? billCalendar(month, billsShown) : bills.length ? `
           ${paidCount === bills.length ? `<div class="all-paid">🎉 Todas as contas do mês pagas! ${couple ? 'Vocês arrasam.' : 'Você arrasa.'}</div>` : `
           <div class="bills-progress"><span><b>${money(paidCents)}</b> pagos de ${money(billsCents)}</span><span>${lateCount ? `<b style="color:var(--bad)">${lateCount} atrasada${lateCount > 1 ? 's' : ''}</b>` : 'tudo em dia ✨'}</span></div>`}
           <div class="progress lime" style="margin-bottom:.6rem"><i style="width:${billsCents ? (paidCents / billsCents) * 100 : 0}%"></i></div>
-          <div class="checklist">${(billsOpen ? bills : bills.slice(0, BILLS_MIN)).map((b, i) => billRow(b, i)).join('')}</div>
-          ${bills.length > BILLS_MIN ? `<button type="button" class="btn btn-soft btn-sm bills-more" data-bills-more aria-expanded="${billsOpen}">${billsOpen ? 'Mostrar menos' : `Ver todas as ${bills.length} contas`}</button>` : ''}
+          ${billsShown.length ? `<div class="checklist">${(billsOpen || billsFiltering ? billsShown : billsShown.slice(0, BILLS_MIN)).map((b, i) => billRow(b, i)).join('')}</div>
+          ${!billsFiltering && bills.length > BILLS_MIN ? `<button type="button" class="btn btn-soft btn-sm bills-more" data-bills-more aria-expanded="${billsOpen}">${billsOpen ? 'Mostrar menos' : `Ver todas as ${bills.length} contas`}</button>` : ''}`
+            : emptyState('🔍', 'Nada encontrado', 'Nenhuma conta com essa busca ou esses filtros.', '<button type="button" class="btn btn-sm btn-soft" data-pf-clear="bill">Limpar filtros</button>')}
           <p class="tiny muted" style="margin-top:.6rem">Pagou antes do vencimento? Marque na hora: conta adiantada também vale +5 pts. Dá para avançar o mês ali em cima e já marcar as do mês que vem.</p>`
         : emptyState('🧘', 'Nenhuma conta fixa neste mês', 'Contas marcadas como “Fixo” (luz, aluguel, assinaturas, débitos automáticos…) aparecem aqui com o “Paguei”.')}
       </div>
@@ -144,7 +145,8 @@ function render(el, { month, quiet = false }) {
       ${forecastCard(month)}
 
       <div class="card">
-        <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><span class="ch-acts">${sorted.length ? selectButtonHtml('link-btn') : ''}<a href="/app/historico?m=${month}">Ver histórico →</a></span></div>
+        <div class="card-head"><h3>🧾 Lançamentos de ${esc(monthName(month))}</h3><span class="ch-acts">${entries.length ? selectButtonHtml('link-btn') : ''}<a href="/app/historico?m=${month}">Ver histórico →</a></span></div>
+        ${entries.length ? txBarHtml(month, view) : ''}
         <div class="recent-bar"><div class="recent-tabs" role="tablist" aria-label="Filtrar lançamentos">
           ${[['tudo', '', 'Tudo', sorted.length], ['gastos', '💸', 'Gastos', nExp], ['receitas', '💰', 'Receitas', nInc]].map(([v, e, l, n]) => `<button type="button" role="tab" aria-selected="${recentTab === v}" class="${recentTab === v ? 'on' : ''}" data-rtab="${v}">${e ? `<i class="rt-e" aria-hidden="true">${e}</i>` : ''}<b>${l}</b><span>${n}</span></button>`).join('')}
         </div>${sortSelect()}</div>
@@ -215,7 +217,8 @@ function wrappedBanner(month) {
 let recentTab = 'tudo';
 // Ordem da lista de lançamentos (lembrada neste aparelho).
 // 'hoje': de hoje para trás e, no fim, os que ainda vão acontecer (do mais perto ao mais longe)
-const SORTS = [['hoje', 'Hoje primeiro'], ['recentes', 'Data: mais nova'], ['antigos', 'Data: mais antiga'], ['valor', 'Maior valor']];
+const SORTS = [['hoje', 'Hoje primeiro'], ['recentes', 'Data: mais nova'], ['antigos', 'Data: mais antiga'], ['valor', 'Maior valor'], ['nome', 'Nome (A → Z)'], ['categoria', 'Por categoria'], ['vencimento', 'Vencimento mais próximo']];
+const FLAT_SORTS = ['valor', 'nome', 'categoria', 'vencimento']; // sem separar por dia
 let recentSort = (() => { try { const v = localStorage.getItem('suemari:psort'); return SORTS.some(([k]) => k === v) ? v : 'hoje'; } catch { return 'hoje'; } })();
 const byNew = (a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt);
 function sortEntries(list) {
@@ -224,6 +227,9 @@ function sortEntries(list) {
   if (recentSort === 'recentes') return xs.sort(byNew);
   if (recentSort === 'antigos') return xs.sort((a, b) => -byNew(a, b));
   if (recentSort === 'valor') return xs.sort((a, b) => b.cents - a.cents || byNew(a, b));
+  if (recentSort === 'nome') return xs.sort((a, b) => a.tx.name.localeCompare(b.tx.name, 'pt-BR') || byNew(a, b));
+  if (recentSort === 'categoria') return xs.sort((a, b) => category(a.tx.kind, a.tx.category).label.localeCompare(category(b.tx.kind, b.tx.category).label, 'pt-BR') || b.cents - a.cents || byNew(a, b));
+  if (recentSort === 'vencimento') return xs.sort((a, b) => (a.tx.dueDate || '9999').localeCompare(b.tx.dueDate || '9999') || byNew(a, b));
   const past = xs.filter((e) => e.date <= today).sort(byNew);
   const next = xs.filter((e) => e.date > today).sort((a, b) => a.date.localeCompare(b.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
   return [...past, ...next];
@@ -232,11 +238,136 @@ const sortSelect = () => `<label class="sort-pick"><span class="sr-only">Ordenar
   <select data-rsort aria-label="Ordenar lançamentos">${SORTS.map(([k, l]) => `<option value="${k}"${k === recentSort ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
 let recentLimit = 5;
 
+// ---------- busca e filtros (ficam só em memória; zeram ao trocar de mês) ----------
+const txF = { ...EMPTY_TX };
+const billF = { ...EMPTY_BILL };
+const pfAdv = { tx: false, bill: false }; // painel de filtros aberto?
+const PF = { tx: txF, bill: billF };
+const txCtx = () => ({ category, ownerName: (o) => ownerInfo(o).name });
+
+/** Lançamentos do mês já filtrados (busca/filtros), ordenados, com os totais das abas. */
+function txView(month) {
+  const all = monthEntries(state, month);
+  const ctx = txCtx();
+  const filtered = all.filter((e) => txMatches(e, txF, ctx));
+  const sorted = sortEntries(filtered);
+  const nExp = sorted.filter((e) => e.tx.kind === 'expense').length;
+  const nInc = sorted.length - nExp;
+  const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
+  return { all, sorted, nExp, nInc, shown, recent: shown.slice(0, recentLimit) };
+}
+
+const sel = (scope, k, label, inner) => `<select class="input" data-pfk="${k}" aria-label="${label}">${inner}</select>`;
+const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`;
+/** Categorias que existem no mês, com contagem. items = [{ kind, key }] */
+function catOptions(items, cur) {
+  const m = new Map();
+  for (const { kind, key } of items) { const o = m.get(key) || { kind, n: 0 }; o.n++; m.set(key, o); }
+  if (cur && !m.has(cur)) m.set(cur, { kind: 'expense', n: 0 });
+  const list = [...m].map(([key, o]) => ({ key, n: o.n, ...category(o.kind, key) }))
+    .sort((a, b) => b.n - a.n || String(a.label).localeCompare(String(b.label), 'pt-BR'));
+  return opt('', 'Todas as categorias', cur) + list.map((c) => opt(c.key, `${c.emoji} ${c.label} (${c.n})`, cur)).join('');
+}
+function chipLabel(scope, k, f) {
+  const find = (list, v) => list.find((x) => x.key === v) || {};
+  switch (k) {
+    case 'category': { const inc = state.catalog.INCOME_CATEGORIES.some((x) => x.key === f.category) && !state.catalog.EXPENSE_CATEGORIES.some((x) => x.key === f.category); const c = category(inc ? 'income' : 'expense', f.category); return `${c.emoji} ${c.label}`; }
+    case 'owner': return f.owner === 'casal' ? '💞 Casal' : `${avatarText(ownerInfo(f.owner).avatar)} ${ownerInfo(f.owner).name}`;
+    case 'method': return `${method(f.method).emoji} ${method(f.method).label}`;
+    case 'card': return f.card === 'mensal' ? '🔁 Mensais' : `${find(state.catalog.CARDS, f.card).emoji || '💳'} ${find(state.catalog.CARDS, f.card).label || f.card}`;
+    case 'type': return scope === 'bill' ? (f.type === 'fixo' ? '📌 Fixas' : '🎲 Variáveis') : (f.type === 'fixo' ? '📌 Fixos' : '🎲 Variáveis');
+    case 'status': return scope === 'bill'
+      ? ({ pagas: '✅ Pagas', apagar: '⏳ A pagar', atrasadas: '🔴 Atrasadas', semana: '📆 Vencem em 7 dias' })[f.status]
+      : f.status === 'pendente' ? '⏳ A pagar' : '✅ Pagos';
+    case 'precision': return f.precision === 'estimado' ? '≈ Estimados' : '✅ Valor certo';
+    case 'min': return `≥ ${money(parseMoney(f.min))}`;
+    case 'max': return `≤ ${money(parseMoney(f.max))}`;
+    default: return '';
+  }
+}
+/** Barra de busca + botão Filtros + painel .adv + chips + contagem (um por card). */
+function pfBarHtml(scope, { placeholder, label, advHtml, shown, total, noun }) {
+  const f = PF[scope];
+  const n = countActive(f);
+  const open = pfAdv[scope];
+  const chips = Object.keys(f).filter((k) => k !== 'q' && String(f[k] ?? '').trim());
+  const chipsHtml = chips.length
+    ? chips.map((k) => `<button type="button" class="achip" data-pf-chip="${k}" aria-pressed="true" aria-label="Remover filtro ${esc(chipLabel(scope, k, f))}">${esc(chipLabel(scope, k, f))} ${ICON.close}</button>`).join('') + `<button type="button" class="link-clear" data-pf-clear="${scope}">Limpar tudo</button>`
+    : '';
+  const count = isFiltering(f) ? `Mostrando <b>${shown}</b> de <b>${total}</b> ${noun}` : '';
+  return `<div class="pf" data-pf="${scope}">
+    <div class="pf-top">
+      <label class="search"><span class="sr-only">${label}</span><input class="input" type="text" data-pfk="q" placeholder="${placeholder}" value="${esc(f.q)}" autocomplete="off" enterkeyhint="search"></label>
+      <button class="btn btn-soft filter-toggle${open || n ? ' on' : ''}" type="button" data-pf-toggle="${scope}" aria-expanded="${open}">⚙️ Filtros${n ? ` <span class="count">${n}</span>` : ''}</button>
+    </div>
+    <div class="adv${open ? ' open' : ''}"${open ? '' : ' inert'}>${advHtml}</div>
+    <div class="active-chips" data-pf-chips>${chipsHtml}</div>
+    <div class="pf-count" data-pf-count aria-live="polite">${count}</div>
+  </div>`;
+}
+function txBarHtml(month, view) {
+  const f = txF;
+  const advHtml = [
+    sel('tx', 'category', 'Categoria', catOptions(view.all.map((e) => ({ kind: e.tx.kind, key: e.tx.category })), f.category)),
+    sel('tx', 'type', 'Fixo ou variável', opt('', 'Fixos e variáveis', f.type) + opt('fixo', '📌 Fixos', f.type) + opt('variavel', '🎲 Variáveis', f.type)),
+    state.users.length >= 2 ? sel('tx', 'owner', 'Pessoa', opt('', 'Todo mundo', f.owner) + state.users.map((u) => opt(u.email, `${avatarText(u.avatar)} ${u.name}`, f.owner)).join('') + opt('casal', '💞 Casal', f.owner)) : '',
+    sel('tx', 'method', 'Pagamento', opt('', 'Qualquer pagamento', f.method) + state.catalog.PAYMENT_METHODS.map((m) => opt(m.key, `${m.emoji} ${m.label}`, f.method)).join('')),
+    sel('tx', 'card', 'Cartão', opt('', 'Qualquer cartão', f.card) + state.catalog.CARDS.map((c) => opt(c.key, `${c.emoji} ${c.label}`, f.card)).join('') + opt('mensal', '🔁 Cobranças mensais', f.card)),
+    sel('tx', 'status', 'Status', opt('', 'Qualquer status', f.status) + opt('pendente', '⏳ A pagar', f.status) + opt('pago', '✅ Pagos', f.status)),
+    sel('tx', 'precision', 'Precisão', opt('', 'Certos e estimados', f.precision) + opt('exato', '✅ Valor certo', f.precision) + opt('estimado', '≈ Estimados', f.precision)),
+    `<div class="money-range">
+        <label class="money-input sm"><span>R$</span><input class="input" data-pfk="min" inputmode="decimal" placeholder="mín." value="${esc(f.min)}" aria-label="Valor mínimo"></label>
+        <span class="muted">até</span>
+        <label class="money-input sm"><span>R$</span><input class="input" data-pfk="max" inputmode="decimal" placeholder="máx." value="${esc(f.max)}" aria-label="Valor máximo"></label>
+      </div>`,
+  ].join('');
+  return pfBarHtml('tx', { placeholder: 'Buscar lançamento, loja, categoria…', label: 'Buscar nos lançamentos do mês', advHtml, shown: view.sorted.length, total: view.all.length, noun: view.all.length === 1 ? 'lançamento' : 'lançamentos' });
+}
+function billBarHtml(month, bills, billsShown) {
+  const f = billF;
+  const advHtml = [
+    sel('bill', 'status', 'Status da conta', opt('', 'Todas', f.status) + opt('pagas', '✅ Pagas', f.status) + opt('apagar', '⏳ A pagar', f.status) + opt('atrasadas', '🔴 Atrasadas', f.status) + opt('semana', '📆 Vencem em 7 dias', f.status)),
+    sel('bill', 'category', 'Categoria', catOptions(bills.map((b) => ({ kind: 'expense', key: b.tx.category })), f.category)),
+    sel('bill', 'type', 'Fixa ou variável', opt('', 'Fixas e variáveis', f.type) + opt('fixo', '📌 Fixas', f.type) + opt('variavel', '🎲 Variáveis', f.type)),
+  ].join('');
+  return pfBarHtml('bill', { placeholder: 'Buscar conta ou loja…', label: 'Buscar nas contas do mês', advHtml, shown: billsShown.length, total: bills.length, noun: bills.length === 1 ? 'conta' : 'contas' });
+}
+/** Atualiza só o que muda na barra (botão, chips, contagem), preservando o campo de busca e o painel. */
+function pfCopy(bar, fresh) {
+  const t = bar.querySelector('[data-pf-toggle]'), nt = fresh.querySelector('[data-pf-toggle]');
+  if (t && nt) { t.className = nt.className; t.innerHTML = nt.innerHTML; t.setAttribute('aria-expanded', nt.getAttribute('aria-expanded')); }
+  const c = bar.querySelector('[data-pf-chips]'), nc = fresh.querySelector('[data-pf-chips]');
+  if (c && nc) c.innerHTML = nc.innerHTML;
+  const n = bar.querySelector('[data-pf-count]'), nn = fresh.querySelector('[data-pf-count]');
+  if (n && nn) n.innerHTML = nn.innerHTML;
+}
+function pfSetControls(bar, f) {
+  bar.querySelectorAll('[data-pfk]').forEach((c) => { c.value = f[c.dataset.pfk] ?? ''; });
+}
+/** Lista de lançamentos + abas + barra, sem redesenhar o card (o campo de busca mantém foco e cursor). */
+function refreshTx(el, { reveal = true } = {}) {
+  const month = currentMonth();
+  recentLimit = 5;
+  const view = txView(month);
+  const list = el.querySelector('#recent');
+  if (!list) return;
+  list.innerHTML = recentList(view.recent);
+  el.querySelector('#recent-more').innerHTML = moreRow(view.recent.length, view.shown.length);
+  const counts = { tudo: view.sorted.length, gastos: view.nExp, receitas: view.nInc };
+  el.querySelectorAll('[data-rtab]').forEach((b) => { const sp = b.querySelector('span'); if (sp) sp.textContent = String(counts[b.dataset.rtab]); });
+  const bar = el.querySelector('[data-pf="tx"]');
+  if (bar) { const tmp = document.createElement('div'); tmp.innerHTML = txBarHtml(month, view); pfCopy(bar, tmp.firstElementChild); }
+  if (reveal) revealIn([...list.children].slice(0, 12));
+}
+function pfApply(el, scope, typing) {
+  if (scope === 'tx') refreshTx(el, { reveal: !typing });
+  else morphBills(el, { soft: true, instant: typing });
+}
+
 /** Lista de lançamentos do mês + botões mais/menos (redesenhada sozinha, sem mexer no resto da página). */
 function recentData(month) {
-  const sorted = sortEntries(monthEntries(state, month));
-  const shown = sorted.filter((e) => recentTab === 'tudo' || (recentTab === 'gastos' ? e.tx.kind === 'expense' : e.tx.kind === 'income'));
-  return { recent: shown.slice(0, recentLimit), total: shown.length };
+  const { recent, shown } = txView(month);
+  return { recent, total: shown.length };
 }
 function recentList(recent) {
   const items = recent.map((e) => ({ tx: e.tx, entry: e, date: e.date, cents: e.cents }));
@@ -246,7 +377,8 @@ function recentList(recent) {
       return `${past.length ? txDayList(past) : ''}<div class="tx-future-h" role="heading" aria-level="4">🗓️ Ainda vão acontecer <span>${next.length}</span></div>${txDayList(next)}`;
     }
   }
-  if (recentSort === 'valor' && items.length) return items.map((it) => txRow(it.tx, it.entry, {})).join('');
+  if (FLAT_SORTS.includes(recentSort) && items.length) return items.map((it) => txRow(it.tx, it.entry, {})).join('');
+  if (!recent.length && isFiltering(txF)) return emptyState('🔍', 'Nada encontrado', 'Tente outra busca ou outros filtros.', '<button type="button" class="btn btn-sm btn-soft" data-pf-clear="tx">Limpar filtros</button>');
   return recent.length ? txDayList(items) : emptyState('🌵', recentTab === 'receitas' ? 'Nenhuma receita neste mês' : recentTab === 'gastos' ? 'Nenhum gasto neste mês' : 'Nenhum lançamento neste mês', 'Toque no + para registrar.');
 }
 function moreRow(shownCount, total) {
@@ -386,7 +518,20 @@ mountPage({
       bindTxActions(el);
       mountBulkSelect(el, '#recent');
       bindWidgets(el);
+      // busca e filtros: texto e valores com debounce (só a lista é atualizada, o campo não perde foco)
+      const pfTimers = {};
+      el.addEventListener('input', (e) => {
+        const c = e.target.closest('[data-pfk]');
+        const scope = c?.closest('[data-pf]')?.dataset.pf;
+        if (!scope || c.tagName === 'SELECT') return;
+        PF[scope][c.dataset.pfk] = c.value;
+        clearTimeout(pfTimers[scope]);
+        pfTimers[scope] = setTimeout(() => pfApply(el, scope, true), 120);
+      });
       el.addEventListener('change', (e) => {
+        const c = e.target.closest('select[data-pfk]');
+        const scope = c?.closest('[data-pf]')?.dataset.pf;
+        if (scope) { PF[scope][c.dataset.pfk] = c.value; clearTimeout(pfTimers[scope]); pfApply(el, scope, false); return; }
         const sel = e.target.closest('[data-rsort]');
         if (!sel) return;
         recentSort = sel.value; recentLimit = Math.max(5, recentLimit);
@@ -398,6 +543,35 @@ mountPage({
         revealIn([...list.children].slice(0, 12));
       });
       el.addEventListener('click', (e) => {
+        const tg = e.target.closest('[data-pf-toggle]');
+        if (tg) {
+          const scope = tg.dataset.pfToggle;
+          const open = pfAdv[scope] = !pfAdv[scope];
+          const adv = tg.closest('[data-pf]').querySelector('.adv');
+          adv.classList.toggle('open', open);
+          adv.inert = !open;
+          tg.setAttribute('aria-expanded', String(open));
+          tg.classList.toggle('on', open || countActive(PF[scope]) > 0);
+          return;
+        }
+        const chip = e.target.closest('[data-pf-chip]');
+        if (chip) {
+          const bar = chip.closest('[data-pf]');
+          const scope = bar.dataset.pf;
+          PF[scope][chip.dataset.pfChip] = '';
+          pfSetControls(bar, PF[scope]);
+          pfApply(el, scope, false);
+          return;
+        }
+        const clr = e.target.closest('[data-pf-clear]');
+        if (clr) {
+          const scope = clr.dataset.pfClear;
+          Object.assign(PF[scope], scope === 'tx' ? EMPTY_TX : EMPTY_BILL);
+          const bar = el.querySelector(`[data-pf="${scope}"]`);
+          if (bar) pfSetControls(bar, PF[scope]);
+          pfApply(el, scope, false);
+          return;
+        }
         const n = e.target.closest('[data-new]');
         if (n) openTxForm({ kind: n.dataset.new });
         const k = e.target.closest('[data-kpi]');
@@ -463,7 +637,7 @@ void $;
  * Troca só o card das contas, sem redesenhar a página: a página não pula para o topo.
  * A altura do card desliza da antiga para a nova e o conteúdo novo entra com um fade curto.
  */
-function morphBills(el, { soft = false } = {}) {
+function morphBills(el, { soft = false, instant = false } = {}) {
   const old = el.querySelector('#bills-card');
   if (!old) { render(el, { month: currentMonth() }); return; }
   const tmp = document.createElement('div');
@@ -475,18 +649,25 @@ function morphBills(el, { soft = false } = {}) {
   const head = old.querySelector('.card-head');
   const newHead = fresh.querySelector('.card-head');
   // o cabeçalho fica (só troca o que mudou dentro dele), o resto é substituído
+  // a barra de busca/filtros também fica (senão o campo perderia foco e cursor a cada tecla)
+  const bar = old.querySelector('.pf');
+  const newBar = fresh.querySelector('.pf');
+  let keep = null;
   if (head && newHead) {
     head.querySelector('.tag')?.replaceWith(newHead.querySelector('.tag') || '');
     head.querySelectorAll('[data-bview]').forEach((b) => b.setAttribute('aria-selected', newHead.querySelector(`[data-bview="${b.dataset.bview}"]`)?.getAttribute('aria-selected') || 'false'));
     newHead.remove();
-    [...old.children].forEach((c) => { if (c !== head) c.remove(); });
+    if (bar && newBar) { pfCopy(bar, newBar); newBar.remove(); keep = bar; }
+    else if (newBar) { head.after(newBar); keep = newBar; }
+    else if (bar) bar.remove();
+    [...old.children].forEach((c) => { if (c !== head && c !== keep) c.remove(); });
     old.append(...fresh.children);
   } else {
     old.innerHTML = fresh.innerHTML;
   }
-  if (reduce) return;
+  if (reduce || instant) return;
   const h1 = old.offsetHeight;
-  const body = [...old.children].filter((c) => c !== head);
+  const body = [...old.children].filter((c) => c !== head && c !== keep);
   body.forEach((c) => c.animate(
     soft ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)', filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
     { duration: soft ? 180 : 320, easing: 'cubic-bezier(.22,1,.36,1)', delay: soft ? 0 : 60, fill: 'backwards' },
