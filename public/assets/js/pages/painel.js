@@ -13,7 +13,8 @@ import { avatarHtml, avatarText } from '../avatars.js';
 import { ICON } from '../icons.js';
 import { billCalendar, billsView, setBillsView, pickDay } from '../billcal.js';
 import { swapKeepScroll, revealIn, collapseFrom } from '../listanim.js';
-import { EMPTY_TX, EMPTY_BILL, txMatches, billMatches, countActive, isFiltering } from '../pfilter.js';
+import { EMPTY_TX, EMPTY_BILL, txMatches, billMatches, countActive, isFiltering, dayCounts } from '../pfilter.js';
+import { pfCalHtml } from '../pfcal.js';
 import { petCard, forecastCard, splitCard, muralCard, betBanner, bindWidgets, celebrateBet } from '../widgets.js';
 
 const TIPS = [
@@ -280,6 +281,7 @@ function chipLabel(scope, k, f) {
       ? ({ pagas: '✅ Pagas', apagar: '⏳ A pagar', atrasadas: '🔴 Atrasadas', semana: '📆 Vencem em 7 dias' })[f.status]
       : f.status === 'pendente' ? '⏳ A pagar' : '✅ Pagos';
     case 'precision': return f.precision === 'estimado' ? '≈ Estimados' : '✅ Valor certo';
+    case 'date': { const sh = (d) => `${d.slice(8)}/${d.slice(5, 7)}`; const [a, b] = [f.from || f.to, f.to || f.from].sort(); return a === b ? `📅 ${sh(a)}` : `📅 ${sh(a)} → ${sh(b)}`; }
     case 'min': return `≥ ${money(parseMoney(f.min))}`;
     case 'max': return `≤ ${money(parseMoney(f.max))}`;
     default: return '';
@@ -290,7 +292,8 @@ function pfBarHtml(scope, { placeholder, label, advHtml, shown, total, noun }) {
   const f = PF[scope];
   const n = countActive(f);
   const open = pfAdv[scope];
-  const chips = Object.keys(f).filter((k) => k !== 'q' && String(f[k] ?? '').trim());
+  const chips = Object.keys(f).filter((k) => k !== 'q' && k !== 'from' && k !== 'to' && String(f[k] ?? '').trim());
+  if (String(f.from ?? '').trim() || String(f.to ?? '').trim()) chips.push('date');
   const chipsHtml = chips.length
     ? chips.map((k) => `<button type="button" class="achip" data-pf-chip="${k}" aria-pressed="true" aria-label="Remover filtro ${esc(chipLabel(scope, k, f))}">${esc(chipLabel(scope, k, f))} ${ICON.close}</button>`).join('') + `<button type="button" class="link-clear" data-pf-clear="${scope}">Limpar tudo</button>`
     : '';
@@ -320,6 +323,7 @@ function txBarHtml(month, view) {
         <span class="muted">até</span>
         <label class="money-input sm"><span>R$</span><input class="input" data-pfk="max" inputmode="decimal" placeholder="máx." value="${esc(f.max)}" aria-label="Valor máximo"></label>
       </div>`,
+    pfCalHtml({ month, counts: dayCounts(view.all, f, txCtx()), from: f.from, to: f.to, today: state.today }),
   ].join('');
   return pfBarHtml('tx', { placeholder: 'Buscar lançamento, loja, categoria…', label: 'Buscar nos lançamentos do mês', advHtml, shown: view.sorted.length, total: view.all.length, noun: view.all.length === 1 ? 'lançamento' : 'lançamentos' });
 }
@@ -338,6 +342,12 @@ function pfCopy(bar, fresh) {
   if (t && nt) { t.className = nt.className; t.innerHTML = nt.innerHTML; t.setAttribute('aria-expanded', nt.getAttribute('aria-expanded')); }
   const c = bar.querySelector('[data-pf-chips]'), nc = fresh.querySelector('[data-pf-chips]');
   if (c && nc) c.innerHTML = nc.innerHTML;
+  const cal = bar.querySelector('[data-pf-cal]'), ncal = fresh.querySelector('[data-pf-cal]');
+  if (cal && ncal) {
+    const had = cal.contains(document.activeElement) ? document.activeElement.dataset.pfday : null;
+    cal.replaceWith(ncal);
+    if (had) bar.querySelector(`[data-pfday="${had}"]`)?.focus({ preventScroll: true });
+  }
   const n = bar.querySelector('[data-pf-count]'), nn = fresh.querySelector('[data-pf-count]');
   if (n && nn) n.innerHTML = nn.innerHTML;
 }
@@ -554,11 +564,21 @@ mountPage({
           tg.classList.toggle('on', open || countActive(PF[scope]) > 0);
           return;
         }
+        const day = e.target.closest('[data-pfday]');
+        if (day) {
+          const d = day.dataset.pfday;
+          if (!txF.from && !txF.to) { txF.from = d; txF.to = d; }
+          else if (txF.from === txF.to) { if (d === txF.from) { txF.from = ''; txF.to = ''; } else { [txF.from, txF.to] = [txF.from, d].sort(); } }
+          else { txF.from = d; txF.to = d; }
+          pfApply(el, 'tx', false);
+          return;
+        }
+        if (e.target.closest('[data-pf-dateclear]')) { txF.from = ''; txF.to = ''; pfApply(el, 'tx', false); return; }
         const chip = e.target.closest('[data-pf-chip]');
         if (chip) {
           const bar = chip.closest('[data-pf]');
           const scope = bar.dataset.pf;
-          PF[scope][chip.dataset.pfChip] = '';
+          if (chip.dataset.pfChip === 'date') { PF[scope].from = ''; PF[scope].to = ''; } else PF[scope][chip.dataset.pfChip] = '';
           pfSetControls(bar, PF[scope]);
           pfApply(el, scope, false);
           return;

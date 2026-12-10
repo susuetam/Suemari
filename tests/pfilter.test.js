@@ -138,3 +138,50 @@ test('contas: filtros combinados', async () => {
   assert.ok(!billMatches(bill({ paid: true }), f, { today: TODAY }));
   assert.ok(!billMatches(bill({}, { type: 'variavel' }), f, { today: TODAY }));
 });
+
+test('data: um dia, intervalo, from > to e dia vazio (usa bdate || date)', async () => {
+  const { EMPTY_TX, txMatches } = await load();
+  const e = (date, bdate) => ({ ...mk(), date, ...(bdate ? { bdate } : {}) });
+  const f = (from, to) => ({ ...EMPTY_TX, from, to });
+  assert.ok(txMatches(e('2026-12-10'), f('2026-12-10', '2026-12-10'), ctx));
+  assert.ok(!txMatches(e('2026-12-11'), f('2026-12-10', '2026-12-10'), ctx));
+  // cartão: vale o dia da compra (bdate), não o do vencimento da fatura (date)
+  assert.ok(txMatches(e('2026-12-25', '2026-12-05'), f('2026-12-05', '2026-12-05'), ctx));
+  assert.ok(!txMatches(e('2026-12-25', '2026-12-05'), f('2026-12-25', '2026-12-25'), ctx));
+  assert.ok(txMatches(e('2026-12-08'), f('2026-12-05', '2026-12-12'), ctx));
+  assert.ok(!txMatches(e('2026-12-13'), f('2026-12-05', '2026-12-12'), ctx));
+  assert.ok(txMatches(e('2026-12-08'), f('2026-12-12', '2026-12-05'), ctx)); // from > to é ordenado
+  assert.ok(!txMatches(e('2026-12-08'), f('2026-12-20', '2026-12-09'), ctx));
+  assert.ok(!txMatches(e('2026-12-08'), f('2026-12-20', '2026-12-20'), ctx)); // dia sem lançamentos
+  assert.ok(txMatches(e('2026-12-08'), f('2026-12-01', ''), ctx)); // só início
+});
+
+test('data conta como UM filtro', async () => {
+  const { EMPTY_TX, countActive, isFiltering } = await load();
+  assert.equal(countActive({ ...EMPTY_TX, from: '2026-12-01', to: '2026-12-05' }), 1);
+  assert.equal(countActive({ ...EMPTY_TX, from: '2026-12-01', to: '2026-12-01', type: 'fixo' }), 2);
+  assert.equal(isFiltering({ ...EMPTY_TX, from: '2026-12-01', to: '2026-12-01' }), true);
+});
+
+test('dayCounts ignora só a data e respeita os outros filtros', async () => {
+  const { EMPTY_TX, dayCounts } = await load();
+  const e = (date, over = {}) => ({ ...mk(over), date });
+  const list = [e('2026-12-01'), e('2026-12-01'), e('2026-12-02', { type: 'fixo' }), e('2026-12-03', { category: 'luz' })];
+  assert.deepEqual(dayCounts(list, EMPTY_TX, ctx), { '2026-12-01': 2, '2026-12-02': 1, '2026-12-03': 1 });
+  assert.deepEqual(dayCounts(list, { ...EMPTY_TX, from: '2026-12-02', to: '2026-12-02' }, ctx), { '2026-12-01': 2, '2026-12-02': 1, '2026-12-03': 1 });
+  assert.deepEqual(dayCounts(list, { ...EMPTY_TX, category: 'luz' }, ctx), { '2026-12-03': 1 });
+  assert.deepEqual(dayCounts(list, { ...EMPTY_TX, type: 'fixo' }, ctx), { '2026-12-02': 1 });
+});
+
+test('pfCalHtml: marcações, seleção e acessibilidade', async () => {
+  const { pfCalHtml } = await import(pathToFileURL(path.join(__dirname, '../public/assets/js/pfcal.js')).href);
+  const h = pfCalHtml({ month: '2026-12', counts: { '2026-12-10': 3, '2026-12-11': 1 }, from: '2026-12-10', to: '2026-12-12', today: '2026-12-10' });
+  assert.match(h, /aria-label="10 de dezembro, 3 lançamentos"/);
+  assert.match(h, /aria-label="11 de dezembro, 1 lançamento"/);
+  assert.match(h, /aria-label="20 de dezembro, sem lançamentos"/);
+  assert.equal((h.match(/aria-pressed="true"/g) || []).length, 3);
+  assert.equal((h.match(/ on edge/g) || []).length, 2);
+  assert.equal((h.match(/ on mid/g) || []).length, 1);
+  assert.match(h, /Limpar datas/);
+  assert.doesNotMatch(pfCalHtml({ month: '2026-12' }), /Limpar datas/);
+});

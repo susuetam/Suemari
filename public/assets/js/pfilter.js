@@ -5,13 +5,14 @@ import { norm, parseMoney, addDays } from './fmt.js';
 export { norm };
 
 /** Filtros dos lançamentos do mês (valores vazios = sem filtro). */
-export const EMPTY_TX = { q: '', category: '', type: '', owner: '', method: '', card: '', status: '', precision: '', min: '', max: '' };
+export const EMPTY_TX = { q: '', category: '', type: '', owner: '', method: '', card: '', status: '', precision: '', min: '', max: '', from: '', to: '' };
 /** Filtros das contas do mês. status: '' | 'pagas' | 'apagar' | 'atrasadas' | 'semana' */
 export const EMPTY_BILL = { q: '', status: '', category: '', type: '' };
 
-/** Quantos filtros (fora a busca por texto) estão ligados. */
+/** Quantos filtros (fora a busca por texto) estão ligados. A data (from/to) conta como UM filtro. */
 export function countActive(f) {
-  return Object.keys(f).filter((k) => k !== 'q' && String(f[k] ?? '').trim()).length;
+  const n = Object.keys(f).filter((k) => k !== 'q' && k !== 'from' && k !== 'to' && String(f[k] ?? '').trim()).length;
+  return n + (String(f.from ?? '').trim() || String(f.to ?? '').trim() ? 1 : 0);
 }
 
 /** Tem busca ou algum filtro ligado? */
@@ -29,9 +30,20 @@ function matchWords(q, text) {
  * Um lançamento do mês passa nos filtros?
  * entry = { tx, cents, ... } (como monthEntries devolve).
  * ctx = { category(kind, key) → {label}, ownerName(owner) → string }
+ * Data (f.from / f.to, 'YYYY-MM-DD'): usa a data de orçamento do lançamento, `entry.bdate || entry.date`
+ * (a mesma de budgetDate() em domain.js, que o Painel usa para ordenar e agrupar a lista; as
+ * entradas já ordenadas do Painel trazem `date: budgetDate(e)`, e `bdate || date` dá o mesmo dia).
+ * Se from > to, os dois são ordenados; só um preenchido = sem limite do outro lado.
  */
 export function txMatches(entry, f, ctx = {}) {
   const { tx, cents } = entry;
+  let lo = f.from || '', hi = f.to || '';
+  if (lo && hi && lo > hi) [lo, hi] = [hi, lo];
+  if (lo || hi) {
+    const d = entry.bdate || entry.date || '';
+    if (lo && d < lo) return false;
+    if (hi && d > hi) return false;
+  }
   if (f.category && tx.category !== f.category) return false;
   if (f.type && tx.type !== f.type) return false;
   if (f.owner && tx.owner !== f.owner) return false;
@@ -50,6 +62,21 @@ export function txMatches(entry, f, ctx = {}) {
     if (!matchWords(f.q, `${tx.name || ''} ${tx.merchant || ''} ${tx.description || ''} ${cat || ''} ${who || ''}`)) return false;
   }
   return true;
+}
+
+/**
+ * Quantos lançamentos há em cada dia, passando em todos os filtros MENOS a data.
+ * Devolve { 'YYYY-MM-DD': n } (só dias com lançamentos). Alimenta o mini calendário.
+ */
+export function dayCounts(entries, f, ctx = {}) {
+  const g = { ...f, from: '', to: '' };
+  const out = {};
+  for (const e of entries) {
+    if (!txMatches(e, g, ctx)) continue;
+    const d = e.bdate || e.date;
+    if (d) out[d] = (out[d] || 0) + 1;
+  }
+  return out;
 }
 
 /**
