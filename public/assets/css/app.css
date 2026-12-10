@@ -2804,14 +2804,17 @@ html[data-theme="dark"] .modal .tx:not(.surprise-row) { background: color-mix(in
 .pf-top .input, .pf .adv .input { padding: .62rem .8rem; font-size: .9rem; }
 .pf-top .search .input { padding-left: 2.4rem; width: 100%; }
 .pf-top .filter-toggle { flex: none; white-space: nowrap; }
-.pf .adv select.input { width: 100%; min-width: 0; text-overflow: ellipsis; }
-.pf .money-range { grid-column: 1 / -1; }
+.pf .adv { display: flex; flex-wrap: wrap; gap: .6rem; }
+.pf .adv.open { max-height: 760px; }
+.pf .adv select.input { width: auto; flex: 0 1 auto; min-width: 0; max-width: 100%; text-overflow: clip; }
+.pf .adv .money-input.sm .input { padding-left: 2.1rem; }
+.pf .money-range { flex: 1 1 100%; }
 .pf .money-range .money-input { flex: 1 1 0; min-width: 0; }
 .pf .active-chips { margin-top: .6rem; }
 .pf-count { margin-top: .5rem; font-size: .8rem; color: var(--muted); }
 .pf-count:empty { display: none; }
 .pf-count b { color: var(--ink); }
-@media (max-width: 480px) { .pf-top .search { flex-basis: 100%; } .pf-top .filter-toggle { flex: 1 1 auto; } .pf .adv { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .pf-top .search { flex-basis: 100%; } .pf-top .filter-toggle { flex: 1 1 auto; } .pf .adv select.input { flex: 1 1 100%; } }
 
 /* Painel: filtro + ordem dos lançamentos na mesma linha */
 .recent-bar { display: flex; align-items: center; gap: .5rem; margin: -.2rem 0 .5rem; flex-wrap: wrap; }

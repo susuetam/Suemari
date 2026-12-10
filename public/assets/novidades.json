@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-10-4","date":"2026-12-10","kind":"correcao","text":"Filtros do Painel: os campos de valor mínimo e máximo não ficam mais com o R$ por cima do texto, e os nomes dos filtros aparecem inteiros."},
   {"id":"2026-12-10-3","date":"2026-12-10","kind":"novo","text":"O Painel agora tem busca e filtros em Contas e em Lançamentos do mês (categoria, fixos e variáveis, pessoa, pagamento, status, valor e ordenação)."},
   {"id":"2026-12-10-2","date":"2026-12-10","kind":"novo","text":"Lançamentos da Faculdade do Sue (ou IBMR) agora mostram o logo do IBMR."},
   {"id":"2026-12-10-1","date":"2026-12-10","kind":"novo","text":"Lançamentos de internet, luz e gás agora mostram o logo da Claro, da Light e da Naturgy (e um wifi no lugar das barrinhas quando não há logo)."},
