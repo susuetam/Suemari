@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-10-8","date":"2026-12-10","kind":"novo","text":"No celular, o topo da página inicial agora mostra só o pato, com Entrar e Tenho convite bem espaçados, e o vidro voltou ao de antes."},
   {"id":"2026-12-10-7","date":"2026-12-10","kind":"correcao","text":"No celular, o topo da página inicial ficou mais limpo, com o logo sem encostar nos botões."},
   {"id":"2026-12-10-6","date":"2026-12-10","kind":"novo","text":"Títulos dos cards e mensagens de \"nada encontrado\" quebram em linhas mais equilibradas, e os números do calendário de filtros ficaram maiores."},
   {"id":"2026-12-10-5","date":"2026-12-10","kind":"novo","text":"Os Lançamentos do mês ganharam um calendário para filtrar por dia ou por intervalo de datas."},
