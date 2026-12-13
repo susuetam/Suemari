@@ -10,6 +10,7 @@ import { askPato } from '../patochat.js';
 import { gi } from '../glyphs.js';
 import { casinhaHtml, bindCasinha } from '../casinha.js';
 import { addToShopList, SHOP_CATS } from '../shop.js';
+import { enableDragScroll } from '../dragscroll.js';
 
 const COLORABLE = {
   head: ['bone', 'laco', 'gorro', 'chapeu-festa', 'orelhas-gato', 'fone', 'chapeu-praia', 'capacete', 'mago', 'cartola'],
@@ -80,19 +81,20 @@ function fmtAnswer(text) {
 }
 function prodCard(p, mi, pi) {
   const url = /^https?:\/\//i.test(p.url || '') ? p.url : '';
+  const search = p.kind === 'search';
   return `<div class="pc-prod" data-prod="${mi}-${pi}">
-    <div class="pc-prod-head"><b class="pc-prod-name">${esc(p.name)}</b>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : ''}</div>
-    <div class="pc-prod-meta"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.note ? `<span aria-hidden="true">·</span><span class="pc-prod-note">${esc(p.note)}</span>` : ''}</div>
+    <div class="pc-prod-head"><b class="pc-prod-name">${esc(p.name)}</b>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : '<span class="pc-prod-noprice small muted">ver preço na loja</span>'}</div>
+    <div class="pc-prod-meta"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.overMax ? '<span class="pc-prod-over">acima do limite</span>' : ''}${p.note ? `<span aria-hidden="true">·</span><span class="pc-prod-note">${esc(p.note)}</span>` : ''}</div>
     <div class="pc-prod-acts">
-      ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Abrir ${esc(p.name)} na loja">Abrir</a>` : ''}
-      <button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>
+      ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="${search ? 'Abrir busca' : 'Abrir'} ${esc(p.name)} na loja">${search ? 'Abrir busca' : 'Abrir'}</a>` : ''}
+      ${search ? '' : `<button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>`}
     </div>
-    <div class="pc-prod-pick" hidden role="group" aria-label="Categoria na lista de compras">${SHOP_CATS.map(([k, e, l]) => `<button type="button" class="pc-prod-cat ${k === 'casa' ? 'on' : ''}" data-padd="${k}">${e} ${esc(l)}</button>`).join('')}</div>
+    ${search ? '' : `<div class="pc-prod-pick" hidden role="group" aria-label="Categoria na lista de compras">${SHOP_CATS.map(([k, e, l]) => `<button type="button" class="pc-prod-cat ${k === 'casa' ? 'on' : ''}" data-padd="${k}">${e} ${esc(l)}</button>`).join('')}</div>`}
   </div>`;
 }
 function prodsHtml(m, mi) {
   if (!m.products?.length) return '';
-  const when = m.checkedAt ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
+  const when = m.checkedAt && !m.fallback ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
   return `<div class="pc-prods">${m.products.map((p, pi) => prodCard(p, mi, pi)).join('')}</div>${when ? `<small class="pc-src">preços vistos em ${esc(when)}</small>` : ''}`;
 }
 function msgHtml(m, mi) {
@@ -208,8 +210,9 @@ function rerenderPanel(el, name) {
   if (!sec) return;
   const p = petState(state);
   sec.innerHTML = name === 'brincar' ? playHtml() : name === 'chat' ? chatHtml() : wardHtml(p.ctx, p.level, countUnlocked(p.ctx));
-  if (name === 'chat') scrollChat(el);
+  if (name === 'chat') { scrollChat(el); dragSuggest(el); }
 }
+function dragSuggest(el) { el.querySelectorAll('.pc-suggest').forEach(enableDragScroll); }
 /** No celular, traz o pato para a tela antes de ele começar a brincar. */
 function showDuck(el) {
   if (matchMedia('(max-width: 900px)').matches) return;
@@ -231,7 +234,7 @@ async function send(el, text) {
   const res = await askPato(chat.map(({ role, content }) => ({ role, content })));
   thinking = false;
   pato?.setTalking(false);
-  chat.push({ role: 'assistant', content: res.text, ai: res.ai, noSrc: res.noSrc, products: res.products, query: res.query, checkedAt: res.checkedAt });
+  chat.push({ role: 'assistant', content: res.text, ai: res.ai, noSrc: res.noSrc, products: res.products, query: res.query, fallback: res.fallback, checkedAt: res.checkedAt });
   if (chat.length > 30) chat = chat.slice(-30);
   rerenderPanel(el, 'chat');
   // revela a resposta aos poucos
@@ -250,6 +253,7 @@ mountPage({
   render(el) {
     if (busy || thinking) return;
     render(el);
+    dragSuggest(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindCasinha(el);

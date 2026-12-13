@@ -2,11 +2,13 @@
 // Função pura, sem DOM nem store: dá para testar no node.
 
 const strip = (s) => Array.from(s).map((c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '')).join('');
-const SEARCH_VERB = /\b(me ve|me veja|me da|me de|me passa|acha|ache|procura|busca|indica|quero|opcoes|opcao|link|links|sugere|sugira)\b/;
+const SEARCH_VERB = /\b(me ve|me veja|me da|me de|me passa|acha|ache|procura|busca|indica|quero|opcoes|opcao|link|links|sugere|sugira|ajuda a achar|ajuda a encontrar|pesquisa|pesquise|encontra|encontre|tem como achar|onde compro|onde comprar)\b/;
 const HANDLED = /\b(da pra|posso comprar|consigo comprar|cabe comprar)\b/;
+const FINANCE = /\b(gast\w*|fatura\w*|conta\w*|meta\w*|placar|saldo|receita\w*|sobr\w*|cartao|cartoes|limite\w*|vence\w*|pontos?|cofrinho\w*|divida\w*|mes|semana|hoje|ontem|quanto)\b/;
+const BARE = /^(?:(?:um|uma|uns|umas|o|a)\s+)?((?:[a-z0-9+\-]+\s+){0,4}[a-z0-9+\-]+)\s+(?:por ate|ate|no maximo|menos de|abaixo de)\s+\S/;
 const SPENDING = /\b(gastei|gastamos|gasto|gastos|fatura|faturas|conta|contas|meta|metas|placar|quanto|piada)\b/;
 const PRICE = /(?:\b(?:por ate|ate|no maximo|menos de|abaixo de|por)\s*)(?:r\$\s*)?(?:(\d+(?:[.,]\d+)*)(?:\s*(mil)\b)?|\b(mil)\b)(?:\s*(?:reais|real|contos?|pilas?)\b)?(?![a-z0-9$])/;
-const LEAD = new Set('me ve veja da de passa acha ache procura busca indica quero opcoes opcao link links sugere sugira um uma uns umas o a os as do dos das pra para pro por favor ai ae la algum alguma alguns algumas voce vc patolino quack ola oi e ou ver comprar que'.split(' '));
+const LEAD = new Set('me ve veja da de passa acha ache procura busca indica quero opcoes opcao link links sugere sugira um uma uns umas o a os as do dos das pra para pro por favor ai ae la algum alguma alguns algumas voce vc patolino quack ola oi e ou ver comprar que pesquisa pesquise encontra encontre encontrar ajuda achar tem como onde compro'.split(' '));
 const TRAIL = new Set('de do da por ate para pra favor ai ae pf pfv e um uma com que la'.split(' '));
 const NOT_PRODUCT = new Set('piada ajuda dica dicas abraco conselho resumo ideia ideias saber falar conversar sair mais algo coisa coisas'.split(' '));
 
@@ -29,7 +31,12 @@ export function parseShopIntent(text) {
   let n = strip(t);
   if (n.length !== t.length) t = n;
   if (!n.trim() || n.length > 300) return null;
-  if (HANDLED.test(n) || SPENDING.test(n) || !SEARCH_VERB.test(n)) return null;
+  if (HANDLED.test(n) || SPENDING.test(n)) return null;
+  if (!SEARCH_VERB.test(n)) {
+    // pedido curto sem verbo: "uma geladeira ate 5000"
+    const flat = n.replace(/[^a-z0-9$,.+\-\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (flat.split(' ').length > 8 || FINANCE.test(flat) || !BARE.test(flat)) return null;
+  }
 
   let maxCents = null;
   const m = PRICE.exec(n);

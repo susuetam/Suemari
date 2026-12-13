@@ -6,7 +6,7 @@ import { $, modal, toast, toastError, confirmDialog, emptyState, confetti, point
 import { avatarHtml, avatarText } from '../avatars.js';
 import { jarsSection, challengesSection, bindDreams } from '../dreams.js';
 import { wishesSection, bindWishes } from '../wishes.js';
-import { shopSection, bindShop } from '../shop.js';
+import { shopSection, bindShop, bindShopChips } from '../shop.js';
 
 const TEMPLATES = [
   { kind: 'duelo', title: 'Duelo do iFood', emoji: '🛵', keyword: 'ifood', category: '', desc: 'Quem pede menos delivery no iFood' },
@@ -182,6 +182,7 @@ mountPage({
   sub: ({ month }) => `Desafios de ${monthLabel(month)}`,
   render(el, ctx) {
     render(el, ctx);
+    bindShopChips(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindDreams(el);

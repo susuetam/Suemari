@@ -224,6 +224,10 @@ async function shopAnswer({ query, maxCents }) {
   try {
     const r = await api('/api/shop/search', { method: 'POST', body: { query, max: maxCents ? maxCents / 100 : undefined } });
     const options = Array.isArray(r?.options) ? r.options : [];
+    if (options.length && r.fallback) {
+      const lim = maxCents ? ` o valor até ${money(maxCents)}` : ' o valor';
+      return { text: `Quack! Não achei preço exato agora, mas deixei a busca pronta nas lojas. Confere lá${lim}.`, ai: true, products: options, query, fallback: true, checkedAt: r.checkedAt || new Date().toISOString() };
+    }
     if (options.length) {
       return { text: `Quack! Achei ${options.length} opç${options.length > 1 ? 'ões' : 'ão'} de ${query}${upTo}. Preços vistos agora, confira na loja antes de comprar.`, ai: true, products: options, query, checkedAt: r.checkedAt || new Date().toISOString() };
     }

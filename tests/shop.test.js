@@ -14,7 +14,7 @@ delete process.env.VERCEL_OIDC_TOKEN;
 delete process.env.SUEMARI_DEMO;
 const store = require('../server/db');
 const { createServer } = require('../server');
-const { cleanOptions } = require('../server/shop-search');
+const { cleanOptions, cleanOptionsDetailed, searchLinks, searchProducts } = require('../server/shop-search');
 
 let server, base, cookie = '';
 const SUE = 'sue@exemplo.com';
@@ -67,7 +67,7 @@ test('cleanOptions: descarta links e preços perigosos ou inválidos', () => {
     opt({ url: '' }),
     opt({ name: '', url: 'https://www.loja.com.br/p/2' }),
     opt({ priceCents: 99999, url: 'https://www.loja.com.br/p/3' }),
-    opt({ priceCents: 12.5, url: 'https://www.loja.com.br/p/4' }),
+    opt({ priceCents: 'abc', url: 'https://www.loja.com.br/p/4' }),
     opt({ url: 'https://www.loja.com.br/ok' }),
   ];
   const out = cleanOptions({ options: list }, { maxCents: 50000 });
@@ -173,4 +173,100 @@ test('busca de produtos: valida o corpo e, sem credencial, devolve erro em portu
   const saved = cookie; cookie = '';
   assert.equal((await call('/api/shop/search', { method: 'POST', body: { query: 'air fryer' } })).status, 401);
   cookie = saved;
+});
+
+test('cleanOptions: preço em reais, texto e priceCents decimal', () => {
+  const one = (o) => cleanOptions({ options: [opt(o)] })[0]?.priceCents;
+  assert.equal(one({ priceCents: 189.9 }), 18990);
+  assert.equal(one({ priceCents: 'R$ 1.299,90' }), 129990);
+  assert.equal(one({ priceCents: undefined, price: 189.9 }), 18990);
+  assert.equal(one({ priceCents: undefined, price: 'R$ 299' }), 29900);
+  assert.equal(one({ priceCents: undefined, price: '1.299' }), 129900);
+  assert.equal(one({ priceCents: 29900 }), 29900);
+  assert.equal(one({ priceCents: null }), null, 'sem preço continua permitido');
+  assert.equal(one({ priceCents: 0 }), undefined, 'zero é inválido');
+  assert.equal(one({ priceCents: 200_000_000 }), undefined, 'acima de 1.000.000 reais');
+});
+
+test('cleanOptionsDetailed: conta os motivos de descarte', () => {
+  const r = cleanOptionsDetailed({ options: [
+    opt({ url: 'http://x.com.br/p' }), opt({ name: '' }), opt({ priceCents: -5, url: 'https://www.a.com.br/1' }),
+    opt({ priceCents: 90000, url: 'https://www.a.com.br/2' }), opt({ url: 'https://www.a.com.br/3' }), opt({ url: 'https://www.a.com.br/3' }),
+  ] }, { maxCents: 50000 });
+  assert.equal(r.options.length, 1);
+  assert.equal(r.over.length, 1);
+  assert.equal(r.over[0].overMax, true);
+  assert.deepEqual(r.dropped, { semNomeOuUrl: 1, urlInvalida: 1, duplicada: 1, preco: 1, acimaMax: 1 });
+  assert.equal(r.parsed, true);
+  assert.equal(cleanOptionsDetailed('lixo').parsed, false);
+});
+
+test('searchLinks: links de busca nas lojas, com filtro de preço', () => {
+  const l = searchLinks('geladeira frost free', 500000);
+  assert.deepEqual(l.map((x) => x.store), ['Mercado Livre', 'Amazon', 'Magazine Luiza', 'Shopee']);
+  assert.equal(l[0].url, 'https://lista.mercadolivre.com.br/geladeira-frost-free_PriceRange_0-5000');
+  assert.equal(l[1].url, 'https://www.amazon.com.br/s?k=geladeira%20frost%20free&rh=p_36%3A-500000');
+  assert.equal(l[2].url, 'https://www.magazineluiza.com.br/busca/geladeira%20frost%20free/');
+  assert.equal(l[3].url, 'https://shopee.com.br/search?keyword=geladeira%20frost%20free');
+  for (const x of l) { assert.equal(x.kind, 'search'); assert.equal(x.priceCents, null); assert.equal(x.note, 'Abre a busca na loja'); }
+  assert.equal(l[0].name, 'Buscar geladeira frost free na Mercado Livre');
+  const sem = searchLinks('tv');
+  assert.equal(sem[0].url, 'https://lista.mercadolivre.com.br/tv');
+  assert.equal(sem[1].url, 'https://www.amazon.com.br/s?k=tv');
+  assert.deepEqual(searchLinks(''), []);
+});
+
+/** Roda searchProducts com o gateway e as lojas simulados (sem rede). */
+async function runSearch(replies, { maxCents = null, storeStatus = 200 } = {}) {
+  const realFetch = global.fetch;
+  const saved = process.env.AI_GATEWAY_API_KEY;
+  const warn = console.warn;
+  process.env.AI_GATEWAY_API_KEY = 'teste';
+  console.warn = () => {};
+  let n = 0;
+  global.fetch = async (u) => {
+    if (String(u).includes('ai-gateway')) {
+      const content = replies[Math.min(n++, replies.length - 1)];
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) };
+    }
+    return { status: storeStatus, body: null };
+  };
+  try { return { out: await searchProducts({ query: 'liquidificador', maxCents }), calls: n }; } finally {
+    global.fetch = realFetch; console.warn = warn;
+    if (saved === undefined) delete process.env.AI_GATEWAY_API_KEY; else process.env.AI_GATEWAY_API_KEY = saved;
+  }
+}
+const J = (...o) => JSON.stringify({ options: o });
+
+test('busca: se nada cabe no limite, devolve as mais baratas marcadas overMax', async () => {
+  const { out } = await runSearch([J(opt({ priceCents: 50000, url: 'https://www.a.com.br/1' }), opt({ priceCents: 35000, url: 'https://www.a.com.br/2' }), opt({ priceCents: 40000, url: 'https://www.a.com.br/3' }), opt({ priceCents: 60000, url: 'https://www.a.com.br/4' }))], { maxCents: 30000 });
+  assert.deepEqual(out.options.map((o) => o.priceCents), [35000, 40000, 50000]);
+  assert.ok(out.options.every((o) => o.overMax === true));
+  assert.equal(out.fallback, undefined);
+});
+
+test('busca: se alguma cabe no limite, descarta as acima', async () => {
+  const { out } = await runSearch([J(opt({ priceCents: 25000, url: 'https://www.a.com.br/1' }), opt({ priceCents: 35000, url: 'https://www.a.com.br/2' }))], { maxCents: 30000 });
+  assert.equal(out.options.length, 1);
+  assert.equal(out.options[0].overMax, undefined);
+});
+
+test('busca: resposta vazia do primeiro modelo tenta o segundo', async () => {
+  const { out, calls } = await runSearch(['não é json', J(opt())]);
+  assert.equal(calls, 2);
+  assert.equal(out.options.length, 1);
+});
+
+test('busca: todos os links mortos (404) voltam como unverified', async () => {
+  const { out } = await runSearch([J(opt())], { storeStatus: 404 });
+  assert.equal(out.options.length, 1);
+  assert.equal(out.unverified, true);
+  assert.equal(out.options[0].unverified, true);
+});
+
+test('busca: sem nenhuma opção, cai nos links de busca das lojas', async () => {
+  const { out } = await runSearch(['nada', '{"options":[]}'], { maxCents: 30000 });
+  assert.equal(out.fallback, true);
+  assert.equal(out.options.length, 4);
+  assert.ok(out.options.every((o) => o.kind === 'search' && o.priceCents === null));
 });

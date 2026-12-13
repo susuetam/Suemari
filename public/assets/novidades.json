@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-13-2","date":"2026-12-13","kind":"correcao","text":"O Patolino agora entende pedidos como 'uma geladeira até 5000', sempre devolve opções ou links de busca nas lojas, e as perguntas prontas rolam com o mouse."},
   {"id":"2026-12-13-1","date":"2026-12-13","kind":"novo","text":"Nova lista de compras por categoria (mercado, farmácia e mais) em Metas, e o Patolino agora acha produtos dentro do seu orçamento e já manda para a lista."},
   {"id":"2026-12-10-11","date":"2026-12-10","kind":"novo","text":"Os gastos fixos agora também têm um brilho que passa pelo card de tempos em tempos."},
   {"id":"2026-12-10-10","date":"2026-12-10","kind":"novo","text":"Gastos fixos ganharam fundo verdinho que se mexe devagar e um pino que balança, e o visual agora aparece também ao abrir o lançamento."},
