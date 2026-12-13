@@ -81,9 +81,8 @@ function fmtAnswer(text) {
 function prodCard(p, mi, pi) {
   const url = /^https?:\/\//i.test(p.url || '') ? p.url : '';
   return `<div class="pc-prod" data-prod="${mi}-${pi}">
-    <b class="pc-prod-name">${esc(p.name)}</b>
-    <div class="pc-prod-line"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : ''}</div>
-    ${p.note ? `<p class="pc-prod-note">${esc(p.note)}</p>` : ''}
+    <div class="pc-prod-head"><b class="pc-prod-name">${esc(p.name)}</b>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : ''}</div>
+    <div class="pc-prod-meta"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.note ? `<span aria-hidden="true">·</span><span class="pc-prod-note">${esc(p.note)}</span>` : ''}</div>
     <div class="pc-prod-acts">
       ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Abrir ${esc(p.name)} na loja">Abrir</a>` : ''}
       <button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>

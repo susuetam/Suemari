@@ -227,9 +227,9 @@ async function shopAnswer({ query, maxCents }) {
     if (options.length) {
       return { text: `Quack! Achei ${options.length} opç${options.length > 1 ? 'ões' : 'ão'} de ${query}${upTo}. Preços vistos agora, confira na loja antes de comprar.`, ai: true, products: options, query, checkedAt: r.checkedAt || new Date().toISOString() };
     }
-    return { text: `Não achei opções de ${query}${upTo} agora… Tente outro nome ou aumente um pouco o valor.`, ai: false, noSrc: true };
+    return { text: `Não achei opções de ${query}${maxCents ? " dentro desse valor" : ""}.`, ai: false, noSrc: true };
   } catch (err) {
-    return { text: `Não achei opções agora… ${err?.message || 'A busca não respondeu.'}`, ai: false, noSrc: true };
+    return { text: err?.message || 'Não consegui buscar agora. Tente de novo em instantes.', ai: false, noSrc: true };
   }
 }
 
