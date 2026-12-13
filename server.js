@@ -16,6 +16,7 @@ const logReminders = require('./server/log-reminders');
 const { aiRoutes, rateOk: aiRateOk } = require('./server/ai');
 const { generateDreamObject } = require('./server/dream-object');
 const { patolinoChat } = require('./server/patolino');
+const { shopSearchRoute } = require('./server/shop-search');
 const { ValidationError } = require('./server/validate');
 const { cardsOf } = require('./server/catalog');
 const { logoFor } = require('./server/logo');
@@ -240,6 +241,13 @@ async function handleApi(req, res, url) {
     const session = await quickSession();
     if (!session) throw new HttpError(401, 'Faça login para continuar.');
     return sendJson(res, 200, await patolinoChat({ req, body }, session));
+  }
+
+  // Busca de produtos da lista de compras: chama a IA e confere links (demora), então roda fora da trava.
+  if (method === 'POST' && url.pathname === '/api/shop/search') {
+    const session = await quickSession();
+    if (!session) throw new HttpError(401, 'Faça login para continuar.');
+    return sendJson(res, 200, await shopSearchRoute({ req, body }, session, HttpError));
   }
 
   // No modo Supabase, se outra gravação acontecer ao mesmo tempo, refaz sobre os dados novos.

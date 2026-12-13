@@ -3530,3 +3530,77 @@ html.side-collapsed .sidebar .side-logout .n-ico { display: inline-grid; }
 html.reduce-motion .nico, html.reduce-motion .nico * { animation: none !important; transition: none !important; transform: none !important; }
 
 .card-head h3, .card h3 { text-wrap: balance; }
+
+/* ---------- Lista de compras (Metas) ---------- */
+.shop-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: .15rem .2rem .35rem; margin: 0 -.2rem; }
+.shop-chip { flex: none; display: inline-flex; align-items: center; gap: .35rem; border: 1.5px solid var(--border); background: var(--paper); color: var(--ink); border-radius: 999px; padding: .4rem .75rem; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s, transform .2s var(--ease-pop); }
+.shop-chip:hover { border-color: var(--ink); }
+.shop-chip.on { background: var(--lime); border-color: #0a0a0a; color: #0a0a0a; }
+.shop-n { min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 999px; display: inline-grid; place-items: center; font-size: .72rem; background: var(--ink); color: var(--paper); }
+.shop-chip.on .shop-n { background: #0a0a0a; color: var(--lime); }
+.shop-add { display: flex; gap: .5rem; margin: .5rem 0 .75rem; }
+.shop-add .input { flex: 1; min-width: 0; }
+.shop-add-btn { flex: none; width: 46px; padding: 0; font-size: 1.3rem; line-height: 1; }
+.shop-list { display: grid; gap: .4rem; }
+.shop-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: .65rem; align-items: center; padding: .55rem .65rem; border-radius: 16px; background: var(--bg); transition: opacity .25s; }
+.shop-item.done { opacity: .6; }
+.shop-item.done .shop-name { text-decoration: line-through; text-decoration-thickness: 2px; }
+.shop-check { width: 34px; height: 34px; border-radius: 11px; border: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); background: var(--paper); color: #0a0a0a; display: grid; place-items: center; padding: 0; cursor: pointer; transition: background .2s, border-color .2s; }
+.shop-check .ico { width: 20px; height: 20px; }
+.shop-check[aria-checked="true"] { background: var(--lime); border-color: #0a0a0a; }
+.shop-check:hover { border-color: var(--ink); }
+.shop-main { min-width: 0; display: grid; gap: .15rem; }
+.shop-name { font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+.shop-meta { display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: center; font-size: .78rem; color: var(--muted); }
+.shop-meta:empty { display: none; }
+.shop-price { font-weight: 800; color: var(--ink); }
+.shop-acts { display: flex; gap: .1rem; }
+.shop-acts { align-items: center; }
+.shop-acts .icon-btn { width: 34px; height: 34px; }
+.shop-empty { display: grid; gap: .6rem; }
+.shop-empty p { margin: 0; }
+.shop-ex { display: flex; flex-wrap: wrap; gap: .4rem; }
+.shop-foot { display: flex; justify-content: flex-end; margin-top: .7rem; }
+@media (max-width: 640px) {
+  .shop-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 2.5rem; scroll-padding-inline: .5rem; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.25rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.25rem), transparent); }
+  .shop-chips::-webkit-scrollbar { display: none; }
+  .shop-item { grid-template-columns: 40px minmax(0, 1fr) auto; gap: .5rem; padding: .5rem .5rem .5rem .55rem; min-height: 64px; }
+  .shop-check { width: 40px; height: 40px; }
+  .shop-name { line-height: 1.25; }
+  .shop-meta { gap: .1rem .5rem; }
+  .shop-acts { gap: 0; margin: 0; }
+  .shop-acts .icon-btn { width: 40px; height: 40px; }
+}
+html.reduce-motion :is(.shop-chip, .shop-item, .shop-check) { transition: none; }
+
+/* ---------- Cartões de produto no chat do Patolino ---------- */
+.pc-prods { display: grid; gap: .5rem; margin-top: .6rem; }
+.pc-prod { display: grid; gap: .3rem; padding: .65rem .75rem; border-radius: 16px; background: var(--paper); border: 1px solid var(--border); color: var(--ink); }
+.pc-prod-name { font-size: .88rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pc-prod-line { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.pc-prod-store { font-size: .78rem; color: var(--muted); font-weight: 700; overflow-wrap: anywhere; }
+.pc-prod-price { font-size: 1.12rem; font-weight: 800; }
+.pc-prod-note { margin: 0; font-size: .76rem; color: var(--muted); overflow-wrap: anywhere; }
+.pc-prod-acts { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .1rem; }
+.pc-prod-pick { display: flex; flex-wrap: wrap; gap: .3rem; padding-top: .2rem; }
+.pc-prod-pick[hidden] { display: none; }
+.pc-prod-cat { border: 1.5px solid var(--border); background: var(--bg); color: var(--ink); border-radius: 999px; padding: .3rem .6rem; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.pc-prod-cat:hover { border-color: var(--ink); }
+.pc-prod-cat.on { border-color: var(--lime-deep); background: var(--lime-soft); color: #3d4d05; }
+html[data-theme="dark"] .pc-prod-cat.on { background: var(--lime); color: var(--on-lime); }
+.pc-prods + .pc-src { margin-top: .5rem; }
+.pc-prod-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+.pc-prod-head .pc-prod-name { flex: 1; min-width: 0; }
+.pc-prod-meta { display: flex; align-items: baseline; gap: .35rem; min-width: 0; font-size: .78rem; color: var(--muted); }
+.pc-prod-meta .pc-prod-store { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-prod-meta .pc-prod-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-prod-head .pc-prod-price { flex: none; }
+@media (max-width: 640px) {
+  .pc-prod { gap: .3rem; padding: .55rem .65rem; }
+  .pc-bubble:has(.pc-prods) { max-width: 100%; flex: 1; }
+  .pc-prod-head .pc-prod-price { font-size: 1.02rem; }
+  .pc-prod-acts { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; flex-wrap: nowrap; }
+  .pc-prod-acts .btn { min-height: 40px; justify-content: center; }
+  .pato-chat .pc-log { max-height: none; overflow-y: visible; }
+  .pato-app:has(.pato-chat:not([hidden])) .pato-top { position: static; }
+}

@@ -5,6 +5,7 @@ import { money, monthLabel, addMonths, ymOf, norm, dateShort, parseMoney } from 
 import { monthEntries, totals, sumBy, goalStatus, upcomingBills, monthBills, cardKeys, cardUsage, cardInvoices, scoreboard, isMonthly, monthlyActiveIn } from './domain.js';
 import { forecast, splitBalance, subscriptionReview, canAfford, petState } from './fun.js';
 import { api } from './api.js';
+import { parseShopIntent } from './shop-intent.js';
 
 const nameOf = (email) => userBy(email)?.name || (email === 'casal' ? 'Casal' : email);
 const catLabel = (tx) => category(tx.kind, tx.category)?.label || tx.category;
@@ -216,8 +217,26 @@ const JOKES = ['Por que o pato não usa cartão de crédito? Porque ele prefere 
 const pickJoke = () => JOKES[Math.floor(Math.random() * JOKES.length)];
 
 /** Pergunta ao Patolino: tenta a IA; se não der, responde com o motor local. */
+/** Pedido de produto: busca opções com preço e devolve os cartões para o chat. */
+async function shopAnswer({ query, maxCents }) {
+  if (state.demo) return { text: 'Quack! Na demonstração eu não saio para procurar produtos. Na sua conta de verdade eu acho opções dentro do orçamento.', ai: false, noSrc: true };
+  const upTo = maxCents ? ` até ${money(maxCents)}` : '';
+  try {
+    const r = await api('/api/shop/search', { method: 'POST', body: { query, max: maxCents ? maxCents / 100 : undefined } });
+    const options = Array.isArray(r?.options) ? r.options : [];
+    if (options.length) {
+      return { text: `Quack! Achei ${options.length} opç${options.length > 1 ? 'ões' : 'ão'} de ${query}${upTo}. Preços vistos agora, confira na loja antes de comprar.`, ai: true, products: options, query, checkedAt: r.checkedAt || new Date().toISOString() };
+    }
+    return { text: `Não achei opções de ${query}${maxCents ? " dentro desse valor" : ""}.`, ai: false, noSrc: true };
+  } catch (err) {
+    return { text: err?.message || 'Não consegui buscar agora. Tente de novo em instantes.', ai: false, noSrc: true };
+  }
+}
+
 export async function askPato(history) {
   const last = history[history.length - 1]?.content || '';
+  const intent = parseShopIntent(last);
+  if (intent) return shopAnswer(intent);
   try {
     const r = await api('/api/patolino/chat', { method: 'POST', body: { messages: history, context: buildContext(), today: state.today, petName: petState(state).name } });
     if (r.ai && r.reply) return { text: r.reply, ai: true };

@@ -17,6 +17,7 @@ const ACCESSORIES = new Set(['nenhum', 'bone', 'laco', 'oculos', 'coroa', 'carto
 const PET_LEVEL_FOR = { nenhum: 0, bone: 1, laco: 1, oculos: 2, colar: 3, fone: 4, 'chapeu-praia': 5, cartola: 6, coroa: 8 };
 const CHALLENGE_KEYS = new Set(['cozinhar', 'marmita', 'caminhar', 'cafe-casa']);
 const BET_CRITERIA = new Set(['menos-gasto', 'mais-pontos']);
+const SHOP_CATEGORIES = new Set(['mercado', 'farmacia', 'hortifruti', 'casa', 'pet', 'presentes', 'outros']);
 
 function normalizeFun(d) {
   d.fun ||= {};
@@ -28,6 +29,7 @@ function normalizeFun(d) {
   f.notes ||= [];
   f.settlements ||= [];
   f.wishes ||= [];
+  f.shopping ||= { items: [] };
   // divisão do casal: % que cada um banca nos gastos do casal (padrão 50/50)
   if (!f.split || typeof f.split !== 'object') f.split = { mode: 'igual', share: {} };
   f.reminders ||= { daysBefore: 2 };
@@ -244,6 +246,47 @@ async function funRoutes({ method, path, body }, email, HttpError, todayISO) {
     }
     if (method === 'DELETE') { f.wishes = f.wishes.filter((x) => x.id !== w.id); return done(); }
   }
+  // ---- lista de compras ----
+  const shopCat = (c) => {
+    if (c === undefined || c === null || c === '') return 'mercado';
+    if (!SHOP_CATEGORIES.has(c)) throw new HttpError(400, 'Categoria da lista de compras inválida.');
+    return c;
+  };
+  const shopQty = (q) => v.str(q, 'quantidade', { max: 12 });
+  const shop = f.shopping;
+  if (method === 'POST' && path === '/api/fun/shop') {
+    if (shop.items.length >= 300) throw new HttpError(400, 'A lista de compras está cheia. Apague alguns itens antigos.');
+    const item = {
+      id: store.id('shop'), name: text(body.name, 'item', 60), category: shopCat(body.category), qty: shopQty(body.qty),
+      priceCents: body.price ? money(body.price, 'preço') : null, url: wishUrl(body.url),
+      done: false, by: email, createdAt: now(), boughtAt: null,
+    };
+    shop.items.unshift(item);
+    return done({ item });
+  }
+  if (method === 'POST' && path === '/api/fun/shop/clear-done') {
+    const cat = body.category === undefined || body.category === null || body.category === '' ? null : shopCat(body.category);
+    shop.items = shop.items.filter((x) => !(x.done && (!cat || x.category === cat)));
+    return done();
+  }
+  if ((m = path.match(/^\/api\/fun\/shop\/([\w-]+)$/))) {
+    const item = shop.items.find((x) => x.id === m[1]);
+    if (!item) throw new HttpError(404, 'Item não encontrado.');
+    if (method === 'PUT') {
+      if (body.name !== undefined) item.name = text(body.name, 'item', 60);
+      if (body.category !== undefined) item.category = shopCat(body.category);
+      if (body.qty !== undefined) item.qty = shopQty(body.qty);
+      if (body.price !== undefined) item.priceCents = body.price ? money(body.price, 'preço') : null;
+      if (body.url !== undefined) item.url = wishUrl(body.url);
+      if (body.done !== undefined) {
+        item.done = !!body.done;
+        item.boughtAt = item.done ? todayISO() : null;
+      }
+      return done({ item });
+    }
+    if (method === 'DELETE') { shop.items = shop.items.filter((x) => x.id !== item.id); return done(); }
+  }
+
   // transforma o desejo em cofrinho (juntar dinheiro para ele)
   if ((m = path.match(/^\/api\/fun\/wishes\/([\w-]+)\/jar$/)) && method === 'POST') {
     const w = f.wishes.find((x) => x.id === m[1]);
