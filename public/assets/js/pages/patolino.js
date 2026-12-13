@@ -1,7 +1,7 @@
 // App do Patolino: o pato do casal, com brincadeiras animadas, chat e guarda-roupa.
 import { mountPage } from '../shell.js';
 import { state, funApi, we } from '../store.js';
-import { esc } from '../fmt.js';
+import { esc, money, dateShort, localDate, localTime } from '../fmt.js';
 import { $, toast, toastError, confetti, sound } from '../ui.js';
 import { petState } from '../fun.js';
 import { duckSvg, DUCK_COLORS, ITEMS, SLOTS, PALETTE, isUnlocked, needLabel, countUnlocked } from '../pet.js';
@@ -9,6 +9,7 @@ import { createPato, ACTIONS } from '../patoanim.js';
 import { askPato } from '../patochat.js';
 import { gi } from '../glyphs.js';
 import { casinhaHtml, bindCasinha } from '../casinha.js';
+import { addToShopList, SHOP_CATS } from '../shop.js';
 
 const COLORABLE = {
   head: ['bone', 'laco', 'gorro', 'chapeu-festa', 'orelhas-gato', 'fone', 'chapeu-praia', 'capacete', 'mago', 'cartola'],
@@ -17,7 +18,7 @@ const COLORABLE = {
 };
 const MOOD = { feliz: ['face-blush', 'Feliz'], radiante: ['face-star', 'Radiante'], festa: ['face-party', 'Em festa'], preocupado: ['face-worried', 'Preocupado'], triste: ['face-sad', 'Tristinho'], sono: ['face-sleep', 'Com sono'] };
 const SLOT_ICON = { color: 'palette', head: 'top-hat', face: 'glasses', neck: 'bow', body: 'shirt', hand: 'balloon', bg: 'sunrise' };
-const SUGGEST = ['Quanto gastamos este mês?', 'Como está a fatura do Itaú?', 'Quais contas vencem?', 'Onde dá pra economizar?', 'Dá pra comprar algo de R$ 300?', 'Quem está ganhando no placar?', 'Me conta uma piada'];
+const SUGGEST = ['Quanto gastamos este mês?', 'Como está a fatura do Itaú?', 'Quais contas vencem?', 'Onde dá pra economizar?', 'Dá pra comprar algo de R$ 300?', 'Quem está ganhando no placar?', 'Me vê um liquidificador até R$ 300', 'Me conta uma piada'];
 
 let draft = null, saved = null;
 let tab = 'head';
@@ -26,7 +27,7 @@ let action = 'dancar';
 let lastStyle = null;
 let busy = false;
 let pato = null;
-let chat = [];          // { role, content, ai }
+let chat = [];          // { role, content, ai, noSrc, products, query, checkedAt }
 let thinking = false;
 
 const list = (slot) => (slot === 'color' ? Object.entries(DUCK_COLORS).map(([k, c]) => [k, c.label, c.need]) : ITEMS[slot]);
@@ -57,7 +58,7 @@ function chatHtml() {
   const p = petState(state);
   return `<div class="pc-log" id="pc-log" aria-live="polite">
       <div class="pc-msg pato"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble">Quack! Eu sou o ${esc(p.name)}. Sei tudo dos lançamentos de vocês: gastos, cartões, contas, metas e cofrinhos. Pergunta aí!</div></div>
-      ${chat.map(msgHtml).join('')}
+      ${chat.map((m, i) => msgHtml(m, i)).join('')}
       ${thinking ? `<div class="pc-msg pato typing"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble"><i></i><i></i><i></i></div></div>` : ''}
     </div>
     <div class="pc-suggest">${SUGGEST.map((s) => `<button type="button" class="pc-sug" data-ask="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -77,10 +78,28 @@ function fmtAnswer(text) {
   }
   return html + (inList ? '</ul>' : '');
 }
-function msgHtml(m) {
+function prodCard(p, mi, pi) {
+  const url = /^https?:\/\//i.test(p.url || '') ? p.url : '';
+  return `<div class="pc-prod" data-prod="${mi}-${pi}">
+    <b class="pc-prod-name">${esc(p.name)}</b>
+    <div class="pc-prod-line"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : ''}</div>
+    ${p.note ? `<p class="pc-prod-note">${esc(p.note)}</p>` : ''}
+    <div class="pc-prod-acts">
+      ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Abrir ${esc(p.name)} na loja">Abrir</a>` : ''}
+      <button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>
+    </div>
+    <div class="pc-prod-pick" hidden role="group" aria-label="Categoria na lista de compras">${SHOP_CATS.map(([k, e, l]) => `<button type="button" class="pc-prod-cat ${k === 'casa' ? 'on' : ''}" data-padd="${k}">${e} ${esc(l)}</button>`).join('')}</div>
+  </div>`;
+}
+function prodsHtml(m, mi) {
+  if (!m.products?.length) return '';
+  const when = m.checkedAt ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
+  return `<div class="pc-prods">${m.products.map((p, pi) => prodCard(p, mi, pi)).join('')}</div>${when ? `<small class="pc-src">preços vistos em ${esc(when)}</small>` : ''}`;
+}
+function msgHtml(m, mi) {
   if (m.role === 'user') return `<div class="pc-msg me"><div class="pc-bubble">${esc(m.content)}</div></div>`;
   const p = petState(state);
-  return `<div class="pc-msg pato"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble">${fmtAnswer(m.content)}${m.ai === false ? '<small class="pc-src">resposta do modo offline</small>' : ''}</div></div>`;
+  return `<div class="pc-msg pato"><span class="pc-av">${duckSvg('feliz', p.outfit, { size: 34 })}</span><div class="pc-bubble">${fmtAnswer(m.content)}${prodsHtml(m, mi)}${m.ai === false && !m.noSrc ? '<small class="pc-src">resposta do modo offline</small>' : ''}</div></div>`;
 }
 
 function wardHtml(ctx, lv, cnt) {
@@ -213,7 +232,7 @@ async function send(el, text) {
   const res = await askPato(chat.map(({ role, content }) => ({ role, content })));
   thinking = false;
   pato?.setTalking(false);
-  chat.push({ role: 'assistant', content: res.text, ai: res.ai });
+  chat.push({ role: 'assistant', content: res.text, ai: res.ai, noSrc: res.noSrc, products: res.products, query: res.query, checkedAt: res.checkedAt });
   if (chat.length > 30) chat = chat.slice(-30);
   rerenderPanel(el, 'chat');
   // revela a resposta aos poucos
@@ -252,6 +271,25 @@ mountPage({
       if (ac) { action = ac.dataset.action; showDuck(el); lastStyle = pato?.play(action) ?? null; rerenderPanel(el, 'brincar'); return; }
       const st = e.target.closest('[data-style]');
       if (st) { const i = st.dataset.style === 'rnd' ? null : Number(st.dataset.style); showDuck(el); lastStyle = pato?.play(action, i) ?? null; rerenderPanel(el, 'brincar'); return; }
+      const po = e.target.closest('[data-padd-open]');
+      if (po) {
+        const pick = po.closest('.pc-prod').querySelector('.pc-prod-pick');
+        pick.hidden = !pick.hidden;
+        po.setAttribute('aria-expanded', String(!pick.hidden));
+        return;
+      }
+      const pa = e.target.closest('[data-padd]');
+      if (pa) {
+        const [mi, pi] = pa.closest('.pc-prod').dataset.prod.split('-').map(Number);
+        const p = chat[mi]?.products?.[pi];
+        if (!p) return;
+        try {
+          await addToShopList({ name: p.name, category: pa.dataset.padd, priceCents: p.priceCents, url: p.url });
+          const pick = pa.closest('.pc-prod-pick'); pick.hidden = true;
+          toast('Adicionado à lista de compras', { emoji: '🛒', action: 'Ver lista', onAction: () => { location.href = '/app/metas#compras'; } });
+        } catch (err) { toastError(err); }
+        return;
+      }
       const ask = e.target.closest('[data-ask]');
       if (ask) return send(el, ask.dataset.ask);
       const t = e.target.closest('[data-tab]');
