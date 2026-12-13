@@ -220,18 +220,14 @@ const pickJoke = () => JOKES[Math.floor(Math.random() * JOKES.length)];
 /** Pedido de produto: busca opções com preço e devolve os cartões para o chat. */
 async function shopAnswer({ query, maxCents }) {
   if (state.demo) return { text: 'Quack! Na demonstração eu não saio para procurar produtos. Na sua conta de verdade eu acho opções dentro do orçamento.', ai: false, noSrc: true };
-  const upTo = maxCents ? ` até ${money(maxCents)}` : '';
   try {
     const r = await api('/api/shop/search', { method: 'POST', body: { query, max: maxCents ? maxCents / 100 : undefined } });
     const options = Array.isArray(r?.options) ? r.options : [];
-    if (options.length && r.fallback) {
-      const lim = maxCents ? ` o valor até ${money(maxCents)}` : ' o valor';
-      return { text: `Quack! Não achei preço exato agora, mas deixei a busca pronta nas lojas. Confere lá${lim}.`, ai: true, products: options, query, fallback: true, checkedAt: r.checkedAt || new Date().toISOString() };
-    }
     if (options.length) {
-      return { text: `Quack! Achei ${options.length} opç${options.length > 1 ? 'ões' : 'ão'} de ${query}${upTo}. Preços vistos agora, confira na loja antes de comprar.`, ai: true, products: options, query, checkedAt: r.checkedAt || new Date().toISOString() };
+      const lim = maxCents ? ` até ${money(maxCents)}` : '';
+      return { text: `Quack! Separei ${options.length} opç${options.length > 1 ? 'ões' : 'ão'} de ${query}${lim}, das melhores avaliadas e mais vendidas. Preços vistos agora, confere na loja antes de comprar.`, ai: true, products: options, query, checkedAt: r.checkedAt || new Date().toISOString() };
     }
-    return { text: `Não achei opções de ${query}${maxCents ? " dentro desse valor" : ""}.`, ai: false, noSrc: true };
+    return { text: `Quack! Não consegui achar o link direto de ${query} agora. Tenta de novo daqui a pouco?`, ai: false, noSrc: true };
   } catch (err) {
     return { text: err?.message || 'Não consegui buscar agora. Tente de novo em instantes.', ai: false, noSrc: true };
   }

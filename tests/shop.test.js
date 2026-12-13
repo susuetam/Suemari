@@ -14,7 +14,7 @@ delete process.env.VERCEL_OIDC_TOKEN;
 delete process.env.SUEMARI_DEMO;
 const store = require('../server/db');
 const { createServer } = require('../server');
-const { cleanOptions, cleanOptionsDetailed, searchLinks, searchProducts } = require('../server/shop-search');
+const { cleanOptions, cleanOptionsDetailed, rankOptions, cleanQuery, searchProducts } = require('../server/shop-search');
 
 let server, base, cookie = '';
 const SUE = 'sue@exemplo.com';
@@ -196,24 +196,72 @@ test('cleanOptionsDetailed: conta os motivos de descarte', () => {
   assert.equal(r.options.length, 1);
   assert.equal(r.over.length, 1);
   assert.equal(r.over[0].overMax, true);
-  assert.deepEqual(r.dropped, { semNomeOuUrl: 1, urlInvalida: 1, duplicada: 1, preco: 1, acimaMax: 1 });
+  assert.deepEqual(r.dropped, { semNomeOuUrl: 1, urlInvalida: 1, duplicada: 1, preco: 1, acimaMax: 1, busca: 0 });
   assert.equal(r.parsed, true);
   assert.equal(cleanOptionsDetailed('lixo').parsed, false);
 });
 
-test('searchLinks: links de busca nas lojas, com filtro de preço', () => {
-  const l = searchLinks('geladeira frost free', 500000);
-  assert.deepEqual(l.map((x) => x.store), ['Mercado Livre', 'Amazon', 'Magazine Luiza', 'Shopee']);
-  assert.equal(l[0].url, 'https://lista.mercadolivre.com.br/geladeira-frost-free_PriceRange_0-5000');
-  assert.equal(l[1].url, 'https://www.amazon.com.br/s?k=geladeira%20frost%20free&rh=p_36%3A-500000');
-  assert.equal(l[2].url, 'https://www.magazineluiza.com.br/busca/geladeira%20frost%20free/');
-  assert.equal(l[3].url, 'https://shopee.com.br/search?keyword=geladeira%20frost%20free');
-  for (const x of l) { assert.equal(x.kind, 'search'); assert.equal(x.priceCents, null); assert.equal(x.note, 'Abre a busca na loja'); }
-  assert.equal(l[0].name, 'Buscar geladeira frost free na Mercado Livre');
-  const sem = searchLinks('tv');
-  assert.equal(sem[0].url, 'https://lista.mercadolivre.com.br/tv');
-  assert.equal(sem[1].url, 'https://www.amazon.com.br/s?k=tv');
-  assert.deepEqual(searchLinks(''), []);
+test('rankOptions: nota e vendas vencem preço levemente maior; dentro do limite vem antes', () => {
+  const o = (name, priceCents, rating, sold, reviews = null) => ({ name, priceCents, rating, sold, reviews });
+  const r = rankOptions([o('barato', 380000, 3.5, null), o('melhor', 390000, 4.8, 5000), o('estourou', 450000, 5, 99999), o('sem preco', null, 5, 99999)], 400000);
+  assert.deepEqual(r.map((x) => x.name), ['melhor', 'barato', 'estourou', 'sem preco']);
+  const r2 = rankOptions([o('a', 100000, null, null), o('b', 100000, null, null, 800)], 400000);
+  assert.equal(r2[0].name, 'b', 'avaliações contam quando não há vendas');
+  assert.equal(rankOptions(Array.from({ length: 8 }, (_, i) => o('x' + i, 1000, 4, null)), null).length, 5);
+});
+
+test('cleanQuery: deixa só o produto', () => {
+  const casos = [
+    ['consegue ver um playstation 5', 'playstation 5'],
+    ['consegue ver um playstation 5 até 4000 reais', 'playstation 5'],
+    ['me vê link de liquidificador', 'liquidificador'],
+    ['Patolino, pode me ver um fone por até R$ 300', 'fone'],
+    ['dá pra achar uma geladeira até 3000 reais', 'geladeira'],
+    ['quero opções de cadeira de escritório', 'cadeira de escritório'],
+    ['preciso de uma airfryer', 'airfryer'],
+    ['me passa um link do notebook gamer até 4 mil', 'notebook gamer'],
+    ['playstation 5', 'playstation 5'],
+  ];
+  for (const [q, esperado] of casos) assert.equal(cleanQuery(q), esperado, q);
+});
+
+test('cleanOptions: rejeita páginas de busca/categoria e aceita páginas de produto', () => {
+  const ruins = [
+    'https://lista.mercadolivre.com.br/playstation-5', 'https://www.amazon.com.br/s?k=playstation+5',
+    'https://www.magazineluiza.com.br/busca/playstation/', 'https://shopee.com.br/search?keyword=ps5',
+    'https://www.loja.com.br/x?q=ps5', 'https://www.loja.com.br/categoria/games', 'https://www.loja.com.br/c/games/ps5',
+    'https://www.loja.com.br/lista/ps5',
+  ];
+  const bons = [
+    'https://produto.mercadolivre.com.br/MLB-123456-playstation-5-_JM', 'https://www.amazon.com.br/dp/B0ABCDE123',
+    'https://www.amazon.com.br/gp/product/B0ABCDE123', 'https://www.magazineluiza.com.br/playstation-5/p/237/ga/',
+    'https://www.americanas.com.br/produto/123/playstation-5', 'https://www.kabum.com.br/produto/1234/ps5',
+    'https://www.casasbahia.com.br/playstation-5/p/55', 'https://shopee.com.br/Playstation-5-i.123.456',
+  ];
+  assert.equal(cleanOptions({ options: ruins.map((url) => opt({ url })) }).length, 0);
+  assert.equal(cleanOptionsDetailed({ options: ruins.map((url) => opt({ url })) }).dropped.busca, ruins.length);
+  assert.equal(cleanOptions({ options: bons.map((url) => opt({ url })) }).length, 5);
+  assert.equal(cleanOptionsDetailed({ options: bons.map((url) => opt({ url })) }, { limit: 8 }).options.length, 8);
+});
+
+test('cleanOptions: recupera opções completas de um JSON cortado', () => {
+  const cortado = '{"options":[{"name":"Playstation 5 Slim","store":"Amazon","priceCents":399990,"url":"https://www.amazon.com.br/dp/B0XXXX","note":"x"},{"name":"Outro","store":"Mag';
+  const out = cleanOptions(cortado);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].priceCents, 399990);
+  assert.equal(cleanOptionsDetailed(cortado).parsed, false);
+  assert.deepEqual(cleanOptions('{"options":[{"name":"Playstation 5 Slim","store":"Amazon","priceCents":399990'), []);
+});
+
+test('cleanOptions: valida rating, reviews e sold', () => {
+  const [a] = cleanOptions({ options: [opt({ rating: 4.66, reviews: 1200, sold: 500 })] });
+  assert.equal(a.rating, 4.7); assert.equal(a.reviews, 1200); assert.equal(a.sold, 500);
+  const [b] = cleanOptions({ options: [opt({ rating: 7, reviews: -1, sold: 1.5 })] });
+  assert.deepEqual([b.rating, b.reviews, b.sold], [null, null, null]);
+  const [c] = cleanOptions({ options: [opt({ rating: '4,5', reviews: 200_000_000, sold: 'muitos' })] });
+  assert.deepEqual([c.rating, c.reviews, c.sold], [4.5, null, null]);
+  const [d] = cleanOptions({ options: [opt()] });
+  assert.deepEqual([d.rating, d.reviews, d.sold], [null, null, null]);
 });
 
 /** Roda searchProducts com o gateway e as lojas simulados (sem rede). */
@@ -242,8 +290,7 @@ test('busca: se nada cabe no limite, devolve as mais baratas marcadas overMax', 
   const { out } = await runSearch([J(opt({ priceCents: 50000, url: 'https://www.a.com.br/1' }), opt({ priceCents: 35000, url: 'https://www.a.com.br/2' }), opt({ priceCents: 40000, url: 'https://www.a.com.br/3' }), opt({ priceCents: 60000, url: 'https://www.a.com.br/4' }))], { maxCents: 30000 });
   assert.deepEqual(out.options.map((o) => o.priceCents), [35000, 40000, 50000]);
   assert.ok(out.options.every((o) => o.overMax === true));
-  assert.equal(out.fallback, undefined);
-});
+  });
 
 test('busca: se alguma cabe no limite, descarta as acima', async () => {
   const { out } = await runSearch([J(opt({ priceCents: 25000, url: 'https://www.a.com.br/1' }), opt({ priceCents: 35000, url: 'https://www.a.com.br/2' }))], { maxCents: 30000 });
@@ -264,9 +311,22 @@ test('busca: todos os links mortos (404) voltam como unverified', async () => {
   assert.equal(out.options[0].unverified, true);
 });
 
-test('busca: sem nenhuma opção, cai nos links de busca das lojas', async () => {
-  const { out } = await runSearch(['nada', '{"options":[]}'], { maxCents: 30000 });
-  assert.equal(out.fallback, true);
-  assert.equal(out.options.length, 4);
-  assert.ok(out.options.every((o) => o.kind === 'search' && o.priceCents === null));
+test('busca: sem nenhuma opção, devolve empty (sem links de busca)', async () => {
+  const { out, calls } = await runSearch(['nada', '{"options":[]}'], { maxCents: 30000 });
+  assert.equal(calls, 2);
+  assert.equal(out.empty, true);
+  assert.deepEqual(out.options, []);
+  assert.equal(out.fallback, undefined);
+});
+
+test('busca: links de busca devolvidos pela IA são descartados e o próximo modelo é tentado', async () => {
+  const { out, calls } = await runSearch([J(opt({ url: 'https://lista.mercadolivre.com.br/x' })), J(opt())]);
+  assert.equal(calls, 2);
+  assert.equal(out.options.length, 1);
+});
+
+test('busca: resposta cortada ainda aproveita as opções completas e ranqueia', async () => {
+  const cortado = '{"options":[' + JSON.stringify(opt({ name: 'A', url: 'https://www.a.com.br/p/1', priceCents: 39000, rating: 3.5 })) + ',' + JSON.stringify(opt({ name: 'B', url: 'https://www.a.com.br/p/2', priceCents: 39500, rating: 4.8, sold: 3000 })) + ',{"name":"C","sto';
+  const { out } = await runSearch([cortado], { maxCents: 40000 });
+  assert.deepEqual(out.options.map((o) => o.name), ['B', 'A']);
 });
