@@ -3595,6 +3595,9 @@ html[data-theme="dark"] .pc-prod-cat.on { background: var(--lime); color: var(--
 .pc-prod-meta .pc-prod-store { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-prod-meta .pc-prod-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-prod-head .pc-prod-price { flex: none; }
+.pc-prod-social { display: flex; flex-wrap: wrap; gap: .1rem .35rem; font-size: .76rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.pc-prod-social span:first-child:not([aria-hidden]) { color: #7a4b00; }
+html[data-theme="dark"] .pc-prod-social span:first-child:not([aria-hidden]) { color: var(--lime); }
 @media (max-width: 640px) {
   .pc-prod { gap: .3rem; padding: .55rem .65rem; }
   .pc-bubble:has(.pc-prods) { max-width: 100%; flex: 1; }

@@ -79,22 +79,35 @@ function fmtAnswer(text) {
   }
   return html + (inList ? '</ul>' : '');
 }
+const fmtNum = (n) => {
+  const f = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+  if (n >= 1e6) return `${f(n / 1e6)} mi`;
+  if (n >= 1000) return `${f(n / 1000)} mil`;
+  return String(n);
+};
+function socialLine(p) {
+  const parts = [];
+  if (typeof p.rating === 'number') parts.push(`★ ${String(p.rating).replace('.', ',')}`);
+  if (Number.isInteger(p.reviews) && p.reviews > 0) parts.push(`${fmtNum(p.reviews)} ${p.reviews === 1 ? 'avaliação' : 'avaliações'}`);
+  if (Number.isInteger(p.sold) && p.sold > 0) parts.push(`+${fmtNum(p.sold)} vendidos`);
+  return parts.length ? `<div class="pc-prod-social">${parts.map((x) => `<span>${esc(x)}</span>`).join('<span aria-hidden="true">·</span>')}</div>` : '';
+}
 function prodCard(p, mi, pi) {
   const url = /^https?:\/\//i.test(p.url || '') ? p.url : '';
-  const search = p.kind === 'search';
   return `<div class="pc-prod" data-prod="${mi}-${pi}">
     <div class="pc-prod-head"><b class="pc-prod-name">${esc(p.name)}</b>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : '<span class="pc-prod-noprice small muted">ver preço na loja</span>'}</div>
     <div class="pc-prod-meta"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.overMax ? '<span class="pc-prod-over">acima do limite</span>' : ''}${p.note ? `<span aria-hidden="true">·</span><span class="pc-prod-note">${esc(p.note)}</span>` : ''}</div>
+    ${socialLine(p)}
     <div class="pc-prod-acts">
-      ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="${search ? 'Abrir busca' : 'Abrir'} ${esc(p.name)} na loja">${search ? 'Abrir busca' : 'Abrir'}</a>` : ''}
-      ${search ? '' : `<button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>`}
+      ${url ? `<a class="btn btn-soft btn-sm" href="${esc(url)}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Ver produto ${esc(p.name)} na loja">Ver produto</a>` : ''}
+      <button type="button" class="btn btn-lime btn-sm" data-padd-open aria-expanded="false" aria-label="Adicionar ${esc(p.name)} à lista de compras">＋ Lista</button>
     </div>
-    ${search ? '' : `<div class="pc-prod-pick" hidden role="group" aria-label="Categoria na lista de compras">${SHOP_CATS.map(([k, e, l]) => `<button type="button" class="pc-prod-cat ${k === 'casa' ? 'on' : ''}" data-padd="${k}">${e} ${esc(l)}</button>`).join('')}</div>`}
+    <div class="pc-prod-pick" hidden role="group" aria-label="Categoria na lista de compras">${SHOP_CATS.map(([k, e, l]) => `<button type="button" class="pc-prod-cat ${k === 'casa' ? 'on' : ''}" data-padd="${k}">${e} ${esc(l)}</button>`).join('')}</div>
   </div>`;
 }
 function prodsHtml(m, mi) {
   if (!m.products?.length) return '';
-  const when = m.checkedAt && !m.fallback ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
+  const when = m.checkedAt ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
   return `<div class="pc-prods">${m.products.map((p, pi) => prodCard(p, mi, pi)).join('')}</div>${when ? `<small class="pc-src">preços vistos em ${esc(when)}</small>` : ''}`;
 }
 function msgHtml(m, mi) {
@@ -234,7 +247,7 @@ async function send(el, text) {
   const res = await askPato(chat.map(({ role, content }) => ({ role, content })));
   thinking = false;
   pato?.setTalking(false);
-  chat.push({ role: 'assistant', content: res.text, ai: res.ai, noSrc: res.noSrc, products: res.products, query: res.query, fallback: res.fallback, checkedAt: res.checkedAt });
+  chat.push({ role: 'assistant', content: res.text, ai: res.ai, noSrc: res.noSrc, products: res.products, query: res.query, checkedAt: res.checkedAt });
   if (chat.length > 30) chat = chat.slice(-30);
   rerenderPanel(el, 'chat');
   // revela a resposta aos poucos

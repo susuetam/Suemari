@@ -31,6 +31,10 @@ const POSITIVOS = [
   ['pesquise um monitor até 900', 'monitor', 90000],
   ['me ajuda a achar uma chaleira até 100', 'chaleira', 10000],
   ['onde comprar um micro-ondas até 700', 'micro-ondas', 70000],
+  ['consegue ver um playstation 5 até 4000 reais', 'playstation 5', 400000],
+  ['consegue achar uma airfryer até 400', 'airfryer', 40000],
+  ['pode me ver um fone até 150', 'fone', 15000],
+  ['dá pra achar uma geladeira até 3000 reais', 'geladeira', 300000],
 ];
 const NEGATIVOS = [
   'Dá pra comprar algo de R$ 300?',
