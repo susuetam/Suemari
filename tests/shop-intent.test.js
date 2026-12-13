@@ -22,6 +22,15 @@ const POSITIVOS = [
   ['me passa links de mochila até r$300', 'mochila', 30000],
   ['Patolino, opções de cadeira de escritório por 800 reais', 'cadeira de escritório', 80000],
   ['me da um ventilador por favor', 'ventilador', null],
+  ['uma geladeira até 5000', 'geladeira', 500000],
+  ['geladeira até R$ 5.000', 'geladeira', 500000],
+  ['um fone bluetooth por até 200', 'fone bluetooth', 20000],
+  ['tênis de corrida abaixo de 250', 'tênis de corrida', 25000],
+  ['uma cafeteira no máximo 300', 'cafeteira', 30000],
+  ['notebook gamer menos de 4000', 'notebook gamer', 400000],
+  ['pesquise um monitor até 900', 'monitor', 90000],
+  ['me ajuda a achar uma chaleira até 100', 'chaleira', 10000],
+  ['onde comprar um micro-ondas até 700', 'micro-ondas', 70000],
 ];
 const NEGATIVOS = [
   'Dá pra comprar algo de R$ 300?',
@@ -35,6 +44,16 @@ const NEGATIVOS = [
   'oi patolino',
   'quero saber minha meta do mês',
   'me dá um abraço',
+  'gastei até 5000',
+  'quanto sobrou até hoje',
+  'meta até 300',
+  'fatura até 300',
+  'conta de luz até 300',
+  'saldo até amanhã',
+  'dá pra comprar geladeira até 300',
+  'receita até 5000 no mês',
+  'até 300',
+  'uma geladeira muito grande e cara que eu queria comprar até 5000',
   '',
 ];
 

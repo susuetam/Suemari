@@ -3,6 +3,7 @@ import { state, funApi, we } from './store.js';
 import { esc, money, parseMoney } from './fmt.js';
 import { $, modal, toast, toastError, confirmDialog } from './ui.js';
 import { ICON } from './icons.js';
+import { enableDragScroll } from './dragscroll.js';
 
 export const SHOP_CATS = [
   ['mercado', '🛒', 'Mercado'], ['farmacia', '💊', 'Farmácia'], ['hortifruti', '🥬', 'Hortifrúti'],
@@ -30,6 +31,9 @@ function itemRow(it) {
     </div>
   </div>`;
 }
+
+/** Liga o arraste com o mouse nas fileiras de categorias (idempotente; chame depois de cada render). */
+export function bindShopChips(el) { el.querySelectorAll('.shop-chips').forEach(enableDragScroll); }
 
 export function shopSection() {
   const all = items();
@@ -112,7 +116,7 @@ export function bindShop(el) {
   });
   el.addEventListener('click', async (e) => {
     const chip = e.target.closest('[data-shop-cat]');
-    if (chip) { cat = chip.dataset.shopCat; el.querySelector('.shop-card').outerHTML = shopSection(); return; }
+    if (chip) { cat = chip.dataset.shopCat; el.querySelector('.shop-card').outerHTML = shopSection(); bindShopChips(el); return; }
     const ex = e.target.closest('[data-shop-ex]');
     if (ex) return add(el, ex.dataset.shopEx);
     if (e.target.closest('[data-shop-clear]')) {
