@@ -23,6 +23,7 @@ const NAV = [
   { key: 'cartoes', href: '/app/cartoes', ico: NAV_ICON.cartoes, label: 'Cartões' },
   { key: 'relatorios', href: '/app/relatorios', ico: NAV_ICON.relatorios, label: 'Relatórios' },
   { key: 'metas', href: '/app/metas', ico: NAV_ICON.metas, label: 'Metas' },
+  { key: 'compras', href: '/app/compras', ico: NAV_ICON.compras, label: 'Compras' },
   { key: 'placar', href: '/app/placar', ico: NAV_ICON.placar, label: 'Placar' },
   { key: 'patolino', href: '/app/patolino', ico: NAV_ICON.patolino, label: 'Patolino' },
   { key: 'novidades', href: '/app/novidades', ico: NAV_ICON.novidades, label: 'Novidades' },
@@ -80,6 +81,7 @@ function openMore() {
 }
 const MORE_HINT = {
   relatorios: 'Para onde foi o dinheiro',
+  compras: 'Lista de mercado e mais',
   placar: 'Pontos, nível e medalhas',
   patolino: 'Seu pato e o chat',
   novidades: 'O que mudou no app',
