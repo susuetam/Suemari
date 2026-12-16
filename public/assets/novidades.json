@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-16-3","date":"2026-12-16","kind":"novo","text":"Em Cartões, o resumo ganhou um card branco, a fatura aberta ocupa a largura toda quando está sozinha e as barras das próximas faturas ficaram finas."},
   {"id":"2026-12-16-1","date":"2026-12-16","kind":"novo","text":"Os cartões agora ficam numa carteira de couro: toque num cartão para ele sair do bolso e toque de novo para virar."},
   {"id":"2026-12-16-2","date":"2026-12-16","kind":"novo","text":"A página Cartões foi reorganizada: o cartão aparece inteiro em qualquer tela e limite, dados e ações ficam juntos num painel só."},
   {"id":"2026-12-13-3","date":"2026-12-13","kind":"correcao","text":"O Patolino agora entende melhor o pedido, traz o link direto do produto e escolhe as opções com melhor preço, avaliação e mais vendidas."},

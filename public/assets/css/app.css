@@ -3604,7 +3604,8 @@ html[data-theme="dark"] .wallet-pocket { box-shadow: 0 -14px 22px -10px rgba(0, 
 .cp3 > * { grid-column: 1 / -1; min-width: 0; }
 .cp-ctx { display: grid; grid-template-columns: subgrid; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--border); row-gap: 16px; }
 .cp-ctx .card-switch { grid-column: 1 / -1; justify-self: start; }
-.cp-all { grid-column: 1 / -1; display: grid; gap: 8px; }
+.cp-all { grid-column: 1 / -1; display: grid; gap: 12px; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 24px; }
+.cp-ctx { border-bottom: 0; padding-bottom: 0; }
 .cp-all-top { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
 .cp-all-name { font-weight: 800; font-size: .95rem; margin-right: auto; }
 .cp-all-val { display: inline-flex; align-items: baseline; gap: 8px; }
@@ -3639,10 +3640,9 @@ html[data-theme="dark"] .wallet-pocket { box-shadow: 0 -14px 22px -10px rgba(0, 
   .cp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
   .cp-body .wallet-hint { display: none; }
   .cp-body .wallet-wrap { width: min(300px, 84%); }
-  .cp-all-top .tag, .cp-all-val small, .cp-all .ct-legend { display: none; }
+  .cp-all { padding: 16px; }
   .cp-all-name { font-size: .9rem; }
   .cp-all-val b { font-size: 1.1rem; }
-  .cp-all { gap: 6px; }
   .main:has(.cp3) .topbar { margin-bottom: .8rem; }
   .main:has(.cp3) .topbar .sub { display: none; }
   .cp-zone { gap: 16px; }
@@ -3653,9 +3653,26 @@ html[data-theme="dark"] .wallet-pocket { box-shadow: 0 -14px 22px -10px rgba(0, 
 }
 @media (min-width: 1180px) {
   .cp-ctx .card-switch { grid-column: 1 / span 6; }
-  .cp-all { grid-column: 7 / -1; justify-self: end; width: min(100%, 520px); }
   .cp-body .wallet-wrap { grid-column: 1 / span 5; }
   .cp-body .cp-panel { grid-column: 6 / -1; }
   .cp-zone > .cp-s7 { grid-column: span 7; }
   .cp-zone > .cp-s5 { grid-column: span 5; }
 }
+@media (min-width: 900px) {
+  .cp-all { grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; column-gap: 32px; }
+  .cp-all-top { flex-wrap: nowrap; white-space: nowrap; }
+  .cp-all-name { margin-right: 4px; }
+  .cp-all .ct-foot { flex-wrap: nowrap; white-space: nowrap; gap: 20px; }
+}
+@media (min-width: 760px) {
+  .cp-zone > .inv-solo { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 32px; align-content: start; }
+  .inv-solo > * { grid-column: 1; }
+  .inv-solo > .inv-list { grid-column: 2; grid-row: 1 / span 6; align-self: start; }
+}
+
+/* Cartões: barras das próximas faturas finas e na cor de acento */
+.cp-zone .tl-bar { height: 6px; }
+.cp-zone .tl-bar i { background: var(--lime-deep); }
+/* Carteira: cartões de trás mostram só a tira de cor, sem texto cortado */
+.wcard .ca-brand, .wcard .ca-contactless { transition: opacity .2s; }
+.wcard:not(.active) .ca-brand, .wcard:not(.active) .ca-contactless { opacity: 0; }
