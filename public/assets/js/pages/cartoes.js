@@ -10,39 +10,49 @@ import { avatarHtml } from '../avatars.js';
 
 import { lookOf, cardArt, cardOwner, ownerAvatars } from '../cardart.js';
 import { ICON, checkBox } from '../icons.js';
+import { mountWallet, selectCard, focusCard } from '../wallet.js';
 
 let selected = (() => { try { return localStorage.getItem('suemari:card-sel') || 'itau'; } catch { return 'itau'; } })();
-let flipped = false;
 let openInvoice = null; // mês da fatura expandida na linha do tempo
 
 const shortDate = (d) => d.split('-').reverse().slice(0, 2).join('/');
 
-function cardFace(key, role) {
+// Rostos da carteira: a frente é o cartão vetorial; o verso mostra limite e datas (dados de cardUsage).
+function cardBack(key) {
   const look = lookOf(key);
   const c = state.cards[key];
   const u = cardUsage(state, key);
-  return `
-  <div class="ccard ${role}" data-card="${key}" tabindex="0" role="button"
-       aria-label="${role === 'active' ? `Cartão ${look.name}: toque para ${flipped ? 'ver a frente' : 'ver limite e datas'}` : `Mostrar cartão ${look.name}`}"
-       style="--glow:${look.glow}">
-    <div class="cc-inner ${role === 'active' && flipped ? 'flipped' : ''}">
-      <div class="cc-face cc-front">
-        ${cardArt(key)}
-        <span class="cc-glare"></span>
-        ${role === 'active' ? `<span class="cc-hint">${flipped ? '' : 'toque para virar'}</span>` : ''}
-      </div>
-      <div class="cc-face cc-back" style="background:${look.grad};--cc-ink:${look.ink}">
-        <div class="cc-stripe"></div>
-        <div class="cc-back-body">
-          <div class="cc-row"><span>Disponível</span><b class="cc-big">${c.limitCents ? money(u.available) : '—'}</b></div>
-          <div class="cc-meter"><i style="width:${Math.min(100, u.ratio * 100)}%"></i></div>
-          <div class="cc-row small"><span>Usado ${money(u.used)}</span><span>Limite ${c.limitCents ? money(c.limitCents) : 'não definido'}</span></div>
-          <div class="cc-row small cc-dates"><span>🔒 Fecha dia ${c.closingDay}</span><span>📅 Vence dia ${c.dueDay}</span></div>
-        </div>
-        <span class="cc-hint light">toque para voltar</span>
-      </div>
+  const avail = c.limitCents ? money(u.available) : '—';
+  return `<div class="wb-body" style="background:${look.grad};color:${look.ink}">
+    <div class="wb-stripe"></div>
+    <div class="wb-in">
+      <div><div class="wb-lab">Disponível</div><div class="wb-big"${c.limitCents ? ` data-roll="${esc(avail)}"` : ''}>${esc(avail)}</div></div>
+      <div class="wb-meter" role="img" aria-label="Uso do limite: ${Math.round(Math.min(1, u.ratio) * 100)}%" data-ratio="${(Math.min(1, Math.max(0, u.ratio)) * 100).toFixed(2)}"><i></i></div>
+      <div class="wb-row"><span>Usado</span><b>${money(u.used)}</b></div>
+      <div class="wb-row"><span>Limite</span><b>${c.limitCents ? money(c.limitCents) : 'não definido'}</b></div>
+      <div class="wb-dates"><div><small>Fecha</small>dia ${c.closingDay}</div><div><small>Vence</small>dia ${c.dueDay}</div></div>
     </div>
   </div>`;
+}
+
+const reducedMotion = () => document.documentElement.classList.contains('reduce-motion');
+
+function mountCarteira(el, keys) {
+  const stage = el.querySelector('#wallet');
+  if (!stage) return;
+  mountWallet(stage, {
+    keys,
+    selected,
+    faceHtml: (k) => cardArt(k),
+    backHtml: cardBack,
+    name: (k) => lookOf(k).name,
+    label: (k, st) => (st.active ? `Cartão ${lookOf(k).name}: toque para ${st.flipped ? 'ver a frente' : 'ver limite e datas'}` : `Mostrar cartão ${lookOf(k).name}`),
+    hintEl: el.querySelector('#wallet-hint'),
+    liveEl: el.querySelector('#wallet-live'),
+    reduced: reducedMotion,
+    onSelect: (k) => { navigator.vibrate?.(8); chooseCard(k); },
+    onFlip: () => navigator.vibrate?.(12),
+  });
 }
 
 function render(el) {
@@ -53,8 +63,6 @@ function render(el) {
     return;
   }
   if (!CARD_KEYS.includes(selected)) selected = CARD_KEYS[0];
-  const idx = CARD_KEYS.indexOf(selected);
-  const others = [1, 2].filter((d) => d < CARD_KEYS.length).map((d) => CARD_KEYS[(idx + d) % CARD_KEYS.length]);
   const c = state.cards[selected];
   const look = lookOf(selected);
   const u = cardUsage(state, selected);
@@ -72,6 +80,7 @@ function render(el) {
   const totLimit = both.reduce((s, x) => s + (x.c.limitCents || 0), 0);
   const totUsed = both.reduce((s, x) => s + x.u.used, 0);
 
+  const fk = document.activeElement?.closest?.('.wcard')?.dataset.card;
   el.innerHTML = `
   <div class="cards-top">
     <div class="card-switch" role="tablist" aria-label="Escolher cartão">
@@ -87,10 +96,10 @@ function render(el) {
   </div>
 
   <div class="cards-hero">
-    <div class="card-stage" id="stage" style="--glow:${look.glow}">
-      ${others[1] ? cardFace(others[1], 'behind b2') : ''}
-      ${others[0] ? cardFace(others[0], 'behind b1') : ''}
-      ${cardFace(selected, 'active')}
+    <div class="wallet-wrap" style="--glow:${look.glow}">
+      <div class="wallet" id="wallet" aria-label="Carteira de cartões"></div>
+      <p class="wallet-hint" id="wallet-hint">Toque de novo para virar. Arraste para baixo para guardar.</p>
+      <div class="sr-only" id="wallet-live" aria-live="polite"></div>
     </div>
 
     <div class="card-side">
@@ -144,7 +153,8 @@ function render(el) {
   </div>`;
 
   el.querySelectorAll('[data-count]').forEach((k) => { if (Number(k.dataset.count)) countUp(k, Number(k.dataset.count), money); });
-  bindTilt(el.querySelector('.ccard.active'));
+  mountCarteira(el, CARD_KEYS);
+  if (fk) focusCard(fk);
 }
 
 function itemLine(e) {
@@ -178,46 +188,15 @@ function invoiceCard(inv, title, daysToClose) {
   </div>`;
 }
 
-// ---------- interações do cartão: inclinar com o mouse, virar, trocar ----------
-function bindTilt(card) {
-  if (!card || document.documentElement.classList.contains('reduce-motion')) return;
-  const inner = card.querySelector('.cc-inner');
-  card.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    inner.style.setProperty('--ry', `${(x - 0.5) * 18}deg`);
-    inner.style.setProperty('--rx', `${(0.5 - y) * 14}deg`);
-    card.style.setProperty('--gx', `${x * 100}%`);
-    card.style.setProperty('--gy', `${y * 100}%`);
-  });
-  card.addEventListener('pointerleave', () => { inner.style.setProperty('--ry', '0deg'); inner.style.setProperty('--rx', '0deg'); });
-}
-
-function flip(el) {
-  flipped = !flipped;
-  const card = el.querySelector('.ccard.active');
-  card.querySelector('.cc-inner').classList.toggle('flipped', flipped);
-  card.querySelector('.cc-front .cc-hint').textContent = flipped ? '' : 'toque para virar';
-  card.classList.remove('tap'); void card.offsetWidth; card.classList.add('tap');
-  navigator.vibrate?.(12);
-}
-
-function pick(el, key) {
+// ---------- escolha do cartão ----------
+function chooseCard(key) {
   if (key === selected) return;
-  const stage = el.querySelector('#stage');
-  stage.querySelector(`.ccard[data-card="${key}"]`)?.classList.add('target');
-  stage.classList.add('shuffling');
-  navigator.vibrate?.(8);
-  setTimeout(() => {
-    selected = key;
-    flipped = false;
-    openInvoice = null;
-    try { localStorage.setItem('suemari:card-sel', key); } catch { /* ok */ }
-    render(el);
-    el.querySelector('#stage').classList.add('arrived');
-  }, 260);
+  selected = key;
+  openInvoice = null;
+  try { localStorage.setItem('suemari:card-sel', key); } catch { /* ok */ }
+  redraw?.();
 }
+let redraw = null;
 
 const BANK_COLORS = ['#820ad1', '#ec7000', '#11c76f', '#005ca9', '#cc092f', '#242424', '#ff7a00', '#00b1ea', '#c6f432', '#d4a017'];
 
@@ -430,16 +409,15 @@ mountPage({
   title: 'Cartões',
   sub: () => 'Limite, faturas e compras de cada cartão num lugar só.',
   render(el) {
+    redraw = () => render(el);
     render(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindTxActions(el);
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-import-fatura]')) { import('../importer.js').then((m) => m.openImporter()); return; }
-      const card = e.target.closest('.ccard');
-      if (card) return card.classList.contains('active') ? flip(el) : pick(el, card.dataset.card);
       const p = e.target.closest('[data-pick]');
-      if (p) return pick(el, p.dataset.pick);
+      if (p) { if (!selectCard(p.dataset.pick)) chooseCard(p.dataset.pick); return; }
       if (e.target.closest('[data-launch]')) return openTxForm({ kind: 'expense', preset: { paymentMethod: 'credito', card: selected } });
       if (e.target.closest('[data-settings]')) return openSettings();
       if (e.target.closest('[data-new-card]')) return openSettings(null);
@@ -451,10 +429,6 @@ mountPage({
       if (inv) { openInvoice = openInvoice === inv.dataset.inv ? null : inv.dataset.inv; return render(el); }
       const pay = e.target.closest('[data-pay-inv]');
       if (pay) togglePaidInvoice(pay.dataset.payInv, pay);
-    });
-    el.addEventListener('keydown', (e) => {
-      const card = e.target.closest?.('.ccard');
-      if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
     });
   },
 });
