@@ -68,7 +68,7 @@ export async function addToShopList({ name, category = 'casa', priceCents = null
   return funApi('/shop', 'POST', body);
 }
 
-function openEdit(it) {
+export function openEdit(it) {
   const { root, close } = modal({
     title: 'Editar item',
     size: 'sm',

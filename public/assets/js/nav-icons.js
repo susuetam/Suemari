@@ -58,6 +58,12 @@ export const NAV_ICON = {
     + '<path class="spark sp1" d="M18 2.8v4.4M15.8 5h4.4"/>'
     + '<path class="spark sp2" d="M20 12.2v2.6M18.7 13.5h2.6"/>'),
 
+  // carrinho de compras: cesto e alça, rodinhas no destaque
+  compras: svg('compras',
+    '<path class="cart" d="M3 4.5h2.4l2.1 10.5h9.9l2-7.9H6.2"/>'
+    + '<circle class="acc wheel w1" cx="9" cy="19" r="1.6"/>'
+    + '<circle class="acc wheel w2" cx="17" cy="19" r="1.6"/>'),
+
   // três sliders com bolinhas no destaque
   ajustes: svg('ajustes',
     '<path class="trk" d="M3 6h18M3 12h18M3 18h18"/>'
