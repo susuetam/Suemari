@@ -101,11 +101,12 @@ function render(el) {
       ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} <span class="cs-name">${esc(lookOf(k).short || lookOf(k).name)}</span>${isCouple() ? ownerAvatars(cardOwner(k), 'tab-av') : ''}</button>`).join('')}
       <button class="cs-add" data-new-card aria-label="Cadastrar cartão" title="Cadastrar cartão">＋</button>
     </div>
-    <div class="cp-all">
+  </div>
+
+  <div class="cp-all">
       <div class="cp-all-top"><span class="cp-all-name">Todos os cartões</span><span class="cp-all-val"><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)}` : 'usados'}</small></span>${totLimit ? `<b class="tag ${tone(totUsed / totLimit)}">${pct(totUsed / totLimit)} usado</b>` : ''}</div>
       ${totLimit ? `<div class="ct-bar" aria-hidden="true">${both.map((x) => `<i title="${esc(lookOf(x.k).name)}: ${money(x.u.used)}" style="width:${Math.min(100, (Math.max(0, x.u.used) / Math.max(totLimit, totUsed)) * 100)}%;background:${lookOf(x.k).grad}"></i>`).join('')}</div>
       <div class="ct-foot"><span class="ct-legend">${both.map((x) => `<span><i style="background:${lookOf(x.k).grad}"></i>${esc(lookOf(x.k).short || lookOf(x.k).name)}</span>`).join('')}</span><span>Livre <b class="num">${money(Math.max(0, totLimit - totUsed))}</b></span></div>` : ''}
-    </div>
   </div>
 
   <div class="cp-body">
@@ -140,7 +141,7 @@ function render(el) {
 
   <div class="cp-zone">
     ${showPrev ? invoiceCard(prev, 'Fatura anterior') : ''}
-    ${invoiceCard(open, 'Fatura aberta', daysToClose)}
+    ${invoiceCard(open, 'Fatura aberta', daysToClose, !showPrev)}
 
     <div class="card cp-s7">
       <div class="card-head"><h3>🔮 Próximas faturas</h3><span class="tag">toque para ver</span></div>
@@ -183,7 +184,7 @@ function itemLine(e) {
   return `<div class="inv-item"><span>${txIconHtml(t, category('expense', t.category).emoji)} ${esc(t.name)}${e.monthly ? ' <span class="tag lime">mensal</span>' : e.n > 1 ? ` <span class="tag">${e.inst}/${e.n}</span>` : ''}</span><b class="num">${money(e.cents)}</b></div>`;
 }
 
-function invoiceCard(inv, title, daysToClose) {
+function invoiceCard(inv, title, daysToClose, solo) {
   const status = {
     aberta: ['🟢', `Aberta · fecha ${daysToClose === 0 ? 'hoje' : daysToClose === 1 ? 'amanhã' : `em ${daysToClose} dias`}`, 'good'],
     fechada: ['🔒', `Fechada · vence ${dateLabel(inv.due)}`, 'warn'],
@@ -194,7 +195,7 @@ function invoiceCard(inv, title, daysToClose) {
     vazia: ['—', 'Sem gastos', ''],
   }[inv.status];
   return `
-  <div class="card invoice cp-s6 ${inv.status}">
+  <div class="card invoice cp-s6 ${solo ? 'inv-solo' : ''} ${inv.status}">
     <div class="card-head"><div><h3>💳 ${esc(title)} · ${esc(monthLabel(inv.ym))}</h3><span class="tag ${status[2]}">${status[0]} ${esc(status[1])}</span></div>
       <button class="paycheck inv-pay ${inv.paid ? 'on' : ''}" role="checkbox" aria-checked="${!!inv.paid}" data-pay-inv="${inv.ym}" ${inv.total || inv.paid ? '' : 'disabled'}>${checkBox(!!inv.paid)}<span>${inv.paid ? 'Fatura paga' : 'Paguei a fatura'}</span></button></div>
     <div class="inv-total"><b class="num">${money(inv.paid ? inv.total : inv.remaining)}</b><span class="muted small">${inv.advanced && !inv.paid ? `falta pagar de ${money(inv.total)} · ` : ''}fecha ${esc(shortDate(inv.closing))} · vence ${esc(shortDate(inv.due))}</span></div>
