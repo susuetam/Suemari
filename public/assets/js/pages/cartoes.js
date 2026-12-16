@@ -15,6 +15,18 @@ import { mountWallet, selectCard, focusCard } from '../wallet.js';
 let selected = (() => { try { return localStorage.getItem('suemari:card-sel') || 'itau'; } catch { return 'itau'; } })();
 let openInvoice = null; // mês da fatura expandida na linha do tempo
 
+// Ícones de traço fino da página (mesmo estilo do resto do app)
+const fi = (d) => `<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const FI = {
+  used: fi('<path d="M7 17L17 7M9 7h8v8"/>'),
+  limit: fi('<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/>'),
+  close: fi('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  due: fi('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+  plus: fi('<path d="M12 5v14M5 12h14"/>'),
+  zap: fi('<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>'),
+  gear: fi('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'),
+};
+
 const shortDate = (d) => d.split('-').reverse().slice(0, 2).join('/');
 
 // Rostos da carteira: a frente é o cartão vetorial; o verso mostra limite e datas (dados de cardUsage).
@@ -81,48 +93,56 @@ function render(el) {
   const totUsed = both.reduce((s, x) => s + x.u.used, 0);
 
   const fk = document.activeElement?.closest?.('.wcard')?.dataset.card;
+  const tone = (r) => (r >= .9 ? 'bad' : r >= .7 ? 'warn' : 'good');
   el.innerHTML = `
-  <div class="cards-top">
+  <div class="cp3">
+  <div class="cp-ctx">
     <div class="card-switch" role="tablist" aria-label="Escolher cartão">
       ${CARD_KEYS.map((k) => `<button role="tab" aria-selected="${k === selected}" class="${k === selected ? 'on' : ''}" data-pick="${k}">${cardArt(k, { mini: true })} <span class="cs-name">${esc(lookOf(k).short || lookOf(k).name)}</span>${isCouple() ? ownerAvatars(cardOwner(k), 'tab-av') : ''}</button>`).join('')}
       <button class="cs-add" data-new-card aria-label="Cadastrar cartão" title="Cadastrar cartão">＋</button>
     </div>
-    <div class="cards-total">
-      <div class="ct-head"><span>💳 Todos os cartões</span>${totLimit ? `<b class="tag ${totUsed / totLimit >= .9 ? 'bad' : totUsed / totLimit >= .7 ? 'warn' : 'good'}">${pct(totUsed / totLimit)} usado</b>` : ''}</div>
-      <div class="ct-val"><b class="num">${money(totUsed)}</b><small>${totLimit ? `usados de ${money(totLimit)}` : 'usados nos cartões'}</small></div>
+    <div class="cp-all">
+      <div class="cp-all-top"><span class="cp-all-name">Todos os cartões</span><span class="cp-all-val"><b class="num">${money(totUsed)}</b><small>${totLimit ? `de ${money(totLimit)}` : 'usados'}</small></span>${totLimit ? `<b class="tag ${tone(totUsed / totLimit)}">${pct(totUsed / totLimit)} usado</b>` : ''}</div>
       ${totLimit ? `<div class="ct-bar" aria-hidden="true">${both.map((x) => `<i title="${esc(lookOf(x.k).name)}: ${money(x.u.used)}" style="width:${Math.min(100, (Math.max(0, x.u.used) / Math.max(totLimit, totUsed)) * 100)}%;background:${lookOf(x.k).grad}"></i>`).join('')}</div>
       <div class="ct-foot"><span class="ct-legend">${both.map((x) => `<span><i style="background:${lookOf(x.k).grad}"></i>${esc(lookOf(x.k).short || lookOf(x.k).name)}</span>`).join('')}</span><span>Livre <b class="num">${money(Math.max(0, totLimit - totUsed))}</b></span></div>` : ''}
     </div>
   </div>
 
-  <div class="cards-hero">
+  <div class="cp-body">
     <div class="wallet-wrap" style="--glow:${look.glow}">
       <div class="wallet" id="wallet" aria-label="Carteira de cartões"></div>
       <p class="wallet-hint" id="wallet-hint">Toque de novo para virar. Arraste para baixo para guardar.</p>
       <div class="sr-only" id="wallet-live" aria-live="polite"></div>
     </div>
 
-    <div class="card-side">
-      <div class="limit-box">
-        <div class="lb-head"><span>Limite disponível · ${esc(look.name)}</span>${c.limitCents ? `<b class="tag ${u.ratio >= .9 ? 'bad' : u.ratio >= .7 ? 'warn' : 'good'}">${pct(u.ratio)} usado</b>` : ''}</div>
+    <section class="cp-panel" aria-label="Cartão ${esc(look.name)}">
+      <div class="cp-band limit-box">
+        <div class="lb-head"><span>Disponível</span>${c.limitCents ? `<b class="tag ${tone(u.ratio)}">${pct(u.ratio)} usado</b>` : ''}</div>
         <div class="lb-value num" data-count="${c.limitCents ? u.available : 0}">${c.limitCents ? money(u.available) : 'Defina o limite'}</div>
         <div class="lb-bar ${u.ratio >= .9 ? 'bad' : u.ratio >= .7 ? 'warn' : ''}"><i style="width:${Math.min(100, u.ratio * 100)}%"></i></div>
-        <div class="lb-foot"><span>Usado <b>${money(u.used)}</b></span><span>Limite <b>${c.limitCents ? money(c.limitCents) : '—'}</b></span></div>
       </div>
-      <div class="card-actions">
-        <button class="btn btn-lime btn-lg" data-launch>＋ Lançar gasto no ${esc(look.name)}</button>
-        <button class="btn btn-ghost btn-advance" data-advance>⚡ Adiantar fatura</button>
-        <button class="btn btn-ghost" data-settings>⚙️ Editar cartão</button>
+      <dl class="cp-band cp-facts">
+        <div><dt>${FI.used}Usado</dt><dd class="num">${money(u.used)}</dd></div>
+        <div><dt>${FI.limit}Limite</dt><dd class="num">${c.limitCents ? money(c.limitCents) : '—'}</dd></div>
+        <div><dt>${FI.close}Fecha</dt><dd>dia ${c.closingDay}</dd></div>
+        <div><dt>${FI.due}Vence</dt><dd>dia ${c.dueDay}</dd></div>
+      </dl>
+      <div class="cp-band cp-acts">
+        <div class="card-actions">
+          <button class="btn btn-lime btn-lg" data-launch>${FI.plus}Lançar gasto no ${esc(look.name)}</button>
+          <button class="btn btn-ghost btn-advance" data-advance>${FI.zap}Adiantar fatura</button>
+          <button class="btn btn-ghost" data-settings>${FI.gear}Editar cartão</button>
+        </div>
+        <p class="cp-note">Comprando hoje, a compra cai na fatura de <b>${shortDate(u.nextDue)}</b>.</p>
       </div>
-      <p class="tiny muted">🔒 Fecha todo dia <b>${c.closingDay}</b> · 📅 vence todo dia <b>${c.dueDay}</b> · comprando hoje, cai na fatura de <b>${shortDate(u.nextDue)}</b></p>
-    </div>
+    </section>
   </div>
 
-  <div class="grid cols-2" style="margin-top:1.2rem">
+  <div class="cp-zone">
     ${showPrev ? invoiceCard(prev, 'Fatura anterior') : ''}
     ${invoiceCard(open, 'Fatura aberta', daysToClose)}
 
-    <div class="card">
+    <div class="card cp-s7">
       <div class="card-head"><h3>🔮 Próximas faturas</h3><span class="tag">toque para ver</span></div>
       <div class="timeline">
         ${next.map((i) => `<button class="tl-row ${openInvoice === i.ym ? 'open' : ''}" data-inv="${i.ym}">
@@ -134,22 +154,23 @@ function render(el) {
       <p class="tiny muted" style="margin-top:.6rem">Parcelas e assinaturas já comprometidas em cada mês.</p>
     </div>
 
-    <div class="card">
+    <div class="card cp-s5">
       <div class="card-head"><h3>🧠 Dicas do ${esc(look.name)}</h3></div>
       <div class="insights">
         ${cardInsights(state, selected).map((i) => `<div class="insight ${i.tone}"><span>${i.emoji}</span><p>${i.cat ? esc(i.text).replace('__CAT__', `<b>${esc(category('expense', i.cat).label)}</b> (${money(i.cents)})`) : esc(i.text)}</p></div>`).join('')}
       </div>
     </div>
 
-    ${subs.length ? `<div class="card span-2">
+    ${subs.length ? `<div class="card cp-s12">
       <div class="card-head"><h3>🔁 Assinaturas no ${esc(look.name)}</h3><span class="tag">${money(subs.reduce((s, t) => s + monthCents(t, open.ym), 0))}/mês</span></div>
       ${subs.map((t) => `<div class="sub-row"><span>${txIconHtml(t, category('expense', t.category).emoji)} ${esc(t.name)}</span><span class="muted small">dia ${Number(t.cardDueDate.slice(8))}</span><b class="num">${money(monthCents(t, open.ym))}</b></div>`).join('')}
     </div>` : ''}
 
-    <div class="card span-2">
+    <div class="card cp-s12">
       <div class="card-head"><h3>🧾 Últimas compras no ${esc(look.name)}</h3><div class="row" style="gap:.5rem"><button type="button" class="btn btn-soft btn-sm" data-import-fatura>📥 Importar fatura</button><a href="/app/historico">Histórico →</a></div></div>
       <div class="tx-list">${recent.length ? txDayList(recent.map((t) => ({ tx: t, date: t.date }))) : emptyState('💳', 'Nenhuma compra neste cartão ainda', 'Use “Lançar gasto” para registrar a primeira.')}</div>
     </div>
+  </div>
   </div>`;
 
   el.querySelectorAll('[data-count]').forEach((k) => { if (Number(k.dataset.count)) countUp(k, Number(k.dataset.count), money); });
@@ -173,7 +194,7 @@ function invoiceCard(inv, title, daysToClose) {
     vazia: ['—', 'Sem gastos', ''],
   }[inv.status];
   return `
-  <div class="card invoice ${inv.status}">
+  <div class="card invoice cp-s6 ${inv.status}">
     <div class="card-head"><div><h3>💳 ${esc(title)} · ${esc(monthLabel(inv.ym))}</h3><span class="tag ${status[2]}">${status[0]} ${esc(status[1])}</span></div>
       <button class="paycheck inv-pay ${inv.paid ? 'on' : ''}" role="checkbox" aria-checked="${!!inv.paid}" data-pay-inv="${inv.ym}" ${inv.total || inv.paid ? '' : 'disabled'}>${checkBox(!!inv.paid)}<span>${inv.paid ? 'Fatura paga' : 'Paguei a fatura'}</span></button></div>
     <div class="inv-total"><b class="num">${money(inv.paid ? inv.total : inv.remaining)}</b><span class="muted small">${inv.advanced && !inv.paid ? `falta pagar de ${money(inv.total)} · ` : ''}fecha ${esc(shortDate(inv.closing))} · vence ${esc(shortDate(inv.due))}</span></div>

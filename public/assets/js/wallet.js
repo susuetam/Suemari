@@ -212,7 +212,7 @@ function layout() {
   const Wd = Math.max(240, W.stage.clientWidth || 320);
   const cw = Wd - 36, ch = cw / 1.586;
   const peek = Math.round(Math.min(ch * 0.19, (ch * 0.6) / W.N));
-  const P = Math.round(ch + 26), pocketH = Math.round(ch + 4);
+  const P = Math.round(ch + 26), pocketH = Math.round(ch * 0.55);
   W.L = { W: Wd, cw, ch, peek, P, pocketH, H: P + pocketH };
   W.stage.style.height = W.L.H + 'px';
   W.pocket.style.height = pocketH + 'px';
