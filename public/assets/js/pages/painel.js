@@ -1,7 +1,7 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
 import { state, partner, category, method, ownerInfo, createTxBulk, currentMonth, isCouple, bulkTx } from '../store.js';
-import { monthEntries, budgetDate, cardSplit, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
+import { whenKey, monthEntries, budgetDate, cardSplit, totals, sumBy, scoreboard, streak, goalStatus, monthBills, fixedToCopy, level } from '../domain.js';
 import { esc, money, pct, parseMoney, monthName, addMonths, ymOf, sameDayIn, dayNum, monShort, dateLabel } from '../fmt.js';
 import { $, countUp, emptyState, toast, toastError, confetti, confirmDialog } from '../ui.js';
 import { txDayList, txRow, bindTxActions, togglePay } from '../txrow.js';
@@ -221,7 +221,8 @@ let recentTab = 'tudo';
 const SORTS = [['hoje', 'Hoje primeiro'], ['recentes', 'Data: mais nova'], ['antigos', 'Data: mais antiga'], ['valor', 'Maior valor'], ['nome', 'Nome (A → Z)'], ['categoria', 'Por categoria'], ['vencimento', 'Vencimento mais próximo']];
 const FLAT_SORTS = ['valor', 'nome', 'categoria', 'vencimento']; // sem separar por dia
 let recentSort = (() => { try { const v = localStorage.getItem('suemari:psort'); return SORTS.some(([k]) => k === v) ? v : 'hoje'; } catch { return 'hoje'; } })();
-const byNew = (a, b) => b.date.localeCompare(a.date) || b.tx.createdAt.localeCompare(a.tx.createdAt);
+// Ordena pelo horário do gasto (data + hora informada); só no empate total vale quem foi lançado por último.
+const byNew = (a, b) => whenKey(b.date, b.tx).localeCompare(whenKey(a.date, a.tx)) || String(b.tx.createdAt).localeCompare(String(a.tx.createdAt));
 function sortEntries(list) {
   const today = state.today;
   const xs = list.map((e) => ({ ...e, date: budgetDate(e) }));
@@ -232,7 +233,7 @@ function sortEntries(list) {
   if (recentSort === 'categoria') return xs.sort((a, b) => category(a.tx.kind, a.tx.category).label.localeCompare(category(b.tx.kind, b.tx.category).label, 'pt-BR') || b.cents - a.cents || byNew(a, b));
   if (recentSort === 'vencimento') return xs.sort((a, b) => (a.tx.dueDate || '9999').localeCompare(b.tx.dueDate || '9999') || byNew(a, b));
   const past = xs.filter((e) => e.date <= today).sort(byNew);
-  const next = xs.filter((e) => e.date > today).sort((a, b) => a.date.localeCompare(b.date) || b.tx.createdAt.localeCompare(a.tx.createdAt));
+  const next = xs.filter((e) => e.date > today).sort((a, b) => whenKey(a.date, a.tx).localeCompare(whenKey(b.date, b.tx)) || String(b.tx.createdAt).localeCompare(String(a.tx.createdAt))); // futuros: do mais perto ao mais longe (data e hora crescentes)
   return [...past, ...next];
 }
 const sortSelect = () => `<label class="sort-pick"><span class="sr-only">Ordenar lançamentos</span>

@@ -589,3 +589,12 @@ export function cardInsights(state, key) {
   if (subs.length) out.push({ emoji: '🔁', tone: 'info', text: `${subs.length} ${subs.length === 1 ? 'assinatura mensal' : 'assinaturas mensais'} neste cartão somando ${(subs.reduce((s, t) => s + t.amountCents, 0) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}/mês.` });
   return out;
 }
+
+/** Horário do gasto (HH:MM): o informado no formulário ou, nos antigos, a hora local em que foi lançado. */
+export const txClock = (tx) => {
+  if (tx.time) return tx.time;
+  const d = new Date(tx.createdAt);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+/** Chave comparável "AAAA-MM-DD HH:MM" (data efetiva + horário do gasto). */
+export const whenKey = (date, tx) => `${date} ${txClock(tx)}`;

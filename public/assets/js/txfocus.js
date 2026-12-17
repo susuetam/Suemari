@@ -1,7 +1,7 @@
 // Modo foco: tocar num lançamento põe o card em foco, o fundo fica desfocado e aparecem os detalhes.
 import { state, category, method, onChange } from './store.js';
 import { esc, money, dateLabel, monthLabel, addMonths } from './fmt.js';
-import { isMonthly, entriesFor, occurrence, monthEntries } from './domain.js';
+import { whenKey, isMonthly, entriesFor, occurrence, monthEntries } from './domain.js';
 import { mkey } from './merchants.js';
 import { avatarHtml } from './avatars.js';
 import { txRow, bindTxActions, txTime } from './txrow.js';
@@ -77,7 +77,7 @@ function insights(tx, entry) {
     if (catSum > cents && cat.length > 1) tile(pct(cents / catSum), `de ${esc(category('expense', tx.category).label)} em ${mon}`, cents / catSum);
     if (tx.merchant) {
       const k = mkey(tx.merchant);
-      const here = all.filter((e) => e.tx.merchant && mkey(e.tx.merchant) === k).sort((a, b) => (a.date + a.tx.createdAt).localeCompare(b.date + b.tx.createdAt));
+      const here = all.filter((e) => e.tx.merchant && mkey(e.tx.merchant) === k).sort((a, b) => whenKey(a.date, a.tx).localeCompare(whenKey(b.date, b.tx)) || a.tx.createdAt.localeCompare(b.tx.createdAt));
       if (here.length > 1) {
         const pos = here.findIndex((e) => e.tx.id === tx.id) + 1;
         tile(`${pos}ª vez`, `em ${esc(tx.merchant)} no mês · ${money(here.reduce((s, e) => s + e.cents, 0))} no total`);

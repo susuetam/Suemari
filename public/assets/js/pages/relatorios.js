@@ -1,7 +1,7 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
 import { state, category, method, ownerInfo, we, isCouple } from '../store.js';
-import { monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } from '../domain.js';
+import { whenKey, monthEntries, totals, sumBy, allEntries, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthName, monthShort, monthLabel, addMonths } from '../fmt.js';
 import { hbars, splitBar, groupedBars } from '../charts.js';
 import { txRow } from '../txrow.js';
@@ -31,7 +31,7 @@ function story(month, t, prev, cats, prevCats) {
 function openCategory(key, month) {
   const cat = category('expense', key);
   const inCat = (m) => monthEntries(state, m).filter((e) => e.tx.kind === 'expense' && e.tx.category === key);
-  const list = inCat(month).sort((a, b) => String(b.date || b.tx.date).localeCompare(String(a.date || a.tx.date)) || b.cents - a.cents);
+  const list = inCat(month).sort((a, b) => whenKey(b.date || b.tx.date, b.tx).localeCompare(whenKey(a.date || a.tx.date, a.tx)) || b.cents - a.cents);
   const total = list.reduce((s, e) => s + e.cents, 0);
   const monthExp = totals(monthEntries(state, month)).expense;
   const prevTotal = inCat(addMonths(month, -1)).reduce((s, e) => s + e.cents, 0);

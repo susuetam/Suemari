@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-17-1","date":"2026-12-17","kind":"novo","text":"Os lançamentos agora seguem o horário do gasto: se você lançar depois algo de mais cedo, ele fica na ordem certa."},
   {"id":"2026-12-16-6","date":"2026-12-16","kind":"novo","text":"O menu do topo da página inicial agora se ajusta a qualquer tamanho de janela, sem quebrar o texto nem desalinhar os itens."},
   {"id":"2026-12-16-5","date":"2026-12-16","kind":"novo","text":"Ajustei o início da página inicial: o botão ficou mais limpo e o texto de apresentação quebra as linhas de forma mais equilibrada."},
   {"id":"2026-12-16-4","date":"2026-12-16","kind":"novo","text":"Nova página Compras: a lista de compras agora tem um quadro por categoria, com cards que reagem ao toque e itens que deslizam quando você marca."},
