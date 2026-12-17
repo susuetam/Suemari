@@ -4,17 +4,13 @@ import { brandIcon, txIconHtml, merchantBrand, BRAND_NOTE } from './brands.js';
 import { esc, money, dateLabel, dayNum, monthShort, monthLabel, ymOf, addMonths, addDays } from './fmt.js';
 import { toast, toastError, confirmDialog, pointsPop, confetti, modal, sound, settleFixed } from './ui.js';
 import { openTxForm } from './txform.js';
-import { monthlyStartYm, occurrence, isMonthly, entriesFor, monthBills } from './domain.js';
+import { txClock, monthlyStartYm, occurrence, isMonthly, entriesFor, monthBills } from './domain.js';
 import { avatarHtml, avatarText } from './avatars.js';
 import { ICON, checkBox } from './icons.js';
 import { peekSlider, setRowRenderer } from './peek.js';
 
 /** Horário do gasto: o informado no formulário ou, nos antigos, a hora em que foi lançado. */
-export function txTime(tx) {
-  if (tx.time) return tx.time;
-  const d = new Date(tx.createdAt);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+export const txTime = txClock;
 
 const REACTIONS = ['😂', '❤️', '🤨', '😱', '👏', '🙄', '🤔 precisava?'];
 

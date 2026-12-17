@@ -1,6 +1,6 @@
 // Detalhe dos cards Receitas e Despesas do Painel: tocar no card abre uma janela com tudo destrinchado.
 import { state, category, method, ownerInfo, isCouple } from './store.js';
-import { monthEntries, totals, sumBy, budgetDate, isMonthly, monthBills, cardSplit } from './domain.js';
+import { whenKey, monthEntries, totals, sumBy, budgetDate, isMonthly, monthBills, cardSplit } from './domain.js';
 import { esc, money, pct, monthName, monthShort, addMonths, ymOf, dateShort, daysInMonth } from './fmt.js';
 import { openTxForm } from './txform.js';
 import { modal } from './ui.js';
@@ -52,7 +52,7 @@ const stat = (emoji, label, value, note = '') => `<div class="kd-stat"><span ari
 
 // ---------------------------------------------------------------- Receitas
 export function openIncomeDetail(month) {
-  const list = monthEntries(state, month, 'income').sort((a, b) => budgetDate(a).localeCompare(budgetDate(b)));
+  const list = monthEntries(state, month, 'income').sort((a, b) => whenKey(budgetDate(a), a.tx).localeCompare(whenKey(budgetDate(b), b.tx)));
   const total = sum(list);
   const prev = totals(monthEntries(state, addMonths(month, -1))).income;
   const isCurrent = month === ymOf(state.today);
@@ -86,7 +86,7 @@ export function openIncomeDetail(month) {
 
 // ---------------------------------------------------------------- Despesas
 export function openExpenseDetail(month) {
-  const list = monthEntries(state, month, 'expense').sort((a, b) => budgetDate(a).localeCompare(budgetDate(b)));
+  const list = monthEntries(state, month, 'expense').sort((a, b) => whenKey(budgetDate(a), a.tx).localeCompare(whenKey(budgetDate(b), b.tx)));
   const total = sum(list);
   const prev = totals(monthEntries(state, addMonths(month, -1))).expense;
   const onCard = list.filter(isCard);

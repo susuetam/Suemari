@@ -1,7 +1,7 @@
 import { mountPage } from '../shell.js';
 import { txIconHtml } from '../brands.js';
 import { state, category, updateCard, createCard, deleteCard, payInvoice, addAdvance, removeAdvance, userBy, isCouple } from '../store.js';
-import { cardUsage, cardInvoices, cardInsights, cardInvoiceDue, cardKeys, monthlyActiveIn, monthCents } from '../domain.js';
+import { whenKey, cardUsage, cardInvoices, cardInsights, cardInvoiceDue, cardKeys, monthlyActiveIn, monthCents } from '../domain.js';
 import { esc, money, pct, monthLabel, monthShort, dateLabel, daysBetween, ymOf, addMonths, parseMoney, centsToInput } from '../fmt.js';
 import { $, modal, confirmDialog, toast, toastError, confetti, pointsPop, countUp, emptyState } from '../ui.js';
 import { txDayList, txRow, bindTxActions } from '../txrow.js';
@@ -86,7 +86,7 @@ function render(el) {
   const daysToClose = daysBetween(state.today, open.closing);
   const maxNext = Math.max(1, ...invs.slice(1).map((i) => i.total));
   const recent = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === selected)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+    .sort((a, b) => whenKey(b.date, b).localeCompare(whenKey(a.date, a)) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
   const subs = state.transactions.filter((t) => t.paymentMethod === 'credito' && t.card === selected && monthlyActiveIn(t, open.ym));
   const both = CARD_KEYS.map((k) => ({ k, u: cardUsage(state, k), c: state.cards[k] }));
   const totLimit = both.reduce((s, x) => s + (x.c.limitCents || 0), 0);
