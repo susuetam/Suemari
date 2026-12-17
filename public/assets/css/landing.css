@@ -935,3 +935,22 @@ html.reduce-motion .goo-l, html.reduce-motion .goo-l i, html.lp-still .goo-l, ht
   .lp .lp-nav .lp-link { padding-inline: .6rem; min-height: 44px; flex: none; }
   .lp .lp-nav .lp-btn.sm { padding-inline: 1rem; min-height: 44px; display: inline-flex; align-items: center; flex: none; }
 }
+
+/* Pílula do topo responsiva: o tamanho vem do conteúdo (antes o left:50% limitava a largura
+   a metade da janela e os itens quebravam de linha); nada quebra, tudo fica centralizado na vertical */
+.lp-nav { width: max-content; align-items: center; }
+.lp-nav nav { flex: none; min-width: 0; align-items: center; }
+.lp-nav nav a, .lp-nav .brand b, .lp-nav .lp-link, .lp-nav .lp-btn { white-space: nowrap; }
+.lp-nav .lp-link, .lp-nav .lp-btn { flex: none; }
+/* aperto gradual antes de o menu virar medalhão (≤760px) */
+@media (min-width: 761px) and (max-width: 980px) {
+  .lp-nav { gap: .3rem; padding-left: 1rem; }
+  .lp-nav .brand { margin-right: .3rem; }
+  .lp-nav nav a { font-size: .86rem; padding: .45rem .65rem; }
+  .lp-nav .lp-link { padding-inline: .6rem; }
+}
+/* telas bem estreitas: o medalhão, Entrar e convite cabem com folga */
+@media (max-width: 360px) {
+  .lp .lp-nav .lp-link { padding-inline: .45rem; font-size: .86rem; }
+  .lp .lp-nav .lp-btn.sm { padding-inline: .8rem; font-size: .86rem; }
+}
