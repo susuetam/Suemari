@@ -68,6 +68,8 @@
 .hero-copy { position: relative; z-index: 2; display: grid; justify-items: center; gap: 1.2rem; max-width: 880px; transform: translateY(calc(var(--p, 0) * -60px)); opacity: calc(1 - var(--p, 0) * 1.4); }
 .lp-hero h1 { font-size: clamp(2.7rem, 7.4vw, 5.8rem); font-weight: 900; }
 .hero-lead { font-size: clamp(1.02rem, 1.6vw, 1.22rem); color: var(--lp-muted); max-width: 36rem; line-height: 1.55; margin: 0; opacity: 0; transform: translateY(14px); transition: opacity .8s var(--out) .9s, transform .8s var(--out) .9s; }
+.lp .hero-lead { text-wrap: balance; }
+.lp .hero-lead .nb { white-space: nowrap; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; opacity: 0; transform: translateY(14px); transition: opacity .8s var(--out) 1.05s, transform .8s var(--out) 1.05s; }
 .lp-hero.in .hero-lead, .lp-hero.in .hero-cta { opacity: 1; transform: none; }
 
