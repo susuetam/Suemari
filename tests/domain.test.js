@@ -198,3 +198,12 @@ test('parseMoney: ponto de milhar sem vírgula', async () => {
   assert.equal(parseMoney('12'), 1200);
   assert.equal(parseMoney('1.234,5'), 123450);
 });
+
+test('podiumHeights', async () => {
+  const { podiumHeights } = await load();
+  assert.deepEqual(podiumHeights([0, 0]), [30, 30]);
+  assert.deepEqual(podiumHeights([10, 5]), [100, 50]);
+  assert.deepEqual(podiumHeights([10, 1]), [100, 30]);
+  assert.deepEqual(podiumHeights([4, 4]), [100, 100]);
+  assert.deepEqual(podiumHeights([-3, 6]), [30, 100]);
+});

@@ -598,3 +598,10 @@ export const txClock = (tx) => {
 };
 /** Chave comparável "AAAA-MM-DD HH:MM" (data efetiva + horário do gasto). */
 export const whenKey = (date, tx) => `${date} ${txClock(tx)}`;
+
+/** Alturas (%) do pódio: o maior vale 100; mínimo 30 para a barra sempre aparecer; tudo zero fica igual. */
+export function podiumHeights(values) {
+  const v = values.map((x) => Math.max(0, Number(x) || 0));
+  const max = Math.max(0, ...v);
+  return v.map((x) => (max <= 0 ? 30 : Math.max(30, Math.round((x / max) * 100))));
+}
