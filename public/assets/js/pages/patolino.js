@@ -9,6 +9,7 @@ import { createPato, ACTIONS } from '../patoanim.js';
 import { askPato } from '../patochat.js';
 import { gi } from '../glyphs.js';
 import { casinhaHtml, bindCasinha } from '../casinha.js';
+import { bindProdPile } from '../prodpile.js';
 import { addToShopList, SHOP_CATS } from '../shop.js';
 import { enableDragScroll } from '../dragscroll.js';
 
@@ -92,9 +93,9 @@ function socialLine(p) {
   if (Number.isInteger(p.sold) && p.sold > 0) parts.push(`+${fmtNum(p.sold)} vendidos`);
   return parts.length ? `<div class="pc-prod-social">${parts.map((x) => `<span>${esc(x)}</span>`).join('<span aria-hidden="true">·</span>')}</div>` : '';
 }
-function prodCard(p, mi, pi) {
+function prodCard(p, mi, pi, pile = false) {
   const url = /^https?:\/\//i.test(p.url || '') ? p.url : '';
-  return `<div class="pc-prod" data-prod="${mi}-${pi}">
+  return `<div class="pc-prod" data-prod="${mi}-${pi}"${pile ? ` data-pos="${pi}" data-i="${pi}" style="--pos:${pi}"` : ''}>
     <div class="pc-prod-head"><b class="pc-prod-name">${esc(p.name)}</b>${p.priceCents ? `<span class="pc-prod-price num">${money(p.priceCents)}</span>` : '<span class="pc-prod-noprice small muted">ver preço na loja</span>'}</div>
     <div class="pc-prod-meta"><span class="pc-prod-store">${esc(p.store || 'Loja')}</span>${p.overMax ? '<span class="pc-prod-over">acima do limite</span>' : ''}${p.note ? `<span aria-hidden="true">·</span><span class="pc-prod-note">${esc(p.note)}</span>` : ''}</div>
     ${socialLine(p)}
@@ -108,7 +109,12 @@ function prodCard(p, mi, pi) {
 function prodsHtml(m, mi) {
   if (!m.products?.length) return '';
   const when = m.checkedAt ? `${dateShort(localDate(m.checkedAt))} ${localTime(m.checkedAt)}` : '';
-  return `<div class="pc-prods">${m.products.map((p, pi) => prodCard(p, mi, pi)).join('')}</div>${when ? `<small class="pc-src">preços vistos em ${esc(when)}</small>` : ''}`;
+  const pile = m.products.length > 1;
+  const cards = m.products.map((p, pi) => prodCard(p, mi, pi, pile)).join('');
+  const list = pile
+    ? `<div class="pc-pile-wrap"><div class="pc-prods pile">${cards}</div><div class="pc-pile-nav"><span class="small muted" data-pile-count>1 de ${m.products.length}</span><button type="button" class="btn btn-soft btn-sm" data-pile-next>Próximo</button></div></div>`
+    : `<div class="pc-prods">${cards}</div>`;
+  return `${list}${when ? `<small class="pc-src">preços vistos em ${esc(when)}</small>` : ''}`;
 }
 function msgHtml(m, mi) {
   if (m.role === 'user') return `<div class="pc-msg me"><div class="pc-bubble">${esc(m.content)}</div></div>`;
@@ -270,6 +276,7 @@ mountPage({
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindCasinha(el);
+    bindProdPile(el);
     el.addEventListener('click', async (e) => {
       const poke = e.target.closest('[data-poke]');
       if (poke) return pato?.tap(e);
