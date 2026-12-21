@@ -222,6 +222,11 @@ textarea.input { resize: vertical; min-height: 76px; }
   width: min(640px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain; background: var(--paper);
   border-radius: 26px; box-shadow: var(--shadow-lg); animation: pop .24s var(--ease-out-soft);
 }
+/* celular: janelas com alça sobem como gaveta, com uma mola leve */
+@media (max-width: 560px) {
+  .modal.can-drag, .modal.can-drag.from-tap { animation: modal-sheet .55s cubic-bezier(.32,1.12,.4,1) backwards; }
+}
+@keyframes modal-sheet { from { transform: translateY(100%); } }
 .modal.sm { width: min(440px, 100%); }
 .modal-head { position: sticky; top: 0; z-index: 2; background: var(--paper); display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 1.35rem .8rem; border-bottom: 1px solid var(--border); }
 .modal-head h2 { font-size: 1.2rem; }
