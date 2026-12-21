@@ -9,6 +9,7 @@ const PER_ROW = 3;
 let sel = null;      // id do sonho tocado
 let loadingId = null; // id do sonho sendo desenhado
 let errorMsg = '';
+let played = false; // a queda dos objetos toca uma vez por visita, quando a casinha aparece na tela
 
 const R = 'stroke-linecap="round" stroke-linejoin="round"';
 // presentinho genérico, no mesmo traço do Patolino (usado enquanto não há desenho da IA)
@@ -24,9 +25,9 @@ const GIFT_URI = uri(GIFT);
 const jarsList = () => state.fun?.jars || [];
 const pct = (j) => (j.targetCents ? Math.min(100, Math.round((j.deposits.reduce((s, d) => s + d.amountCents, 0) / j.targetCents) * 100)) : 0);
 
-function cell(j) {
+function cell(j, i) {
   const done = !!j.doneAt;
-  return `<div class="casa-cell">
+  return `<div class="casa-cell" style="--k:${i}">
     <button type="button" class="casa-obj ${done ? 'done' : 'todo'} ${sel === j.id ? 'sel' : ''}" data-casa-obj="${esc(j.id)}" aria-pressed="${sel === j.id}" aria-label="${esc(j.name)}, ${done ? 'sonho realizado' : 'sonho em andamento'}">
       <img src="${j.objectSvg ? uri(j.objectSvg) : GIFT_URI}" alt="" width="84" height="84" draggable="false" decoding="async">
     </button>
@@ -60,7 +61,8 @@ export function casinhaHtml() {
     : we('Quack! Nossa casinha está vazia. Qual é o primeiro sonho de vocês?', 'Quack! Minha casinha está vazia. Qual é o seu primeiro sonho?');
   return `<section class="card casa-card" id="casinha" aria-label="Casinha do ${esc(p.name)}">
     <div class="card-head"><div><h3>Casinha do ${esc(p.name)}</h3><p class="small muted">Cada sonho vira um objeto na prateleira. Ele acende quando o sonho é realizado.</p></div></div>
-    <div class="casa-room">
+    <div class="casa-room"${!played && jars.length ? ' data-drop' : ''}>
+      <div class="casa-awning" aria-hidden="true"></div>
       <div class="casa-wall">${jars.length ? `<div class="casa-shelves">${cells.join('')}</div>` : '<div class="casa-bare" aria-hidden="true"><i class="casa-board"></i></div>'}</div>
       <div class="casa-floor ${jars.length ? '' : 'empty'}">
         <span class="casa-duck">${duckSvg(doneN ? 'radiante' : 'feliz', p.outfit, { size: 112 })}</span>
@@ -102,4 +104,21 @@ export function bindCasinha(el) {
       repaintCaption(el);
     }
   });
+}
+
+/** Toca o toldo e a queda dos objetos quando a casinha aparece na tela (chame depois de cada desenho da página). */
+let dropIO = null;
+export function watchCasinha(el) {
+  const room = el.querySelector('.casa-room[data-drop]:not([data-play])');
+  if (!room) return;
+  if (!('IntersectionObserver' in window)) { room.setAttribute('data-play', ''); played = true; return; }
+  dropIO ||= new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.setAttribute('data-play', '');
+      played = true;
+      dropIO.unobserve(e.target);
+    }
+  }, { threshold: 0.4 });
+  dropIO.observe(room);
 }
