@@ -230,6 +230,19 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .arena .lvl-bar i { display: block; height: 100%; background: var(--lime); }
 .arena-foot { display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; margin-top: 1.4rem; color: #b8b8b3; font-size: .84rem; position: relative; }
 .arena-foot b { color: #fff; }
+/* pódio do mês (Placar do casal) */
+.podio { display: flex; justify-content: center; align-items: flex-end; gap: clamp(.8rem, 4vw, 2rem); height: 190px; margin-top: 1.4rem; position: relative; }
+.pd-col { flex: 0 1 150px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .4rem; }
+.pd-col .avatar { width: 44px; height: 44px; flex: none; }
+.pd-bar { width: 100%; height: var(--h); min-height: 48px; border-radius: 16px 16px 6px 6px; background: #fff; color: #0a0a0a; display: grid; align-content: start; justify-items: center; padding-top: .6rem; }
+.pd-col.lead .pd-bar { background: var(--lime); }
+.pd-bar b { font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.pd-bar small { font-size: .7rem; font-weight: 800; }
+.pd-name { font-size: .8rem; font-weight: 800; color: #b8b8b3; }
+#page.enter .pd-bar { animation: pd-grow 1.1s cubic-bezier(.3,1.45,.5,1) both; animation-delay: calc(var(--d, 0ms) + 200ms + var(--i) * 160ms); }
+#page.enter .pd-col .avatar { animation: pd-hop .6s cubic-bezier(.3,1.7,.5,1) both; animation-delay: calc(var(--d, 0ms) + 1000ms + var(--i) * 160ms); }
+@keyframes pd-grow { from { height: 0; min-height: 0; } }
+@keyframes pd-hop { from { transform: translateY(14px) scale(0); } }
 
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
 .badge { border-radius: 18px; padding: 1rem .8rem; text-align: center; display: grid; gap: .35rem; justify-items: center; background: var(--bg); position: relative; transition: transform .2s var(--ease-pop); }
@@ -247,6 +260,14 @@ details.table-view summary { cursor: pointer; font-size: .82rem; font-weight: 70
 .badge .b-owner { position: absolute; top: 8px; right: 8px; display: flex; }
 .badge .b-owner .avatar { width: 22px; height: 22px; font-size: .75rem; }
 .badge .b-owner .avatar + .avatar { margin-left: -6px; }
+/* medalhas como adesivos: borda branca, flutuam cada uma no seu ritmo, toque abre em tamanho grande */
+.badge[data-k] { cursor: pointer; }
+.badge[data-k]:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.badge.on .b-ico { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--lime-deep), 0 8px 12px rgba(0,0,0,.28); animation: stk-bob var(--dur, 3s) ease-in-out infinite alternate; }
+@keyframes stk-bob { from { transform: translateY(-3px) rotate(calc(var(--rot, 6deg) * -1)); } to { transform: translateY(3px) rotate(var(--rot, 6deg)); } }
+.stk-modal { display: grid; justify-items: center; gap: .8rem; text-align: center; padding: .4rem 0 .8rem; }
+.stk-modal .b-ico { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; font-size: 3.6rem; background: radial-gradient(circle at 35% 30%, #e6ff9a, var(--lime) 60%); color: #0a0a0a; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--lime-deep), 0 12px 18px rgba(0,0,0,.25); animation: stk-spin 5s ease-in-out infinite alternate; }
+@keyframes stk-spin { from { transform: rotate(-10deg) scale(1); } to { transform: rotate(10deg) scale(1.06); } }
 
 .rules { display: grid; gap: .5rem; }
 .rules div { display: flex; gap: .7rem; align-items: center; font-size: .9rem; }

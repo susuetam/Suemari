@@ -1,8 +1,8 @@
 import { mountPage } from '../shell.js';
 import { state, category, partner, isCouple } from '../store.js';
-import { scoreboard, level, streak, achievements, champions, monthEntries, goalStatus, pointEvents, RULES, isClosed } from '../domain.js';
+import { scoreboard, level, streak, achievements, champions, monthEntries, goalStatus, pointEvents, RULES, isClosed, podiumHeights } from '../domain.js';
 import { esc, money, monthLabel, monthName, norm } from '../fmt.js';
-import { emptyState } from '../ui.js';
+import { emptyState, countUp, modal, shake } from '../ui.js';
 import { avatarHtml, avatarText } from '../avatars.js';
 import { betCard, bindWidgets } from '../widgets.js';
 
@@ -53,7 +53,7 @@ function renderSolo(el, month) {
     <div class="card span-2">
       <div class="card-head"><h3>🏅 Medalhas</h3><span class="tag">${ach.filter((a) => a.unlocked).length}/${ach.length}</span></div>
       <div class="badges">
-        ${ach.map((a) => `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}">
+        ${ach.map((a, i) => `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}" data-k="${esc(a.key)}" role="button" tabindex="0" style="--dur:${(2.4 + (i % 5) * 0.35).toFixed(2)}s;--rot:${[7, -9, 5, -6, 10][i % 5]}deg">
             <span class="b-ico">${esc(a.emoji)}</span><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
             ${a.unlocked ? '' : `<span class="b-prog" title="${a.value}/${a.goal}"><i style="width:${a.ratio * 100}%"></i></span><small>${a.value}/${a.goal}</small>`}
           </div>`).join('')}
@@ -75,6 +75,7 @@ function render(el, { month }) {
   const users = [me, other];
   const sb = scoreboard(state, month);
   const lead = sb[me.email].month === sb[other.email].month ? null : sb[me.email].month > sb[other.email].month ? me : other;
+  const alturas = podiumHeights(users.map((u) => sb[u.email].month));
   const closed = isClosed(month, state.today);
   const entries = monthEntries(state, month).filter((e) => e.tx.kind === 'expense');
   const duels = state.goals.filter((g) => g.month === month && g.kind === 'duelo');
@@ -122,6 +123,13 @@ function render(el, { month }) {
           <span class="tiny" style="color:#8a8a86">${sb[u.email].total} pts no total · 🔥 ${st.current} ${st.current === 1 ? 'dia' : 'dias'}</span>
         </div>`;
       }).join('')}
+    </div>
+    <div class="podio" role="img" aria-label="Pódio de pontos do mês">
+      ${users.map((u, i) => `<div class="pd-col ${lead && lead.email === u.email ? 'lead' : ''}" style="--h:${alturas[i]}%;--i:${i}">
+        <span class="avatar ${u.color}">${avatarHtml(u.avatar)}</span>
+        <div class="pd-bar"><b class="num pd-n" data-to="${sb[u.email].month}">${sb[u.email].month}</b><small>pts</small></div>
+        <span class="pd-name">${esc(u.name)}</span>
+      </div>`).join('')}
     </div>
     <div class="arena-foot">
       <span>${closed ? '🏁 Mês encerrado' : '⏳ Mês em andamento'} — ${lead ? `<b>${esc(lead.name)}</b> ${closed ? 'venceu' : 'está na frente'}` : '<b>empate</b> por enquanto'}</span>
@@ -174,7 +182,7 @@ function render(el, { month }) {
         ${ach[me.email].map((a, i) => {
           const o = ach[other.email][i];
           const owners = users.filter((u) => ach[u.email][i].unlocked);
-          return `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}">
+          return `<div class="badge ${a.unlocked ? 'on' : ''}" title="${esc(a.desc)}" data-k="${esc(a.key)}" role="button" tabindex="0" style="--dur:${(2.4 + (i % 5) * 0.35).toFixed(2)}s;--rot:${[7, -9, 5, -6, 10][i % 5]}deg">
             ${owners.length ? `<span class="b-owner">${owners.map((u) => `<span class="avatar ${u.color}" title="${esc(u.name)} tem">${avatarHtml(u.avatar)}</span>`).join('')}</span>` : ''}
             <span class="b-ico">${esc(a.emoji)}</span><b>${esc(a.title)}</b><small>${esc(a.desc)}</small>
             ${a.unlocked ? '' : `<span class="b-prog" title="${a.value}/${a.goal}"><i style="width:${a.ratio * 100}%"></i></span><small>${a.value}/${a.goal}${o.unlocked ? ` · ${esc(other.name)} já tem!` : ''}</small>`}
@@ -203,8 +211,17 @@ mountPage({
   page: 'placar', title: 'Placar do casal', monthPicker: true, sub: ({ month }) => (isCouple() ? `Competição saudável em ${monthLabel(month)}` : `Seus pontos, nível e medalhas em ${monthLabel(month)}`),
   render(el, ctx) {
     render(el, ctx);
+    el.querySelectorAll('.pd-n').forEach((n) => countUp(n, Number(n.dataset.to), (v) => String(v)));
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindWidgets(el);
+    const abrirMedalha = (b) => {
+      const a = achievements(state, state.me.email).find((x) => x.key === b.dataset.k);
+      if (!a) return;
+      if (!a.unlocked) { shake(b); return; }
+      modal({ title: a.title, size: 'sm', body: `<div class="stk-modal"><span class="b-ico">${esc(a.emoji)}</span><p>${esc(a.desc)}</p></div>` });
+    };
+    el.addEventListener('click', (e) => { const b = e.target.closest('.badge[data-k]'); if (b) abrirMedalha(b); });
+    el.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const b = e.target.closest('.badge[data-k]'); if (b) { e.preventDefault(); abrirMedalha(b); } });
   },
 });
