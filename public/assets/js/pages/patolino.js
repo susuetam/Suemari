@@ -8,7 +8,7 @@ import { duckSvg, DUCK_COLORS, ITEMS, SLOTS, PALETTE, isUnlocked, needLabel, cou
 import { createPato, ACTIONS } from '../patoanim.js';
 import { askPato } from '../patochat.js';
 import { gi } from '../glyphs.js';
-import { casinhaHtml, bindCasinha } from '../casinha.js';
+import { casinhaHtml, bindCasinha, watchCasinha } from '../casinha.js';
 import { bindProdPile } from '../prodpile.js';
 import { addToShopList, SHOP_CATS } from '../shop.js';
 import { enableDragScroll } from '../dragscroll.js';
@@ -273,6 +273,7 @@ mountPage({
     if (busy || thinking) return;
     render(el);
     dragSuggest(el);
+    watchCasinha(el);
     if (el.dataset.bound) return;
     el.dataset.bound = '1';
     bindCasinha(el);
