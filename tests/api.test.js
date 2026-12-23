@@ -98,6 +98,35 @@ test('itens da nota ficam um embaixo do outro na descrição', async () => {
   assert.equal(r.data.transaction.description, 'Caneca\n2x Chocolate\nPilha AAA');
 });
 
+test('nota lida: salvar ensina, a próxima leitura já vem certa e renomear leva junto', async (t) => {
+  const learn = { merchant: 'Sendas Distribuidora', legal: 'Sendas Distribuidora SA', cnpj: '06057223000100', items: [{ raw: 'HAMBURGUER MAT 150G', line: 'Hambúrguer Mate 150g' }] };
+  const gasto = { kind: 'expense', name: 'Compras', category: 'mercado', amount: 30, date: '2026-11-20', owner: 'casal', paymentMethod: 'pix', merchant: 'Assaí', description: 'Hambúrguer Maturatta 150g' };
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...gasto, learn } })).status, 200);
+  assert.equal((await call('/api/transactions', { method: 'POST', body: { ...gasto, learn: 'forjado' } })).status, 200);
+  let saved;
+  await space((db) => { saved = db.aliases; });
+  assert.equal(saved.stores['c:06057223000100'].to, 'Assaí');
+  const boot = (await call('/api/bootstrap')).data;
+  assert.ok(!('aliases' in boot) && !JSON.stringify(boot).includes('c:06057223000100'), 'apelidos não vão para o navegador');
+
+  const real = global.fetch;
+  process.env.AI_GATEWAY_API_KEY = 'teste';
+  t.after(() => { global.fetch = real; delete process.env.AI_GATEWAY_API_KEY; });
+  const ai = { merchant: 'Sendas Distribuidora', cnpj: '06057223000100', amount: 30, items: [{ raw: 'HAMBURGUER MAT 150G', name: 'Hambúrguer Mate 150g', doubt: true }] };
+  global.fetch = (url, opts) => (String(url).startsWith('https://ai-gateway.')
+    ? Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(ai) } }] })))
+    : real(url, opts));
+  const scan = () => call('/api/ai/receipt', { method: 'POST', body: { image: 'data:image/png;base64,AAAA' } });
+  let r = (await scan()).data.receipt;
+  assert.equal(r.merchant, 'Assaí');
+  assert.deepEqual(r.items, ['Hambúrguer Maturatta 150g']);
+
+  assert.equal((await call('/api/merchants', { method: 'PUT', body: { from: 'Assaí', to: 'Assaí Taquara' } })).status, 200);
+  r = (await scan()).data.receipt;
+  assert.equal(r.merchant, 'Assaí Taquara');
+  assert.deepEqual(r.items, ['Hambúrguer Maturatta 150g']);
+});
+
 test('cartão: exige Itaú ou PicPay e aceita assinatura mensal', async () => {
   const base = { kind: 'expense', name: 'Netflix', category: 'assinaturas', amount: 55.9, date: '2026-11-12', owner: 'casal', paymentMethod: 'credito', cardDueDate: '2026-12-10' };
   assert.equal((await call('/api/transactions', { method: 'POST', body: base })).status, 400, 'sem cartão');

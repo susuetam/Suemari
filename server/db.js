@@ -65,6 +65,9 @@ function normalize(data, { legacy = false } = {}) {
   }
   d.merchants ||= {};
   d.merchants.hidden = Array.isArray(d.merchants.hidden) ? d.merchants.hidden : [];
+  d.aliases ||= {}; // o que foi aprendido com as notas (server/learn.js); não vai para o navegador
+  d.aliases.stores ||= {};
+  d.aliases.items ||= {};
   for (const t of d.transactions) {
     if (t.merchant) { const c = canonicalMerchant(t.merchant); if (c !== t.merchant) t.merchant = c; }
     { const r = renamedName(t.name); if (r && t.name !== r) t.name = r; }

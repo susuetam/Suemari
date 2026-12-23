@@ -59,13 +59,15 @@ function defaultCardDue(purchaseDate, cardKey) {
 }
 
 /**
- * @param {{kind?:'expense'|'income', tx?:object, duplicate?:boolean, onSaved?:Function}} opts
+ * @param {{kind?:'expense'|'income', tx?:object, duplicate?:boolean, learn?:object, onSaved?:Function}} opts
+ * `learn`: o que a IA leu na nota; vai junto ao salvar um gasto novo.
  */
 const nowHHMM = () => localTime();
 const createdHHMM = (iso) => localTime(iso);
 
-export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicate = false, preset = null, onSaved } = {}) {
+export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicate = false, preset = null, learn = null, onSaved } = {}) {
   const editing = !!tx && !duplicate;
+  let scanned = learn;
   // conta mensal aberta a partir de um mês: dá para mudar só o valor daquele mês
   const monthEntry = editing && entry && isMonthly(tx) ? entry : null;
   let scope = monthEntry ? 'mes' : 'todos';
@@ -517,6 +519,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
         Object.assign(base, collect(true));
         k = e.target.value;
         base.kind = k;
+        if (k === 'income') scanned = null;
         base.category = null;
         touchedCategory = false;
         $('.modal-body', root).innerHTML = body();
@@ -638,7 +641,7 @@ export function openTxForm({ kind = 'expense', tx = null, entry = null, duplicat
       if (editing && scope === 'mes') {
         saved = await createTx(oneOffForMonth(data));
         await skipMonth(tx.id, monthEntry.ym, true);
-      } else saved = editing ? await updateTx(tx.id, data) : await createTx(data);
+      } else saved = editing ? await updateTx(tx.id, data) : await createTx(scanned && data.kind === 'expense' ? { ...data, learn: scanned } : data);
       if (editing && scope === 'mes') toast(`${saved.name}: ${monthLabel(monthEntry.ym)} atualizado. Os outros meses continuam iguais.`, { emoji: '📅' });
       else if (editing) toast('Lançamento atualizado!', { emoji: '✏️' });
       else {
