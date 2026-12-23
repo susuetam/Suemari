@@ -3639,7 +3639,6 @@ html[data-theme="dark"] .wallet-pocket { box-shadow: 0 -14px 22px -10px rgba(0, 
 .wb-dates small { font-size: max(9px, 2.9cqw); text-transform: uppercase; letter-spacing: .14em; opacity: .75; font-weight: 700; }
 
 /* ===== Cartões: grade de 12 colunas (painel de controle) ===== */
-.main:has(.cp3) .topbar, .cp3 { max-width: 1200px; margin-inline: auto; }
 .cp3 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
 .cp3 > * { grid-column: 1 / -1; min-width: 0; }
 .cp-ctx { display: grid; grid-template-columns: subgrid; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--border); row-gap: 16px; }
