@@ -9,6 +9,7 @@ const { USERS, SESSION_DAYS, TIMEZONE, DEMO } = require('./config');
 const spaces = require('./spaces');
 const { pushRoutes, notifyPartner, notifyEvent, nameOf, short } = require('./push');
 const { canonicalMerchant, merchantKey } = require('./merchants');
+const { cleanRead, learnFrom, renameAliases } = require('./learn');
 
 // --- datas de contas mensais (mesma regra do navegador, em public/assets/js/domain.js) ---
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -341,6 +342,7 @@ async function privateRoutes(ctx, session) {
     let n = 0;
     for (const t of db.transactions) if (t.merchant && !isHiddenFor(t, email) && merchantKey(t.merchant) === from) { t.merchant = to; t.updatedAt = new Date().toISOString(); n++; }
     db.merchants.hidden = db.merchants.hidden.filter((k) => k !== from && k !== merchantKey(to));
+    renameAliases(db.aliases, from, to);
     await store.save();
     return { renamed: n, name: to, merchants: db.merchants, transactions: db.transactions.map((t) => maskFor(t, email)) };
   }
@@ -356,6 +358,8 @@ async function privateRoutes(ctx, session) {
     const tx = newTransaction(body, email);
     unhideMerchant(tx.merchant);
     db.transactions.push(tx);
+    // gasto vindo de nota lida: aprende com o que a pessoa corrigiu
+    if (tx.kind === 'expense') learnFrom(db.aliases, cleanRead(body.learn), tx);
     await store.save();
     await notifyPartner(email, [tx]).catch((e) => console.warn('[push] aviso de lançamento:', e.message));
     return { transaction: tx };

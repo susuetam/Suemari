@@ -7,6 +7,7 @@
  */
 const { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS } = require('./catalog');
 const { canonicalMerchant } = require('./merchants');
+const { cleanRead, applyAliases } = require('./learn');
 
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const MODELS = (process.env.SUEMARI_VISION_MODEL || 'google/gemini-2.5-flash,google/gemini-2.5-flash-lite').split(',').map((s) => s.trim()).filter(Boolean);
@@ -73,6 +74,11 @@ const pick = (v, list, fb) => (list.includes(v) ? v : fb);
 function cleanReceipt(j, cards = []) {
   const kind = j.kind === 'income' ? 'income' : 'expense';
   const merchant = j.merchant ? canonicalMerchant(text(j.merchant, 60)) : '';
+  // item: texto simples ou { raw: como está impresso, name: nome legível, doubt }
+  const items = (Array.isArray(j.items) ? j.items : []).map((x) => {
+    const o = x && typeof x === 'object' ? x : { name: x };
+    return { raw: text(o.raw, 80), line: text(o.name || o.raw, 70), doubt: o.doubt === true };
+  }).filter((x) => x.line).slice(0, 60);
   return {
     kind,
     name: text(j.name, 80) || merchant || '',
@@ -85,7 +91,9 @@ function cleanReceipt(j, cards = []) {
     card: pick(j.card, (Array.isArray(cards) ? cards : []).map((c) => c.key), null),
     installments: Number.isInteger(j.installments) && j.installments > 1 && j.installments <= 48 ? j.installments : 1,
     confidence: ['alta', 'media', 'baixa'].includes(j.confidence) ? j.confidence : 'media',
-    items: (Array.isArray(j.items) ? j.items : []).map((x) => text(x, 70)).filter(Boolean).slice(0, 60),
+    items: items.map((x) => x.line),
+    doubts: items.filter((x) => x.doubt).map((x) => x.line),
+    read: cleanRead({ merchant, legal: text(j.legalName, 80), cnpj: String(j.cnpj ?? ''), items }),
   };
 }
 
@@ -124,16 +132,17 @@ async function aiRoutes({ method, path, body, req }, session, HttpError) {
     if (img.length > 950_000) throw new HttpError(413, 'Imagem grande demais. Tente um print mais recortado.');
     const out = await callAI(req, [
       { role: 'system', content: `Você lê comprovantes brasileiros (nota fiscal, cupom, recibo, print de Pix, de compra no cartão, de app de delivery) e devolve só JSON (sem texto antes ou depois, sem blocos de código).
-Formato: {"kind":"expense|income","name":"descrição curta e útil, ex.: Mercado do mês, Almoço, Uber","merchant":"nome do estabelecimento ou de quem recebeu","amount":123.45,"date":"YYYY-MM-DD","time":"HH:MM","category":"chave","paymentMethod":"chave ou null","card":"chave ou null","installments":1,"items":["produtos comprados"],"confidence":"alta|media|baixa"}
-"items": só os produtos/serviços da nota, na ordem, um por item, com a quantidade na frente quando for mais de 1 (ex.: "2x Leite Integral Itambé 1L"). Notas abreviam os nomes ("ARZ T.JOAO 5KG", "LTE INT ITAMBE"): escreva o nome completo e legível em português pelo seu melhor palpite ("Arroz Tio João 5kg", "Leite Integral Itambé"). Não inclua preços, códigos, impostos, descontos, sacolas de troco nem totais. Se não houver produtos (ex.: print de Pix), use [].
+Formato: {"kind":"expense|income","name":"descrição curta e útil, ex.: Mercado do mês, Almoço, Uber","merchant":"nome do estabelecimento ou de quem recebeu","legalName":"razão social impressa ou null","cnpj":"CNPJ do estabelecimento, 14 dígitos, ou null","amount":123.45,"date":"YYYY-MM-DD","time":"HH:MM","category":"chave","paymentMethod":"chave ou null","card":"chave ou null","installments":1,"items":[{"raw":"texto exato impresso","name":"nome legível","doubt":true|false}],"confidence":"alta|media|baixa"}
+"items": só os produtos/serviços da nota, na ordem, um por item. Em "raw", copie o texto do produto exatamente como está impresso. Em "name", ponha a quantidade na frente quando for mais de 1 (ex.: "2x Leite Integral Itambé 1L"). Notas abreviam os nomes ("ARZ T.JOAO 5KG", "LTE INT ITAMBE"): escreva o nome completo e legível em português pelo seu melhor palpite ("Arroz Tio João 5kg", "Leite Integral Itambé"). Se a abreviação for ambígua (pode ser mais de uma coisa ou marca), não chute: mantenha em "name" a palavra como está impressa e marque "doubt": true. Não inclua preços, códigos, impostos, descontos, sacolas de troco nem totais. Se não houver produtos (ex.: print de Pix), use [].
 Use o valor TOTAL pago. Se for Pix recebido, kind=income. Se não souber um campo, use null. Hoje é ${today}.
 ${RULES(cards)}` },
       { role: 'user', content: [{ type: 'text', text: 'Leia este comprovante.' }, { type: 'image_url', image_url: { url: img } }] },
-    ], 1500);
+    ], 3000);
     if (out.error) throw new HttpError(503, out.error);
     const r = cleanReceipt(out.json || {}, cards);
     if (!r.amountCents) throw new HttpError(422, 'Não achei o valor nesse comprovante. Tente uma foto mais nítida.');
-    return { receipt: r };
+    // troca pelo que já foi corrigido antes neste espaço (a sessão traz os apelidos)
+    return { receipt: applyAliases(session.aliases, r) };
   }
 
   if (path === '/api/ai/statement') {

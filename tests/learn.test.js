@@ -129,3 +129,10 @@ test('renomear leva os apelidos', () => {
   assert.equal(next.merchant, 'Assaí Taquara');
   assert.deepEqual(next.items, ['2x Hambúrguer Maturatta 150g']);
 });
+
+test('item já aprendido sai da lista de dúvidas', () => {
+  const a = empty();
+  learnFrom(a, read({ items: [burger] }), { merchant: 'Assaí', description: '2x Hambúrguer Maturatta 150g' });
+  const next = applyAliases(a, { ...receipt({ items: [burger, two[0]] }), doubts: [burger.line, two[0].line] });
+  assert.deepEqual(next.doubts, [two[0].line]);
+});

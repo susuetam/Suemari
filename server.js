@@ -191,7 +191,7 @@ async function handleApi(req, res, url) {
     if (!s?.spaceId) return s;
     await store.useSpace(s.spaceId);
     const db = store.get();
-    return { ...s, user: db.users[s.email], cards: cardsOf(db), couple: store.members().length >= 2, users: store.members().map((e) => ({ email: e, name: db.users[e]?.name })) };
+    return { ...s, user: db.users[s.email], cards: cardsOf(db), aliases: db.aliases, couple: store.members().length >= 2, users: store.members().map((e) => ({ email: e, name: db.users[e]?.name })) };
   });
   // Objeto do sonho (Casinha do Patolino): a IA demora, então roda fora da trava; só a gravação entra nela.
   if (method === 'POST' && url.pathname === '/api/ai/dream-object') {

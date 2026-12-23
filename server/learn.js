@@ -52,13 +52,16 @@ function applyAliases(aliases, receipt) {
     const alias = aliases.items?.[itemKey(merchant, it.raw)];
     return alias ? `${it.line.match(QTY)?.[0] || ''}${alias.to}` : it.line;
   });
-  return {
+  const out = {
     ...receipt,
     merchant,
     name: receipt.name === receipt.merchant ? merchant : receipt.name,
     items: lines,
     read: { ...read, items: read.items.map((it, i) => ({ ...it, line: lines[i] })) },
   };
+  // o que já foi corrigido uma vez não precisa mais ser conferido
+  if (receipt.doubts) out.doubts = receipt.doubts.filter((d) => lines.includes(d));
+  return out;
 }
 
 /** Aprende com o que a pessoa salvou, comparando com o que foi lido. */
