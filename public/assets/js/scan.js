@@ -79,6 +79,10 @@ export async function scanFile(file, openTxForm) {
   try {
     const { receipt: r } = await api('/api/ai/receipt', { method: 'POST', body: { image, today: state.today } });
     l.close();
+    const description = r.items?.length ? fitItems(r.items) : '';
+    // o que foi lido volta junto ao salvar, para aprender com as correções (só os itens que couberam)
+    const fitted = description.split('\n').filter((l) => l && !l.startsWith('… e mais ')).length;
+    const learn = r.read && { ...r.read, items: r.read.items.slice(0, fitted) };
     const preset = {
       kind: r.kind,
       name: r.name || r.merchant || '',
@@ -91,10 +95,10 @@ export async function scanFile(file, openTxForm) {
       ...(r.card ? { card: r.card } : {}),
       ...(r.installments > 1 ? { installments: r.installments } : {}),
       // produtos da nota vão para a descrição (um por linha, cabendo nos 500 caracteres)
-      ...(r.items?.length ? { description: fitItems(r.items) } : {}),
+      ...(description ? { description } : {}),
     };
-    openTxForm({ kind: r.kind, preset });
-    toast(`Li ${money(r.amountCents)}${r.merchant ? ` em ${r.merchant}` : ''}${r.date ? `, ${dateLabel(r.date)}` : ''}${r.items?.length ? ` e ${r.items.length} produto${r.items.length > 1 ? 's' : ''} na descrição` : ''}. Confira e salve.`, { emoji: '📸', duration: 5200 });
+    openTxForm({ kind: r.kind, preset, learn });
+    toast(`Li ${money(r.amountCents)}${r.merchant ? ` em ${r.merchant}` : ''}${r.date ? `, ${dateLabel(r.date)}` : ''}${r.items?.length ? ` e ${r.items.length} produto${r.items.length > 1 ? 's' : ''} na descrição` : ''}. Confira e salve.${r.doubts?.length ? ` Confere: ${r.doubts.slice(0, 3).join(', ')}.` : ''}`, { emoji: '📸', duration: 5200 });
   } catch (err) {
     l.close();
     toastError(err);
