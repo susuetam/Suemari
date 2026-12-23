@@ -699,6 +699,8 @@ html.lp-still .lp-foot .fc[data-rise], .lp-still .fc { opacity: 1; translate: no
 html:has(body.lp) { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
 .lp { touch-action: pan-y pinch-zoom; }
 .lp > main, .lp > footer { overflow-x: clip; }
+/* a seção recebe o foco ao chegar pelo menu (leitor de tela e teclado), sem contorno em volta dela inteira */
+.lp section[tabindex="-1"]:focus { outline: none; }
 
 /* barra do topo: o botão não quebra em duas linhas */
 .lp-nav .lp-btn, .lp-nav .lp-link { white-space: nowrap; }

@@ -181,6 +181,45 @@
   addEventListener('resize', onScroll);
   update();
 
+  // "Ver como é" e links do menu: o conteúdo dissolve subindo, a página pula e a seção chega de baixo.
+  // O transform em main não afeta a história presa (sticky) e não há nada fixed lá dentro; sai ao terminar.
+  if (!reduce && 'animate' in root) {
+    const SECTIONS = ['#historia', '#tudo', '#jogo'];
+    const parts = [...document.querySelectorAll('.lp > main, .lp > footer')];
+    let busy = false;
+    const animate = (frames, opts) => parts.map((el) => el.animate(frames, opts));
+    const finished = (anims) => Promise.all(anims.map((a) => a.finished));
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const hash = e.target.closest?.('a[href]')?.getAttribute('href');
+      const target = SECTIONS.includes(hash) && document.querySelector(hash);
+      if (!target) return;
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      let anims = [];
+      const jump = () => {
+        target.scrollIntoView({ behavior: 'instant', block: 'start' });
+        if (location.hash !== hash) history.pushState(null, '', hash);
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      };
+      let jumped = false;
+      const out = anims = animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-18px)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' });
+      finished(out).then(() => {
+        out.forEach((a) => a.cancel()); // sai antes de medir: o pulo não herda o deslocamento (nada é pintado no meio)
+        jump();
+        jumped = true;
+        anims = animate([{ opacity: 0, transform: 'translateY(36px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        return finished(anims);
+      }).catch(() => { if (!jumped) jump(); }).finally(() => {
+        anims.forEach((a) => a.cancel());
+        busy = false;
+        onScroll(); // recalcula o que foi medido com o conteúdo deslocado
+      });
+    });
+  }
+
   // no computador, os ícones do topo seguem o mouse de leve
   if (hero && !reduce && matchMedia('(pointer: fine)').matches) {
     hero.addEventListener('pointermove', (e) => {
