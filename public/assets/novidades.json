@@ -1,4 +1,5 @@
 {"entries": [
+  {"id":"2026-12-23-4","date":"2026-12-23","kind":"novo","text":"Na página inicial, \"Ver como é\" e os links do menu agora levam à seção com uma transição suave, em vez de pular direto."},
   {"id":"2026-12-23-3","date":"2026-12-23","kind":"correcao","text":"A tela Cartões agora fica alinhada junto à barra lateral, como as outras páginas."},
   {"id":"2026-12-23-2","date":"2026-12-23","kind":"correcao","text":"Na página inicial, a chuva de patinhos não acompanha mais o cursor do mouse."},
   {"id":"2026-12-23-1","date":"2026-12-23","kind":"novo","text":"O Patolino aprende: corrigiu o nome da loja ou de um produto de uma nota? Na próxima ele já vem certo."},
