@@ -91,20 +91,6 @@
 
   if (reduce) return;
 
-  if (window.matchMedia && matchMedia('(pointer: fine)').matches) {
-    var mx = 0, my = 0, raf = 0;
-    addEventListener('pointermove', function (e) {
-      mx = e.clientX / innerWidth - 0.5;
-      my = e.clientY / innerHeight - 0.5;
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        raf = 0;
-        host.style.setProperty('--mx', mx.toFixed(3));
-        host.style.setProperty('--my', my.toFixed(3));
-      });
-    }, { passive: true });
-  }
-
   var alive = 0;
   var SKIP = 'a, button, input, textarea, select, label, .phone, .bx, .pato-card, .fc, .lp-nav, .pills';
   document.addEventListener('pointerdown', function (e) {

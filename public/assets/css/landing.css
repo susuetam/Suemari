@@ -591,7 +591,6 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
           mask-image: radial-gradient(ellipse 28% 58% at 50% 50%, rgba(0,0,0,.22), #000 80%); }
 .duck-rain .dk { position: absolute; top: calc(var(--sz) * -1.2); left: var(--l); width: var(--sz); height: var(--sz);
   opacity: var(--o); filter: blur(var(--bl));
-  translate: calc(var(--mx, 0) * var(--pz) * -70px) calc(var(--my, 0) * var(--pz) * -40px);
   animation: dk-fall var(--dur) linear var(--del) infinite; will-change: transform; }
 .duck-rain .dk.near { filter: drop-shadow(0 10px 14px rgba(60, 90, 0, calc(var(--pz) * .28))); }
 .duck-rain .dk-s { display: block; width: 100%; height: 100%; overflow: visible;
@@ -599,7 +598,7 @@ html.lg-on .lp-nav.scrolled { background: rgba(255, 255, 255, .58); }
 @keyframes dk-fall { from { transform: translateY(0); } to { transform: translateY(var(--fall, 120vh)); } }
 @keyframes dk-sway { from { transform: translateX(calc(var(--sw) * -1)) rotate(calc(var(--r0) - var(--rr))) scaleX(var(--fx)); }
                      to   { transform: translateX(var(--sw)) rotate(calc(var(--r0) + var(--rr))) scaleX(var(--fx)); } }
-.duck-rain .dk.burst { opacity: 1; filter: drop-shadow(0 8px 12px rgba(60, 90, 0, .3)); translate: none; top: 0; animation: dk-burst 1.6s cubic-bezier(.2,.7,.3,1) forwards; }
+.duck-rain .dk.burst { opacity: 1; filter: drop-shadow(0 8px 12px rgba(60, 90, 0, .3)); top: 0; animation: dk-burst 1.6s cubic-bezier(.2,.7,.3,1) forwards; }
 .duck-rain .dk.burst .dk-s { animation: none; transform: rotate(var(--r0)) scaleX(var(--fx)); }
 @keyframes dk-burst { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
   12% { opacity: 1; }
