@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "blooby": {
+      "commit": "a50eea4db684a8f71672115840ef371eea89a2bc",
+      "computedHash": "97a2dc1edbb02d7ced72c4447a4a3bb177005b57e4328692ada51de96cc9c892",
+      "installMode": "copy",
+      "skillPath": "skills/blooby/SKILL.md",
+      "source": "divyanshu-patil/blooby-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
